@@ -23,3 +23,16 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
 - Ajustes de layout (em andamento)
 - Banco de dados e login real com Supabase
+
+## Publicação na Vercel
+
+O sistema é um site estático: não precisa de build.
+
+Na Vercel, importe este repositório e deixe as opções assim:
+- **Framework Preset:** Other
+- **Build Command:** vazio
+- **Output Directory:** vazio (a raiz do repositório)
+
+O `vercel.json` faz o navegador sempre buscar a versão mais nova do `index.html` e impede que o Google indexe o site. O `robots.txt` reforça isso.
+
+Atenção: cada pessoa que abre o site tem os próprios dados, guardados no navegador dela. Ainda não há banco de dados compartilhado (próxima fase: Supabase).
