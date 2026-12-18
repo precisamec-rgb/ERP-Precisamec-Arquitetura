@@ -740,12 +740,14 @@ table.t-prop tbody tr:hover .pid{color:var(--pm-700)}
 .login-logo{background:transparent}
 
 /* ---------- 8. Tela de login: logo integrado ao fundo ----------
-   O logo é uma imagem com fundo branco. "multiply" faz o branco sumir
-   sobre o fundo claro, mantendo as cores originais do logo. */
-.login-logo{mix-blend-mode:multiply;background:transparent}
-.login-left{background:linear-gradient(160deg,#ffffff 0%,#f7f9fa 55%,#eef3f5 100%)}
-.login-left:before{background:radial-gradient(circle,#e8590c10 0%,#e8590c00 68%)}
-.login-left:after{background:radial-gradient(circle,#c4232a0c 0%,#c4232a00 70%)}
+   O logo é uma imagem com fundo branco. O painel do logo passa a ser
+   branco liso, então o retângulo da imagem some e o logo fica com as
+   cores originais, sem "caixa" em volta. */
+.login-left{background:#fff!important}
+.login-left:before,.login-left:after{display:none!important}
+.login-logo{background:transparent;box-shadow:none;border:0;filter:brightness(1.02)!important}
+/* brightness(1.02) só leva o fundo quase branco da imagem (#fdfdfd) ao
+   branco puro; as cores do logo mudam menos de 2%, imperceptível. */
 /* Filete sob o logo nas cores do próprio logo (vermelho → laranja) */
 .login-tagline:before{background:linear-gradient(90deg,#c4232a,#f26522)}
 
