@@ -30,6 +30,13 @@
   // Contadores: no banco nunca diminuem (dois usuários ao mesmo tempo não "voltam" a numeração)
   var CONTADORES = { seq: 1, seqObra: 1, escalaSeq: 1 };
   var CHAVE_ORDEM = '__ordem';
+  // Login por usuário (ex.: andriw.oliveira). O Supabase Auth exige e-mail, então o usuário
+  // vira um e-mail interno (andriw.oliveira@DOMINIO). Quem digitar um e-mail completo também entra.
+  var DOMINIO = CFG.dominio || 'usuarios.precisamec.com.br';
+  function paraEmail(login) {
+    login = String(login || '').trim().toLowerCase();
+    return login.indexOf('@') >= 0 ? login : login + '@' + DOMINIO;
+  }
 
   var sb = window.supabase.createClient(CFG.url, CFG.chave, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'precisamec-erp-sessao' }
@@ -325,9 +332,9 @@
       ativo = true;
       E.salvarLocal(); // cópia de reserva no navegador
     }
-    garantirUsuarioNaLista();
     ouvir();
     status('Sincronizado', '#1f9d6b');
+    garantirUsuarioNaLista();
     E.entrar(meuPerfil.usuario, { u: meuPerfil.usuario, nome: meuPerfil.nome, perfil: meuPerfil.perfil, ativo: true });
   }
   function garantirUsuarioNaLista() {
@@ -339,20 +346,20 @@
   /* ---------- cadastro de usuários pela Direção (Edge Function) ---------- */
   async function salvarUsuarioNaNuvem(btn) {
     var nome = (document.getElementById('usrNome') || {}).value || '';
-    var login = ((document.getElementById('usrLogin') || {}).value || '').trim().toLowerCase();
+    var login = ((document.getElementById('usrLogin') || {}).value || '').trim().toLowerCase().replace(/\s+/g, '.');
     var perfil = (document.getElementById('usrPerfil') || {}).value;
     var senha = (document.getElementById('usrSenha') || {}).value || '';
     var senha2 = (document.getElementById('usrSenha2') || {}).value || '';
     var ativoU = (document.getElementById('usrAtivo') || {}).value === '1';
     var editando = document.getElementById('usrLogin').hasAttribute('readonly');
     nome = nome.trim();
-    if (!nome || !login) return aviso('Nome e e-mail são obrigatórios.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login)) return aviso('No sistema publicado, o login é o <b>e-mail</b> da pessoa.');
+    if (!nome || !login) return aviso('Nome e usuário são obrigatórios.');
+    if (!/^[a-z0-9._@-]+$/.test(login)) return aviso('O usuário deve ter só letras sem acento, números, ponto, hífen ou sublinhado.');
     if ((!editando || senha) && senha.length < 6) return aviso('A senha precisa de ao menos 6 caracteres.');
     if (senha !== senha2) return aviso('As senhas não conferem.');
     btn.disabled = true;
     try {
-      var r = await sb.functions.invoke('gerenciar-usuario', { body: { email: login, usuario: login, nome: nome, perfil: perfil, ativo: ativoU, senha: senha || undefined } });
+      var r = await sb.functions.invoke('gerenciar-usuario', { body: { email: paraEmail(login), usuario: login, nome: nome, perfil: perfil, ativo: ativoU, senha: senha || undefined } });
       var err = r.error || (r.data && r.data.erro);
       if (err) {
         var msg = typeof err === 'string' ? err : (err.message || 'erro');
@@ -384,9 +391,6 @@
 
   /* ---------- ligação com a tela ---------- */
   function adaptarTelaDeLogin() {
-    var lb = document.querySelector('label[for="userIn"]'); if (lb) lb.textContent = 'E-mail';
-    var ui = document.getElementById('userIn'); if (ui) { ui.type = 'email'; ui.placeholder = 'seu@email.com'; ui.autocomplete = 'username'; }
-    var sub = document.querySelector('.login-box .sub'); if (sub) sub.textContent = 'Use seu e-mail e senha para acessar o painel.';
     var demo = document.querySelector('.login-box .demo'); if (demo) demo.style.display = 'none';
   }
   function instalar() {
@@ -396,12 +400,12 @@
     document.addEventListener('submit', async function (ev) {
       if (!ev.target || ev.target.id !== 'loginForm') return;
       ev.preventDefault(); ev.stopImmediatePropagation();
-      var email = document.getElementById('userIn').value.trim().toLowerCase();
+      var email = paraEmail(document.getElementById('userIn').value);
       var senha = document.getElementById('passIn').value;
       var b = ev.target.querySelector('button[type=submit]'); if (b) b.disabled = true;
       try {
         var r = await sb.auth.signInWithPassword({ email: email, password: senha });
-        if (r.error) { erroLogin('E-mail ou senha inválidos.'); return; }
+        if (r.error) { erroLogin('Usuário ou senha inválidos.'); return; }
         document.getElementById('loginError').classList.add('hidden');
         await aposLogin(r.data.user);
       } catch (e) {

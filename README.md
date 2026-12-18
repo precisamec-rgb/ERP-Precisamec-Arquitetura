@@ -23,7 +23,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
 
 - **Tabelas:** uma por coleção do ERP (`propostas`, `obras`, `clientes`, `solicitacoes_compra`, `ordens_compra`, `titulos` etc.), com `id` do registro e o registro inteiro em `dados` (jsonb). `logs` guarda o log de cada processo; `config` guarda contadores da numeração, premissas e atividades.
-- **Login:** Supabase Auth (e-mail e senha). A tabela `perfis` liga cada login ao perfil do ERP (diretoria, comercial, administrativo, financeiro, almoxarife, encarregado, supervisor).
+- **Login:** Supabase Auth, com **usuário e senha** (ex.: `andriw.oliveira`). Internamente o usuário vira o e-mail `usuario@usuarios.precisamec.com.br`, que nunca recebe mensagens; quem digitar um e-mail completo também entra. A tabela `perfis` liga cada login ao perfil do ERP (diretoria, comercial, administrativo, financeiro, almoxarife, encarregado, supervisor).
 - **Segurança (RLS):** só usuário logado com perfil ativo lê ou grava. Só a Direção altera `perfis`.
 - **Cadastro de acessos:** a tela *Usuários* da Direção chama a Edge Function `gerenciar-usuario` (`supabase/functions/`), que cria o login com a chave secreta guardada só no servidor.
 - **Anexos:** bucket privado `anexos` no Storage.
@@ -42,12 +42,10 @@ Use o mesmo comando para ligar ao Supabase uma versão nova do HTML (por exemplo
 
 Sem essa configuração, o HTML funciona como antes, só no navegador e com os acessos de demonstração.
 
-### Primeiro acesso
+### Acessos
 
-1. No painel do Supabase, em *Authentication → Users → Add user*, crie o login da Direção (e-mail e senha, com *Auto Confirm User*).
-2. Cadastre o perfil desse login como `diretoria` na tabela `perfis`.
-3. Entre no ERP com esse e-mail. Como o banco está vazio, o sistema pergunta se quer **migrar os dados** deste navegador. Confirme uma única vez.
-4. Os demais acessos são criados pela tela *Usuários* da Direção (o login é o e-mail).
+- A Direção já tem acesso (criado em 18/12/2026). Os dados que estavam no HTML (cadastros, propostas, obras e anexos) já foram migrados para o banco.
+- Novos acessos são criados pela tela *Usuários* da Direção (login = usuário, sem espaços).
 
 ## Próximos passos
 
