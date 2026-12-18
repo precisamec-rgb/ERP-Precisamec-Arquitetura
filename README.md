@@ -18,6 +18,11 @@ Baixe o `index.html` e abra no Chrome ou no Edge, com dois cliques.
 Cada mudança no sistema fica registrada no histórico do Git. Assim, não é mais preciso numerar o nome do arquivo.
 O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
+## Endereço das telas e F5
+
+- Cada tela tem endereço próprio (`#/tela`, por exemplo `#/fin_painel`). Voltar e avançar do navegador funcionam entre telas.
+- Com a sessão válida, o F5 volta para a mesma tela e reabre o formulário que estava aberto, com o que já tinha sido digitado (fica só na aba, em `sessionStorage`).
+
 ## Supabase (banco de dados e login)
 
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
