@@ -376,6 +376,7 @@ Cargos e salários não mudam.`)&&(w.premissas=JSON.parse(JSON.stringify(es)),D(
       mail: (junto.match(/[\w.+-]+@[\w.-]+\.\w+/) || [])[0] || '',
       id: txt('.pg-meta b') || (txt('.pg-foot-p').match(/PRO-[\w-]+/) || [])[0] || '',
       cliente: txt('.pg-tt h1') || txt('.pg-tt-l h1') || '',
+      tipo: /t\u00E9cnica/i.test(txt('.pg-foot-p') + ' ' + txt('.pg-tt-k')) ? 'T\u00E9cnica' : (/comercial/i.test(txt('.pg-foot-p') + ' ' + txt('.pg-tt-k')) ? 'Comercial' : ''),
       logo: logo ? logo.getAttribute('src') : '',
       referencia: (function(){
         var r = pa.querySelector('.pg-cli-r');
@@ -405,7 +406,8 @@ Cargos e salários não mudam.`)&&(w.premissas=JSON.parse(JSON.stringify(es)),D(
         .replace(/\s+/g, ' ')
         .trim();
     };
-    var partes = ['Precisamec'];
+    /* Pedido do dono: "Precisamec - Comercial ..." ou "Precisamec - Técnica ...", conforme o tipo. */
+    var partes = [m.tipo ? 'Precisamec - ' + m.tipo : 'Precisamec'];
     if(m.id) partes.push(limpa(m.id));
     if(m.referencia) partes.push(limpa(m.referencia));
     return limpa(partes.join(' ')).slice(0, 120);
