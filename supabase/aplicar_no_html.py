@@ -42,6 +42,11 @@ PONTE = (
 SALVAR_ANTES = 'function D(){Oe();'
 SALVAR_DEPOIS = 'function D(){Oe();/*ERP-SUPABASE*/window.ERP_NUVEM&&window.ERP_NUVEM.salvou();'
 
+# Clientes de exemplo: o ERP recoloca os clientes-semente a cada carga. Depois que a Direção
+# mandou apagar os dados de exemplo (config dadosExemploRemovidos = true), isso para.
+EXEMPLO_ANTES = 'JSON.parse(JSON.stringify(b)).forEach(n=>{let r=t[n.id];'
+EXEMPLO_DEPOIS = '/*ERP-SUPABASE*/(e.dadosExemploRemovidos?[]:JSON.parse(JSON.stringify(b))).forEach(n=>{let r=t[n.id];'
+
 # Anexos (IndexedDB do navegador): também gravam/leem/apagam no Storage do Supabase
 ANEXOS = [
     ('function yc(e){',
@@ -90,6 +95,11 @@ def main():
         if s.count(SALVAR_ANTES) != 1:
             sys.exit('Não achei a função de salvar no HTML (a estrutura do ERP mudou?).')
         s = s.replace(SALVAR_ANTES, SALVAR_DEPOIS)
+
+    if EXEMPLO_DEPOIS not in s:
+        if s.count(EXEMPLO_ANTES) != 1:
+            sys.exit('Não achei a carga dos clientes de exemplo no HTML (a estrutura do ERP mudou?).')
+        s = s.replace(EXEMPLO_ANTES, EXEMPLO_DEPOIS)
 
     for antes, depois in ANEXOS:
         if depois in s:
