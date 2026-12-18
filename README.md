@@ -8,7 +8,6 @@ Um único arquivo HTML (`index.html`) com o sistema completo: Direção, Comerci
 
 - Feito em React, tudo dentro do próprio arquivo.
 - Os dados ficam no banco do **Supabase** (login real, sincronização entre computadores e tempo real). O navegador guarda uma cópia de reserva.
-- Para fazer backup ou restaurar, use o painel "Dados do sistema".
 
 ## Como abrir
 
