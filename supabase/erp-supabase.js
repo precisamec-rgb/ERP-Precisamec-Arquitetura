@@ -73,17 +73,25 @@
 
   /* ---------- indicador discreto de sincronização ---------- */
   var selo = null;
+  // Fica na barra do topo, ao lado do sino, para não cobrir nenhum botão.
   function status(txt, cor) {
     if (!selo) {
-      selo = document.createElement('div');
+      selo = document.createElement('span');
       selo.id = 'nuvemStatus';
-      selo.setAttribute('style', 'position:fixed;left:12px;bottom:12px;z-index:9999;font:12px/1.2 system-ui,sans-serif;' +
-        'background:#fff;border:1px solid #d6e2e6;border-radius:999px;padding:5px 10px 5px 8px;box-shadow:0 2px 8px rgba(0,0,0,.08);' +
-        'display:flex;align-items:center;gap:6px;color:#24434d;pointer-events:none');
-      document.body.appendChild(selo);
+      var css = document.createElement('style');
+      css.textContent = '#nuvemStatus{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1;color:var(--muted,#5b6b70);' +
+        'white-space:nowrap;padding:6px 10px;border-radius:999px;background:rgba(15,92,110,.06);margin-right:6px}' +
+        '#nuvemStatus i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}' +
+        '#nuvemStatus.solto{position:fixed;right:12px;bottom:12px;z-index:250;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}' +
+        '@media (max-width:760px){#nuvemStatus b{display:none}#nuvemStatus{padding:6px}}';
+      document.head.appendChild(css);
     }
-    selo.style.display = ativo ? 'flex' : 'none';
-    selo.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:' + cor + '"></span>' + txt;
+    var barra = document.querySelector('.top-actions');
+    if (barra && selo.parentNode !== barra) { selo.classList.remove('solto'); barra.insertBefore(selo, barra.firstChild); }
+    else if (!barra && !selo.parentNode) { selo.classList.add('solto'); document.body.appendChild(selo); }
+    selo.style.display = ativo ? '' : 'none';
+    selo.title = 'Banco de dados: ' + txt;
+    selo.innerHTML = '<i style="background:' + cor + '"></i><b style="font-weight:500">' + txt + '</b>';
   }
 
   /* ---------- foto (estado sincronizado) ---------- */
