@@ -315,6 +315,16 @@
     var el = document.getElementById('loginError');
     if (el) { el.textContent = msg; el.classList.remove('hidden'); }
   }
+  // Guarda no banco o detalhe técnico de um erro de login (para o suporte achar a causa).
+  function registrarErro(e, onde) {
+    try {
+      var agora = new Date();
+      var txt = 'Erro no ' + onde + ': ' + String(e && e.message || e) + ' | ' +
+        String(e && e.stack || '').slice(0, 4000) + ' | ' + navigator.userAgent;
+      sb.from('logs').insert([{ id: 'ERRO-' + agora.getTime(), dados: [{ quem: (meuPerfil && meuPerfil.usuario) || 'login', acao: txt, quando: agora.toISOString() }] }])
+        .then(function () {}, function () {});
+    } catch (x) {}
+  }
   async function aposLogin(user) {
     var pr = await sb.from('perfis').select('usuario,nome,perfil,ativo').eq('user_id', user.id).maybeSingle();
     if (pr.error) throw pr.error;
@@ -424,7 +434,7 @@
         document.getElementById('loginError').classList.add('hidden');
         await aposLogin(r.data.user);
       } catch (e) {
-        console.error(e); erroLogin('Não foi possível entrar: ' + (e.message || e));
+        console.error(e); registrarErro(e, 'login'); erroLogin('Não foi possível entrar: ' + (e.message || e));
       } finally { if (b) b.disabled = false; }
     }, true);
     document.addEventListener('click', function (ev) {
@@ -447,7 +457,7 @@
     // Sessão ainda válida: entra direto
     sb.auth.getSession().then(function (r) {
       var u = r.data && r.data.session && r.data.session.user;
-      if (u) aposLogin(u).catch(function (e) { console.error(e); erroLogin('Não foi possível carregar os dados: ' + (e.message || e)); });
+      if (u) aposLogin(u).catch(function (e) { console.error(e); registrarErro(e, 'sessao'); erroLogin('Não foi possível carregar os dados: ' + (e.message || e)); });
     });
     window.addEventListener('online', function () { if (ativo) agendar(); });
   }
