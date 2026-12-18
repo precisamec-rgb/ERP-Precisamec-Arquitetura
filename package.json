@@ -1,0 +1,13 @@
+{
+  "name": "erp-precisamec",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ERP Precisamec - sistema de gestão",
+  "scripts": {
+    "aplicar-supabase": "python3 supabase/aplicar_no_html.py"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1"
+  }
+}
