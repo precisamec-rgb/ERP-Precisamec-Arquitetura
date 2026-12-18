@@ -36,7 +36,7 @@ PONTE = (
     'salvar:()=>D(),salvarLocal:()=>D(),render:()=>Je(we),'
     'log:(e,t)=>j(e,t),atividade:(e,t)=>A(e,t),N:e=>N(e),fecharModal:()=>H(),'
     'entrar:(e,t)=>{let r=m.find(t=>t.u===e)||t;T=r,document.getElementById(`login`).classList.add(`hidden`),'
-    'document.getElementById(`app`).classList.remove(`hidden`),Je(r.perfil===`diretoria`?`painel`:dc(r.perfil))}};'
+    'document.getElementById(`app`).classList.remove(`hidden`),Je(typeof zzTelaInicial==`function`?zzTelaInicial(r):r.perfil===`diretoria`?`painel`:dc(r.perfil))}};'
     '/*ERP-SUPABASE:FIM-PONTE*/'
 )
 SALVAR_ANTES = 'function D(){Oe();'
