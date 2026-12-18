@@ -231,6 +231,13 @@
     if (t === 'config') {
       var k = novo.chave || velho.chave;
       if (!k || k === CHAVE_ORDEM) return;
+      // A Direção reorganizou a base (ex.: limpeza, numeração reiniciada): recarrega do banco.
+      if (k === 'versaoBase' && foto.config[k] !== js(novo.valor)) {
+        ativo = false;
+        aviso('<b>A base de dados foi atualizada.</b> Recarregando o sistema…');
+        setTimeout(function () { location.reload(); }, 1500);
+        return;
+      }
       var v = js(novo.valor);
       if (p.eventType === 'DELETE' || foto.config[k] === v) return;
       if (CONTADORES[k] && typeof novo.valor === 'object' && novo.valor && db[k] && typeof db[k] === 'object') {
