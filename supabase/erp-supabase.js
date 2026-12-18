@@ -415,6 +415,23 @@
   }
 
   /* ---------- ligação com a tela ---------- */
+  // Enquanto a sessão salva é conferida, esconde o formulário de login e mostra "Carregando…"
+  function carregando(sim) {
+    var box = document.querySelector('.login-box');
+    var el = document.getElementById('erpCarregando');
+    if (sim) {
+      if (box) box.style.visibility = 'hidden';
+      if (!el) {
+        el = document.createElement('div'); el.id = 'erpCarregando';
+        el.setAttribute('style', 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f4f7f8;z-index:9999;font:15px system-ui,sans-serif;color:#33424a');
+        el.innerHTML = '<div style="width:34px;height:34px;border-radius:50%;border:3px solid #cfdde1;border-top-color:#0f5f6b;animation:erpGira 0.8s linear infinite"></div><div>Carregando…</div><style>@keyframes erpGira{to{transform:rotate(360deg)}}</style>';
+        document.body.appendChild(el);
+      }
+    } else {
+      if (box) box.style.visibility = '';
+      if (el) el.remove();
+    }
+  }
   function adaptarTelaDeLogin() {
     var demo = document.querySelector('.login-box .demo'); if (demo) demo.style.display = 'none';
   }
@@ -443,6 +460,7 @@
       if (t.closest('#logoutBtn')) {
         ativo = false; if (canal) { sb.removeChannel(canal); canal = null; }
         sb.auth.signOut(); status('', '#999');
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
         return; // o ERP segue com a saída normal
       }
       var bu = t.closest('#btnUser');
@@ -454,11 +472,16 @@
       var bp = t.closest('#btnPw');
       if (bp) { ev.preventDefault(); ev.stopImmediatePropagation(); trocarSenhaNaNuvem(bp); }
     }, true);
-    // Sessão ainda válida: entra direto
+    // Sessão ainda válida (ex.: F5): entra direto, sem mostrar a tela de login enquanto carrega
+    var temSessao = false;
+    try { temSessao = !!localStorage.getItem('precisamec-erp-sessao'); } catch (e) { }
+    if (temSessao) carregando(true);
     sb.auth.getSession().then(function (r) {
       var u = r.data && r.data.session && r.data.session.user;
-      if (u) aposLogin(u).catch(function (e) { console.error(e); registrarErro(e, 'sessao'); erroLogin('Não foi possível carregar os dados: ' + (e.message || e)); });
-    });
+      if (!u) { carregando(false); return; }
+      aposLogin(u).catch(function (e) { console.error(e); registrarErro(e, 'sessao'); erroLogin('Não foi possível carregar os dados: ' + (e.message || e)); })
+        .then(function () { carregando(false); });
+    }, function () { carregando(false); });
     window.addEventListener('online', function () { if (ativo) agendar(); });
   }
 
