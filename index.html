@@ -643,122 +643,6 @@ Cargos e salários não mudam.`)&&(w.premissas=JSON.parse(JSON.stringify(es)),D(
   };
 })();
 </script>
-<!-- precisamec:painel-dados -->
-<script>
-(function(){
-  'use strict';
-  var K='precisamec-erp-v11', ANT='precisamec-erp-anterior';
-  if(window.__pmDados) return; window.__pmDados=1;
-
-  function kb(n){n=Number(n)||0;
-    return n<1024?n+' B':n<1048576?(n/1024).toFixed(1).replace('.',',')+' KB':
-      (n/1048576).toFixed(2).replace('.',',')+' MB';}
-  function ler(){try{return localStorage.getItem(K)}catch(e){return null}}
-  function contagem(t){try{var d=JSON.parse(t).db||{},n=function(k){
-    return Array.isArray(d[k])?d[k].length:0};return{p:n('propostas'),o:n('obras'),
-    c:n('clientes'),ti:n('titulos'),a:n('anexos'),} }catch(e){return null}}
-
-  var css=document.createElement('style');
-  css.textContent='#pmD{position:fixed;right:16px;bottom:16px;z-index:2147483000;'+
-    'font:13px/1.45 "Segoe UI",system-ui,sans-serif;color:#1c1917}'+
-    '#pmD>button{appearance:none;border:1px solid #e7e5e4;background:#fff;'+
-    'border-radius:11px;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer;'+
-    'box-shadow:0 6px 18px rgba(28,25,23,.16);display:flex;align-items:center;gap:7px}'+
-    '#pmD>button:hover{border-color:#cfcac6}'+
-    '#pmP{display:none;position:absolute;right:0;bottom:46px;width:322px;background:#fff;'+
-    'border:1px solid #e7e5e4;border-radius:14px;box-shadow:0 14px 40px rgba(28,25,23,.2);'+
-    'padding:14px 15px}'+
-    '#pmP.show{display:block}'+
-    '#pmP h4{margin:0 0 3px;font-size:13.5px}'+
-    '#pmP p{margin:0 0 9px;font-size:11.5px;color:#57534e}'+
-    '#pmP b.n{font-size:17px;letter-spacing:-.01em}'+
-    '#pmP .r{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}'+
-    '#pmP .r button,.fbtnP{appearance:none;border:1px solid #e7e5e4;background:#fff;'+
-    'border-radius:9px;padding:7px 11px;font:inherit;font-size:12px;font-weight:650;'+
-    'cursor:pointer}'+
-    '#pmP .r button.p{background:#f97316;border-color:#f97316;color:#fff}'+
-    '#pmP .fbtnP{display:inline-block}'+
-    '#pmP .fbtnP input{display:none}'+
-    '#pmP .m{margin-top:9px;padding:8px 10px;border-radius:8px;font-size:11.5px;display:none;'+
-    'background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}'+
-    '#pmP .m.show{display:block}'+
-    '#pmP .m.a{background:#fffbeb;border-color:#fde68a;color:#78350f}'+
-    '#pmP .m.r{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}'+
-    '#pmP code{font-family:Consolas,monospace;font-size:10.5px;background:#f1efed;'+
-    'padding:1px 4px;border-radius:4px;word-break:break-all}'+
-    '@media print{#pmD{display:none!important}}';
-  document.head.appendChild(css);
-
-  var d=document.createElement('div'); d.id='pmD';
-  d.innerHTML='<button type="button" id="pmBt">Dados do sistema</button>'+
-    '<div id="pmP"><h4>Onde estão os dados</h4>'+
-    '<p id="pmInfo">—</p>'+
-    '<div class="r"><button type="button" class="p" id="pmBk">Baixar backup</button>'+
-    '<label class="fbtnP">Restaurar<input type="file" id="pmArq" accept=".json"></label></div>'+
-    '<div class="m" id="pmMsg"></div></div>';
-  document.body.appendChild(d);
-
-  var info=document.getElementById('pmInfo'),
-      msg=document.getElementById('pmMsg'),
-      arq=document.getElementById('pmArq');
-
-  function fala(t,c){msg.className='m show'+(c?' '+c:'');msg.innerHTML=t}
-
-  function pinta(){
-    var t=ler(), r=t?contagem(t):null;
-    if(!t){info.innerHTML='<b class="n">Nada gravado</b><br>Este navegador não tem '+
-      'registros para esta pasta/arquivo. Abra o sistema pelo mesmo caminho e no '+
-      'mesmo navegador usados no preenchimento.';return}
-    if(!r){info.innerHTML='Dados salvos ('+kb(t.length)+'), sem leitura.';return}
-    var outras=[];
-    try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);
-      if(kk&&kk!==K&&/^precisamec/i.test(kk))outras.push(kk)}}catch(e){}
-    info.innerHTML='<b class="n">'+r.p+' proposta(s)</b> · '+r.o+' obra(s) · '+r.c+
-      ' cliente(s)<br>'+r.ti+' título(s) · '+r.a+' anexo(s) · '+kb(t.length)+
-      '<br><code>'+K+'</code>'+
-      (outras.length?'<br><span style="color:#b45309">Outros bancos neste navegador: '+
-        outras.map(function(x){return '<code>'+x+'</code>'}).join(' ')+
-        '. Se os seus registros não estão aqui, este arquivo é de outra versão do '+
-        'sistema — abra o arquivo antigo e clique em Baixar backup.</span>':'');
-  }
-
-  document.getElementById('pmBt').addEventListener('click',function(){
-    var p=document.getElementById('pmP'); p.classList.toggle('show');
-    if(p.classList.contains('show')){msg.className='m';pinta()}
-  });
-
-  document.getElementById('pmBk').addEventListener('click',function(){
-    var t=ler(); if(!t){fala('Não há dados para baixar neste navegador.','a');return}
-    var dt=new Date(),p2=function(v){return String(v).padStart(2,'0')};
-    var nome='backup-precisamec-'+dt.getFullYear()+p2(dt.getMonth()+1)+p2(dt.getDate())+
-      '-'+p2(dt.getHours())+p2(dt.getMinutes())+'.json';
-    var u=URL.createObjectURL(new Blob([t],{type:'application/json'}));
-    var a=document.createElement('a');a.href=u;a.download=nome;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(u)},4000);
-    fala('Backup baixado: <b>'+nome+'</b> ('+kb(t.length)+').');
-  });
-
-  arq.addEventListener('change',function(ev){
-    var f=ev.target.files&&ev.target.files[0]; ev.target.value='';
-    if(!f)return;
-    var L=new FileReader();
-    L.onload=function(){
-      var t=String(L.result||''), r=contagem(t);
-      if(!r||!t){fala('Este arquivo não é um backup do sistema.','r');return}
-      var atual=ler(); if(atual){try{localStorage.setItem(ANT,atual)}catch(e){}}
-      try{localStorage.setItem(K,t)}catch(e){
-        fala('Não coube: '+kb(t.length)+'. Reduza fotos antes de restaurar.','r');return}
-      if(ler()!==t){fala('A gravação não confirmou. Não feche esta página.','r');return}
-      fala('Restaurado: <b>'+r.p+' proposta(s)</b>, '+r.o+' obra(s). Recarregando…');
-      setTimeout(function(){location.reload()},900);
-    };
-    L.readAsText(f);
-  });
-
-  pinta();
-})();
-</script>
 <style id="tema-precisamec">
 /* =====================================================================
    TEMA PRECISAMEC · camada única de identidade visual (Etapa 1)
@@ -855,28 +739,33 @@ table.t-prop tbody tr:hover .pid{color:var(--pm-700)}
 .demo-grid button:hover{box-shadow:0 6px 16px #156a7c1f}
 .login-logo{background:transparent}
 
-/* ---------- 8. "Dados do sistema" no rodapé do menu ----------
-   Com o usuário logado, o botão sai de cima do conteúdo e fica no rodapé
-   do menu lateral (no celular, aparece quando o menu é aberto).
-   Na tela de login continua no canto inferior direito. */
-body:has(#login.hidden) .side-foot{padding-bottom:52px}
-body:has(#login.hidden) #pmD{left:18px;right:auto;bottom:12px;width:230px}
-body:has(#login.hidden) #pmD>button{
-  width:100%;justify-content:center;box-shadow:none;border-color:var(--pm-line);
-  color:var(--pm-ink2);font-weight:600;font-size:12.5px;padding:7px 12px;border-radius:10px;background:#fff
-}
-body:has(#login.hidden) #pmD>button:hover{background:var(--pm-50);border-color:var(--pm-200);color:var(--pm-800)}
-body:has(#login.hidden) #pmP{left:0;right:auto}
-@media (width>=901px) and (width<=1220px){ body:has(#login.hidden) #pmD{width:194px} }
-@media (width<=900px){ body:has(#login.hidden):not(:has(#side.open)) #pmD{display:none} }
-@media print{ #pmD{display:none!important} }
+/* ---------- 8. Tela de login: logo integrado ao fundo ----------
+   O logo é uma imagem com fundo branco. O painel do logo passa a ser
+   branco liso, então o retângulo da imagem some e o logo fica com as
+   cores originais, sem "caixa" em volta. */
+.login-left{background:#fff!important}
+.login-left:before,.login-left:after{display:none!important}
+.login-logo{background:transparent;box-shadow:none;border:0;filter:brightness(1.02)!important}
+/* brightness(1.02) só leva o fundo quase branco da imagem (#fdfdfd) ao
+   branco puro; as cores do logo mudam menos de 2%, imperceptível. */
+/* Filete sob o logo nas cores do próprio logo (vermelho → laranja) */
+.login-tagline:before{background:linear-gradient(90deg,#c4232a,#f26522)}
+
+/* Botões de acesso em grafite (o preto do logo), com detalhe nas cores
+   do logo ao passar o mouse. Só na tela de login. */
+#login .btn-primary{color:#fff;background:#1f2326;box-shadow:0 1px 2px #0000002e, inset 0 1px #ffffff14}
+#login .btn-primary:hover{background:#2b3034;box-shadow:0 8px 20px #1f232638}
+.demo-grid button{border-color:#e3e6e8;background:#fff}
+.demo-grid button .av{color:#9b1c1c;background:#fbeeea}
+.demo-grid button:hover{border-color:#e9b8a8;background:#fff8f5;box-shadow:0 6px 16px #c4232a14}
+.demo-grid button:hover .av{color:#fff;background:linear-gradient(135deg,#f26522 0%,#c4232a 100%)}
+#login :focus-visible{outline-color:#c4232a}
+#login .field input:focus,#login input:focus{border-color:#c9ced2;box-shadow:0 0 0 4px #1f23260f}
 
 /* ---------- 9. Ajustes finos ---------- */
 .mod-items button.active{background:var(--pm-50);color:var(--pm-800);box-shadow:inset 0 0 0 1px var(--pm-100)}
 .mod-items button.active:before{background:var(--pm-600)}
 .top-user .tu-av{background:linear-gradient(135deg,var(--pm-700) 0%,var(--pm-900) 100%)}
-#pmP .p{background:var(--pm-600)!important;border-color:var(--pm-600)!important;color:#fff!important}
-#pmP .p:hover{background:var(--pm-700)!important}
 </style>
 
 <!-- ERP-SUPABASE:INICIO -->
