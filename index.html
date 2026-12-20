@@ -3,6 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- Ícone na tela inicial do iPhone/Android e na aba do navegador -->
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Precisamec" />
+<meta name="application-name" content="Precisamec" />
+<meta name="theme-color" content="#202428" />
     <title>Precisamec · Sistema de Gestão</title>
     <meta name="description" content="Sistema integrado de gestão operacional, comercial, financeira e suprimentos da Precisamec." />
     <meta property="og:title" content="Precisamec · Sistema de Gestão" />
@@ -874,6 +882,285 @@ table.t-prop tbody tr:hover .pid{color:var(--pm-700)}
 </style>
 
 
+<style id="layout-grafite">
+/* =====================================================================
+   LAYOUT CLARO CORPORATIVO · MENU GRAFITE (escolhido em 20/12/2026)
+   ---------------------------------------------------------------------
+   Só aparência e movimento. Não muda regra, fluxo, status, cálculo nem
+   os ids usados pelo login/Supabase. Vem depois das camadas antigas e
+   tem prioridade sobre elas. Cores dos módulos: variáveis --mc abaixo.
+   ===================================================================== */
+
+/* ---------- 1. Paleta ---------- */
+:root{
+  /* Grafite (antes azul-petróleo): botões principais, títulos, destaques */
+  --pm-900:#1b2129; --pm-800:#232a33; --pm-700:#2f3a48; --pm-600:#3b4a5c;
+  --pm-500:#52627a; --pm-200:#cdd5e0; --pm-100:#e4e9f0; --pm-50:#f1f4f8;
+  --pm-ink:#18222f; --pm-ink2:#2e3a49; --pm-muted:#6b7686; --pm-muted2:#949eac;
+  --pm-line:#e4e9f0; --pm-line2:#eef2f6; --pm-bg:#f5f7fa; --pm-soft:#f8fafc;
+  --pm-azul:#2563eb;
+  --ring:0 0 0 4px #2563eb22;
+  --e2:0 1px 3px #14203008, 0 6px 16px #14203008;
+  --e3:0 4px 12px #1420300f, 0 18px 40px #14203012;
+  --shadow:var(--e2);
+  --r:14px; --r-card:14px;
+  /* Menu lateral grafite */
+  --gf-side:#202428; --gf-side2:#2a2f35; --gf-line:#ffffff12;
+  --gf-txt:#d5d9de; --gf-txt2:#8a9199;
+  --pm-ease:cubic-bezier(.34,1.45,.64,1);
+}
+/* Cor de cada módulo (ícone no menu e no título da tela) */
+[data-mod=administrativo],body[data-pm-mod=administrativo]{--mc:#0891b2}
+[data-mod=almoxarifado],body[data-pm-mod=almoxarifado]{--mc:#7c3aed}
+[data-mod=comercial],body[data-pm-mod=comercial]{--mc:#2563eb}
+[data-mod=direcao],body[data-pm-mod=direcao]{--mc:#4f46e5}
+[data-mod=encarregado],body[data-pm-mod=encarregado]{--mc:#ca8a04}
+[data-mod=financeiro],body[data-pm-mod=financeiro]{--mc:#16a34a}
+[data-mod=supervisao],body[data-pm-mod=supervisao]{--mc:#db2777}
+[data-mod=suprimentos],body[data-pm-mod=suprimentos]{--mc:#ea8a0c}
+body{--mc:#3b4a5c}
+
+body{background:var(--pm-bg)!important}
+:focus-visible{outline-color:var(--pm-azul)}
+
+/* ---------- 2. Menu lateral grafite ---------- */
+#side.side{background:var(--gf-side)!important;border-right:0!important;box-shadow:4px 0 24px #10141814!important}
+#side .side-top{background:transparent!important;border:0!important;padding:20px 20px 10px!important}
+/* Topo do menu: marca (engrenagem) + nome, como na prévia aprovada.
+   A imagem #sideLogo continua na página (o sistema usa), só fica oculta. */
+#side .side-top #sideLogo{display:none!important}
+#side .pm-marca{display:flex;align-items:center;gap:12px;cursor:default}
+#side .pm-mk{width:46px;height:46px;border-radius:14px;flex:none;background:#fff url("data:image/png;base64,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") center/40px 40px no-repeat;box-shadow:0 4px 14px #0000002e;transition:transform .5s var(--pm-ease)}
+#side .pm-marca:hover .pm-mk{transform:rotate(-12deg) scale(1.05)}
+#side .pm-marca b{display:block;color:#fff;font-size:17px;font-weight:800;letter-spacing:-.2px;line-height:1.2}
+#side .pm-marca small{display:block;color:#ffb38a;font-size:12.5px;font-weight:600;letter-spacing:.3px;margin-top:1px}
+#side .side-scroll{padding:12px 12px 16px!important;scrollbar-color:#ffffff22 transparent}
+#side .mod{margin-bottom:2px}
+#side .mod-head{color:var(--gf-txt)!important;background:transparent!important;border-radius:12px!important;padding:7px 10px!important;gap:11px!important;font-size:13.5px!important;font-weight:600!important;box-shadow:none!important;transition:background .25s,color .25s,transform .2s!important}
+#side .mod-head:hover{background:#ffffff0d!important;color:#fff!important}
+#side .mod-head:active{transform:scale(.98)}
+#side .mod.open>.mod-head{background:#ffffff12!important;color:#fff!important}
+#side .mod-icon{width:32px!important;height:32px!important;border-radius:50%!important;background:var(--mc)!important;color:#fff!important;box-shadow:0 4px 12px #00000038,inset 0 1px #ffffff30!important;transition:transform .5s var(--pm-ease),box-shadow .3s!important;transform:none!important}
+#side .mod-icon svg{width:17px!important;height:17px!important;stroke:#fff}
+#side .mod-head:hover .mod-icon{transform:rotate(-12deg) scale(1.08)!important}
+#side .mod.open .mod-icon{box-shadow:0 0 0 3px #ffffff1a,0 6px 16px color-mix(in srgb,var(--mc) 55%,transparent)!important}
+#side .mod-head .chev{color:var(--gf-txt2)!important;transition:transform .3s var(--pm-ease)!important}
+#side .mod-items{margin:4px 0 8px 25px!important;padding:2px 0 2px 0!important;border-left:1px solid #ffffff1a!important}
+#side .mod-items button{color:#aeb4bb!important;background:transparent!important;border-radius:0 10px 10px 0!important;margin-left:-1px!important;padding:8px 10px 8px 16px!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important;transition:background .2s,color .2s,padding .25s!important}
+#side .mod-items button:hover{color:#fff!important;background:#ffffff0b!important;padding-left:20px!important}
+#side .mod-items button.active{color:#fff!important;background:#ffffff14!important;font-weight:650!important}
+#side .mod-items button.active:before{content:""!important;background:var(--mc)!important;width:3px!important;border-radius:0 3px 3px 0!important;top:6px!important;bottom:6px!important;left:-1px!important;position:absolute!important;box-shadow:0 0 10px var(--mc)}
+#side .mod-items .n{background:#f97316!important;color:#fff!important;box-shadow:0 0 0 2px var(--gf-side)}
+#side .side-foot{border-top:1px solid var(--gf-line)!important;background:transparent!important}
+#side .who{background:#ffffff0b!important;border:1px solid #ffffff10!important;border-radius:14px!important;color:#fff!important;box-shadow:none!important}
+#side .who .n{color:#fff!important}
+#side .who .r{color:var(--gf-txt2)!important}
+#side .who .av{background:linear-gradient(135deg,#fb923c,#ea580c)!important;color:#fff!important;border-radius:50%!important}
+#side .side-foot .btn{color:var(--gf-txt)!important;background:transparent!important;border:1px solid #ffffff14!important}
+#side .side-foot .btn:hover{color:#fff!important;background:#ffffff10!important}
+/* Celular: fundo escurecido atrás do menu aberto */
+@media (width<=900px){
+  #side.side{transition:transform .32s cubic-bezier(.2,.8,.2,1)!important}
+  #side.side.open{box-shadow:0 0 0 100vmax #0b0f1459,12px 0 32px #0000004d!important}
+}
+
+/* ---------- 3. Barra do topo e títulos ---------- */
+.top{background:#ffffffeb!important;backdrop-filter:blur(10px);border-bottom:1px solid var(--pm-line)!important}
+.top-user .tu-av,.tu-av{background:linear-gradient(135deg,#fb923c,#ea580c)!important;color:#fff!important}
+.ph-ic{background:var(--mc)!important;color:#fff!important;border:0!important;border-radius:50%!important;box-shadow:0 6px 16px color-mix(in srgb,var(--mc) 35%,transparent)!important;transition:transform .5s var(--pm-ease)}
+.ph-ic svg{stroke:#fff}
+.ph:hover .ph-ic{transform:rotate(-12deg) scale(1.06)}
+
+/* ---------- 4. Botões ---------- */
+.btn{transition:transform .18s var(--pm-ease),box-shadow .2s,background .2s,color .2s,border-color .2s!important}
+.btn:active,.ibtn:active,.chip:active{transform:scale(.96)!important}
+.btn-primary,.btn-proposta{background:var(--pm-700)!important;color:#fff!important;box-shadow:0 1px 2px #1b212933,0 4px 12px #2f3a4824,inset 0 1px #ffffff1f!important}
+.btn-primary:hover,.btn-proposta:hover{background:var(--pm-800)!important;transform:translateY(-1px);box-shadow:0 8px 20px #2f3a4838!important}
+#login .btn-primary{background:#1f2326!important}
+.btn-orange{background:var(--pm-azul)!important;color:#fff!important}
+.btn-orange:hover{background:#1d4ed8!important}
+.btn-light:hover{border-color:#cdd5e0!important}
+.chip.on{background:var(--pm-700)!important;border-color:var(--pm-700)!important;color:#fff!important}
+.ibtn{transition:transform .18s var(--pm-ease),background .2s!important}
+.p-b{color:var(--pm-700)!important;background:var(--pm-50)!important;border-color:var(--pm-100)!important}
+.leg-dot.p-b{background:var(--pm-600)!important}
+/* Avisos informativos em azul (vermelho continua só para alertas) */
+.note.i{color:#1e4f8f!important;background:#eef4fd!important;border-color:#d4e2f7!important}
+
+/* ---------- 5. Cartões e indicadores ---------- */
+.card{border-color:var(--pm-line)!important;box-shadow:var(--e2)!important;transition:box-shadow .3s,border-color .3s}
+.card:hover{box-shadow:var(--e3)!important}
+#view .kpi{--kc:#2563eb;border:1px solid var(--pm-line)!important;border-top:3px solid var(--kc)!important;background:#fff!important;box-shadow:var(--e2)!important;cursor:default;transition:transform .35s var(--pm-ease),box-shadow .3s!important}
+#view .kpi:hover{transform:translateY(-3px);box-shadow:var(--e3)!important}
+#view .kpi.k-g{--kc:#16a34a}
+#view .kpi.k-o{--kc:#ea8a0c}
+#view .kpi.k-a{--kc:#e11d48}
+#view .kpi.k-r{--kc:#dc2626}
+#view .kpi::before{border-radius:50%!important;background-color:var(--kc)!important;box-shadow:0 6px 14px color-mix(in srgb,var(--kc) 35%,transparent)!important;transition:transform .5s var(--pm-ease)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7'/%3E%3C/svg%3E")!important}
+#view .kpi.k-g::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8'/%3E%3Cpath d='M21 7v5h-5'/%3E%3C/svg%3E")!important}
+#view .kpi.k-o::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E")!important}
+#view .kpi.k-a::before,#view .kpi.k-r::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 16H3z'/%3E%3Cpath d='M12 9v5M12 17h.01'/%3E%3C/svg%3E")!important}
+#view .kpi:hover::before{transform:rotate(-14deg) scale(1.08)!important}
+.li .ic{border-radius:50%!important;transition:transform .45s var(--pm-ease)!important}
+.li:hover .ic{transform:rotate(-12deg) scale(1.08)}
+table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
+
+/* ---------- 6. Movimentos ---------- */
+@keyframes pmSobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pmGira{0%{transform:rotate(0) scale(1)}60%{transform:rotate(360deg) scale(1.18)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes pmPulo{0%{transform:scale(1)}35%{transform:scale(.9)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes pmAbre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes pmOnda{from{transform:translate(-50%,-50%) scale(0);opacity:.5}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+/* Troca de tela: conteúdo entra subindo, cartões em sequência */
+#view.pm-entra>.ph{animation:pmSobe .4s ease both!important}
+#view.pm-entra .kpis>.kpi{animation:pmSobe .35s cubic-bezier(.2,.8,.2,1) both!important}
+#view.pm-entra .kpis>.kpi:nth-child(2){animation-delay:.04s!important}
+#view.pm-entra .kpis>.kpi:nth-child(3){animation-delay:.08s!important}
+#view.pm-entra .kpis>.kpi:nth-child(4){animation-delay:.12s!important}
+#view.pm-entra .kpis>.kpi:nth-child(n+5){animation-delay:.16s!important}
+#view.pm-entra>:not(.ph):not(.kpis){animation:pmSobe .4s cubic-bezier(.2,.8,.2,1) .08s both!important}
+/* Ícone clicado gira (menu) ou pulsa (botões do topo) */
+#side .mod-icon.pm-gira{animation:pmGira .65s var(--pm-ease)!important}
+.ibtn.pm-pulo svg,.ph-ic.pm-gira{animation:pmPulo .45s var(--pm-ease)}
+.ph-ic.pm-gira{animation:pmGira .65s var(--pm-ease)}
+#side .mod.pm-abrindo .mod-items{animation:pmAbre .3s ease both}
+/* Onda no ponto do clique */
+.pm-onda{position:fixed;z-index:99999;width:90px;height:90px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#2563eb40 0%,#2563eb00 70%);animation:pmOnda .55s ease-out forwards}
+.pm-onda.esc{background:radial-gradient(circle,#ffffff38 0%,#ffffff00 70%)}
+@media (prefers-reduced-motion:reduce){
+  #view.pm-entra *,#view.pm-entra>*,#side *,.pm-onda{animation:none!important;transition:none!important}
+  .pm-onda{display:none}
+}
+@media (max-width:760px){
+  #view .kpi::before{width:30px!important;height:30px!important;background-size:15px auto!important;border-radius:50%!important}
+}
+
+/* ---------- 7. Indicadores se ajustam a qualquer largura de tela ----------
+   Grade automática (quantos cartões couberem por linha), valor sempre numa
+   linha só com fonte que acompanha a largura do cartão, título sem quebrar
+   palavras no meio e todos os cartões da linha com a mesma altura. */
+#view .kpis,#view .kpis.kpis6{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:14px!important;align-items:stretch!important}
+#view .kpis>.kpi{container-type:inline-size;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;height:auto!important}
+#view .kpi .l{padding-right:54px!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important;line-height:1.35!important;min-height:2.7em}
+#view .kpi .v{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:clamp(15px,11.5cqi,28px)!important;line-height:1.15!important;margin:10px 0 4px!important;letter-spacing:-.03em!important}
+#view .kpi .f{margin-top:auto!important;line-height:1.35!important}
+@media (max-width:760px){
+  #view .kpis,#view .kpis.kpis6{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #view .kpi .l{padding-right:36px!important;min-height:0}
+  #view .kpi .v{font-size:clamp(14px,12cqi,24px)!important}
+}
+</style>
+<script id="layout-movimentos">
+/* LAYOUT-MOVIMENTOS: movimentos ao clicar e menu que recolhe ao clicar fora.
+   Só aparência/navegação do menu. Não altera dados, regras nem telas. */
+(function(){
+  var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function telaAtiva(){ var b=document.querySelector('#nav .mod-items button.active'); return b ? b.dataset.tela : ''; }
+  function modAtivo(){ var b=document.querySelector('#nav .mod-items button.active'); var m=b && b.closest('.mod'); return m ? m.dataset.mod : ''; }
+  function anima(el, cls, ms){ if(!el || reduz) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); }, ms||700); }
+  function celular(){ return window.matchMedia('(max-width: 900px)').matches; }
+
+  /* Onda no ponto do clique (fica por cima, não entra nos botões) */
+  document.addEventListener('pointerdown', function(e){
+    if(reduz || e.button) return;
+    var alvo = e.target.closest && e.target.closest('button, .btn, .kpi, .li, [data-ir], [data-tela], a');
+    if(!alvo || alvo.disabled) return;
+    var o = document.createElement('span');
+    o.className = 'pm-onda' + (alvo.closest('#side') || alvo.matches('.btn-primary, .btn-dark, .btn-proposta, .btn-orange') ? ' esc' : '');
+    o.style.left = e.clientX + 'px'; o.style.top = e.clientY + 'px';
+    document.body.appendChild(o);
+    setTimeout(function(){ o.remove(); }, 600);
+  }, true);
+
+  /* Ícones: o menu é redesenhado a cada clique, então o movimento é
+     aplicado no elemento novo, logo depois do clique. */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('[data-modhead], [data-tela], .ibtn');
+    if(!t) return;
+    if(t.matches('.ibtn')){ anima(t, 'pm-pulo', 500); return; }
+    var mod = t.dataset.modhead || (t.closest('.mod') && t.closest('.mod').dataset.mod);
+    setTimeout(function(){
+      var m = document.querySelector('#nav .mod[data-mod="' + mod + '"]');
+      if(!m) return;
+      anima(m.querySelector('.mod-icon'), 'pm-gira', 700);
+      if(t.dataset.modhead && m.classList.contains('open')) anima(m, 'pm-abrindo', 350);
+    }, 0);
+  });
+
+  /* Troca de tela: conteúdo entra suavemente (só quando a tela muda,
+     não a cada atualização da mesma tela) */
+  var ultima = '';
+  function marcaModulo(){
+    var mod = modAtivo();
+    if(mod) document.body.setAttribute('data-pm-mod', mod);
+  }
+  function aoMudar(){
+    var tela = telaAtiva();
+    marcaModulo();
+    if(!tela || tela === ultima) return;
+    var primeira = !ultima;
+    ultima = tela;
+    var v = document.getElementById('view');
+    if(v && !primeira){ anima(v, 'pm-entra', 900); anima(v.querySelector('.ph-ic'), 'pm-gira', 700); }
+    else if(v){ anima(v, 'pm-entra', 900); }
+  }
+  function liga(){
+    var nav = document.getElementById('nav'), view = document.getElementById('view');
+    if(!nav || !view){ return setTimeout(liga, 300); }
+    new MutationObserver(aoMudar).observe(nav, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
+    new MutationObserver(function(){ if(telaAtiva() !== ultima) aoMudar(); }).observe(view, {childList:true});
+    aoMudar();
+  }
+  liga();
+
+  /* Topo do menu: engrenagem + "Precisamec / Reparação Industrial" */
+  function marca(){
+    var topo = document.querySelector('#side .side-top');
+    if(!topo){ return setTimeout(marca, 300); }
+    if(!topo.querySelector('.pm-marca')){
+      var d = document.createElement('div');
+      d.className = 'pm-marca';
+      d.innerHTML = '<span class="pm-mk" aria-hidden="true"></span><div><b>Precisamec</b><small>Reparação Industrial</small></div>';
+      topo.appendChild(d);
+    }
+  }
+  marca();
+  setInterval(marca, 2000);
+
+  /* Menu recolhe ao clicar fora:
+     - celular/tablet: o menu lateral aberto fecha ao tocar fora dele;
+     - computador: um grupo do menu aberto só para olhar fecha ao clicar
+       fora, e volta a ficar aberto o grupo da tela em que você está. */
+  document.addEventListener('click', function(e){
+    /* fase de captura: o menu ainda não foi redesenhado pelo clique */
+    var side = document.getElementById('side');
+    if(!side || celular() || side.contains(e.target)) return;
+    if(e.target.closest && e.target.closest('#burger')) return;
+    setTimeout(function(){
+      var aberto = document.querySelector('#nav .mod.open');
+      var atual = modAtivo();
+      if(atual && (!aberto || aberto.dataset.mod !== atual)){
+        var h = document.querySelector('#nav [data-modhead="' + atual + '"]');
+        if(h) h.click();
+      }
+    }, 0);
+  }, true);
+  /* No celular o toque fora só fecha o menu (não aciona o que está atrás) */
+  document.addEventListener('click', function(e){
+    var side = document.getElementById('side');
+    if(!side || !celular() || !side.classList.contains('open')) return;
+    if(side.contains(e.target) || (e.target.closest && e.target.closest('#burger'))) return;
+    side.classList.remove('open');
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    var side = document.getElementById('side');
+    if(side && side.classList.contains('open') && celular()) side.classList.remove('open');
+  });
+})();
+</script>
 <script id="manter-formulario">
 /* MANTER-FORMULARIO: ao apertar F5 com um formulário (janela) aberto, o sistema reabre a mesma janela
    e devolve o que já tinha sido digitado. Vale para todas as telas. Fica só nesta aba do navegador
