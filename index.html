@@ -3,6 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- Ícone na tela inicial do iPhone/Android e na aba do navegador -->
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Precisamec" />
+<meta name="application-name" content="Precisamec" />
+<meta name="theme-color" content="#202428" />
     <title>Precisamec · Sistema de Gestão</title>
     <meta name="description" content="Sistema integrado de gestão operacional, comercial, financeira e suprimentos da Precisamec." />
     <meta property="og:title" content="Precisamec · Sistema de Gestão" />
@@ -1026,6 +1034,21 @@ table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
 }
 @media (max-width:760px){
   #view .kpi::before{width:30px!important;height:30px!important;background-size:15px auto!important;border-radius:50%!important}
+}
+
+/* ---------- 7. Indicadores se ajustam a qualquer largura de tela ----------
+   Grade automática (quantos cartões couberem por linha), valor sempre numa
+   linha só com fonte que acompanha a largura do cartão, título sem quebrar
+   palavras no meio e todos os cartões da linha com a mesma altura. */
+#view .kpis,#view .kpis.kpis6{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:14px!important;align-items:stretch!important}
+#view .kpis>.kpi{container-type:inline-size;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;height:auto!important}
+#view .kpi .l{padding-right:54px!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important;line-height:1.35!important;min-height:2.7em}
+#view .kpi .v{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:clamp(15px,11.5cqi,28px)!important;line-height:1.15!important;margin:10px 0 4px!important;letter-spacing:-.03em!important}
+#view .kpi .f{margin-top:auto!important;line-height:1.35!important}
+@media (max-width:760px){
+  #view .kpis,#view .kpis.kpis6{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #view .kpi .l{padding-right:36px!important;min-height:0}
+  #view .kpi .v{font-size:clamp(14px,12cqi,24px)!important}
 }
 </style>
 <script id="layout-movimentos">
