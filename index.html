@@ -1063,7 +1063,6 @@ table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
 #login .login-tagline h2{color:#fff!important}
 #login .login-tagline p{color:#aeb4bb!important}
 #login .login-tagline:before{background:linear-gradient(90deg,#c4232a,#f26522)!important}
-#login .login-box{box-shadow:0 24px 60px #0000004d,0 2px 6px #00000026!important;border-color:transparent!important}
 .pm-login-marca{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
 .pm-login-marca .pm-eng{width:132px;height:132px;box-sizing:border-box;padding:14px;object-fit:contain;display:block;background:#fff;border-radius:30px;box-shadow:0 14px 34px #0000004d;transition:transform .7s var(--pm-ease)}
 .pm-login-marca:hover .pm-eng{transform:rotate(-8deg) scale(1.03)}
@@ -1078,6 +1077,16 @@ table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
   .pm-login-marca b{font-size:30px}
   .pm-login-marca span{font-size:14px;margin-top:7px}
   #login .login-box{border:0!important}
+}
+/* Computador: lado esquerdo grafite com o logo, linha divisória e lado
+   direito (cartão de entrada) em cinza bem clarinho, como antes */
+@media (min-width:901px){
+  #login{background:#f4f5f7!important}
+  #login .login-left{background:radial-gradient(800px 560px at 30% 25%,#2c3238 0%,#202428 65%) #202428!important;border-right:1px solid #d9dde2!important}
+  #login .login-right{background:#f4f5f7!important}
+}
+@media (max-width:900px){
+  #login .login-box{box-shadow:0 24px 60px #0000004d,0 2px 6px #00000026!important;border-color:transparent!important}
 }
 @media (prefers-reduced-motion:reduce){.pm-login-marca .pm-eng{transition:none}}
 </style>
