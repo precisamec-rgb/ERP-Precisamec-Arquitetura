@@ -1052,22 +1052,32 @@ table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
   #view .kpi .v{font-size:clamp(14px,12cqi,24px)!important}
 }
 
-/* ---------- 8. Tela de login: engrenagem sem fundo + nome escrito ----------
-   A imagem antiga do logo (#loginLogo, com fundo branco) fica oculta, mas
-   continua na página. O nome agora é texto, como no menu lateral. */
+/* ---------- 8. Tela de login no padrão do menu ----------
+   Fundo grafite em toda a tela, engrenagem num quadro branco e o nome
+   escrito em branco. O cartão "Entrar no sistema" continua branco.
+   A imagem antiga (#loginLogo) fica oculta, mas continua na página. */
+#login{background:radial-gradient(900px 600px at 20% 20%,#2c3238 0%,#202428 60%) #202428!important}
+#login .login-left,#login .login-right{background:transparent!important;border:0!important;box-shadow:none!important}
+#login .login-left:before,#login .login-left:after{display:none!important}
 #login #loginLogo{display:none!important}
-.pm-login-marca{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
-.pm-login-marca .pm-eng{width:128px;height:auto;display:block;transition:transform .7s var(--pm-ease)}
-.pm-login-marca:hover .pm-eng{transform:rotate(-10deg) scale(1.03)}
-.pm-login-marca b{display:block;font-size:38px;font-weight:800;letter-spacing:-.8px;line-height:1;color:#1f2326}
-.pm-login-marca span{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:8px;font-size:15px;font-weight:700;letter-spacing:.4px;color:#c4232a}
+#login .login-tagline h2{color:#fff!important}
+#login .login-tagline p{color:#aeb4bb!important}
+#login .login-tagline:before{background:linear-gradient(90deg,#c4232a,#f26522)!important}
+#login .login-box{box-shadow:0 24px 60px #0000004d,0 2px 6px #00000026!important;border-color:transparent!important}
+.pm-login-marca{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.pm-login-marca .pm-eng{width:132px;height:132px;box-sizing:border-box;padding:14px;object-fit:contain;display:block;background:#fff;border-radius:30px;box-shadow:0 14px 34px #0000004d;transition:transform .7s var(--pm-ease)}
+.pm-login-marca:hover .pm-eng{transform:rotate(-8deg) scale(1.03)}
+.pm-login-marca b{display:block;font-size:40px;font-weight:800;letter-spacing:-.8px;line-height:1;color:#fff}
+.pm-login-marca span{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;font-size:16px;font-weight:600;letter-spacing:.4px;color:#ffb38a}
 .pm-login-marca span:before,.pm-login-marca span:after{content:"";width:28px;height:2px;border-radius:2px;background:linear-gradient(90deg,#c4232a,#f26522)}
 .pm-login-marca span:after{background:linear-gradient(90deg,#f26522,#c4232a)}
 @media (max-width:760px){
-  .pm-login-marca{gap:10px}
-  .pm-login-marca .pm-eng{width:92px}
+  #login{background:#202428!important}
+  .pm-login-marca{gap:12px}
+  .pm-login-marca .pm-eng{width:88px;height:88px;padding:9px;border-radius:22px}
   .pm-login-marca b{font-size:30px}
-  .pm-login-marca span{font-size:13.5px;margin-top:6px}
+  .pm-login-marca span{font-size:14px;margin-top:7px}
+  #login .login-box{border:0!important}
 }
 @media (prefers-reduced-motion:reduce){.pm-login-marca .pm-eng{transition:none}}
 </style>
