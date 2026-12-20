@@ -874,6 +874,250 @@ table.t-prop tbody tr:hover .pid{color:var(--pm-700)}
 </style>
 
 
+<style id="layout-grafite">
+/* =====================================================================
+   LAYOUT CLARO CORPORATIVO · MENU GRAFITE (escolhido em 20/12/2026)
+   ---------------------------------------------------------------------
+   Só aparência e movimento. Não muda regra, fluxo, status, cálculo nem
+   os ids usados pelo login/Supabase. Vem depois das camadas antigas e
+   tem prioridade sobre elas. Cores dos módulos: variáveis --mc abaixo.
+   ===================================================================== */
+
+/* ---------- 1. Paleta ---------- */
+:root{
+  /* Grafite (antes azul-petróleo): botões principais, títulos, destaques */
+  --pm-900:#1b2129; --pm-800:#232a33; --pm-700:#2f3a48; --pm-600:#3b4a5c;
+  --pm-500:#52627a; --pm-200:#cdd5e0; --pm-100:#e4e9f0; --pm-50:#f1f4f8;
+  --pm-ink:#18222f; --pm-ink2:#2e3a49; --pm-muted:#6b7686; --pm-muted2:#949eac;
+  --pm-line:#e4e9f0; --pm-line2:#eef2f6; --pm-bg:#f5f7fa; --pm-soft:#f8fafc;
+  --pm-azul:#2563eb;
+  --ring:0 0 0 4px #2563eb22;
+  --e2:0 1px 3px #14203008, 0 6px 16px #14203008;
+  --e3:0 4px 12px #1420300f, 0 18px 40px #14203012;
+  --shadow:var(--e2);
+  --r:14px; --r-card:14px;
+  /* Menu lateral grafite */
+  --gf-side:#202428; --gf-side2:#2a2f35; --gf-line:#ffffff12;
+  --gf-txt:#d5d9de; --gf-txt2:#8a9199;
+  --pm-ease:cubic-bezier(.34,1.45,.64,1);
+}
+/* Cor de cada módulo (ícone no menu e no título da tela) */
+[data-mod=administrativo],body[data-pm-mod=administrativo]{--mc:#0891b2}
+[data-mod=almoxarifado],body[data-pm-mod=almoxarifado]{--mc:#7c3aed}
+[data-mod=comercial],body[data-pm-mod=comercial]{--mc:#2563eb}
+[data-mod=direcao],body[data-pm-mod=direcao]{--mc:#4f46e5}
+[data-mod=encarregado],body[data-pm-mod=encarregado]{--mc:#ca8a04}
+[data-mod=financeiro],body[data-pm-mod=financeiro]{--mc:#16a34a}
+[data-mod=supervisao],body[data-pm-mod=supervisao]{--mc:#db2777}
+[data-mod=suprimentos],body[data-pm-mod=suprimentos]{--mc:#ea8a0c}
+body{--mc:#3b4a5c}
+
+body{background:var(--pm-bg)!important}
+:focus-visible{outline-color:var(--pm-azul)}
+
+/* ---------- 2. Menu lateral grafite ---------- */
+#side.side{background:var(--gf-side)!important;border-right:0!important;box-shadow:4px 0 24px #10141814!important}
+#side .side-top{background:transparent!important;border:0!important;padding:16px 14px 6px!important}
+#side .side-logo{background:#fff!important;border-radius:14px!important;padding:8px 12px!important;width:132px!important;max-width:100%!important;box-sizing:border-box;box-shadow:0 6px 18px #0000002e!important;transition:transform .3s var(--pm-ease)}
+#side .side-logo:hover{transform:scale(1.03)}
+#side .side-scroll{padding:12px 12px 16px!important;scrollbar-color:#ffffff22 transparent}
+#side .mod{margin-bottom:2px}
+#side .mod-head{color:var(--gf-txt)!important;background:transparent!important;border-radius:12px!important;padding:7px 10px!important;gap:11px!important;font-size:13.5px!important;font-weight:600!important;box-shadow:none!important;transition:background .25s,color .25s,transform .2s!important}
+#side .mod-head:hover{background:#ffffff0d!important;color:#fff!important}
+#side .mod-head:active{transform:scale(.98)}
+#side .mod.open>.mod-head{background:#ffffff12!important;color:#fff!important}
+#side .mod-icon{width:32px!important;height:32px!important;border-radius:50%!important;background:var(--mc)!important;color:#fff!important;box-shadow:0 4px 12px #00000038,inset 0 1px #ffffff30!important;transition:transform .5s var(--pm-ease),box-shadow .3s!important;transform:none!important}
+#side .mod-icon svg{width:17px!important;height:17px!important;stroke:#fff}
+#side .mod-head:hover .mod-icon{transform:rotate(-12deg) scale(1.08)!important}
+#side .mod.open .mod-icon{box-shadow:0 0 0 3px #ffffff1a,0 6px 16px color-mix(in srgb,var(--mc) 55%,transparent)!important}
+#side .mod-head .chev{color:var(--gf-txt2)!important;transition:transform .3s var(--pm-ease)!important}
+#side .mod-items{margin:4px 0 8px 25px!important;padding:2px 0 2px 0!important;border-left:1px solid #ffffff1a!important}
+#side .mod-items button{color:#aeb4bb!important;background:transparent!important;border-radius:0 10px 10px 0!important;margin-left:-1px!important;padding:8px 10px 8px 16px!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important;transition:background .2s,color .2s,padding .25s!important}
+#side .mod-items button:hover{color:#fff!important;background:#ffffff0b!important;padding-left:20px!important}
+#side .mod-items button.active{color:#fff!important;background:#ffffff14!important;font-weight:650!important}
+#side .mod-items button.active:before{content:""!important;background:var(--mc)!important;width:3px!important;border-radius:0 3px 3px 0!important;top:6px!important;bottom:6px!important;left:-1px!important;position:absolute!important;box-shadow:0 0 10px var(--mc)}
+#side .mod-items .n{background:#f97316!important;color:#fff!important;box-shadow:0 0 0 2px var(--gf-side)}
+#side .side-foot{border-top:1px solid var(--gf-line)!important;background:transparent!important}
+#side .who{background:#ffffff0b!important;border:1px solid #ffffff10!important;border-radius:14px!important;color:#fff!important;box-shadow:none!important}
+#side .who .n{color:#fff!important}
+#side .who .r{color:var(--gf-txt2)!important}
+#side .who .av{background:linear-gradient(135deg,#fb923c,#ea580c)!important;color:#fff!important;border-radius:50%!important}
+#side .side-foot .btn{color:var(--gf-txt)!important;background:transparent!important;border:1px solid #ffffff14!important}
+#side .side-foot .btn:hover{color:#fff!important;background:#ffffff10!important}
+/* Celular: fundo escurecido atrás do menu aberto */
+@media (width<=900px){
+  #side.side{transition:transform .32s cubic-bezier(.2,.8,.2,1)!important}
+  #side.side.open{box-shadow:0 0 0 100vmax #0b0f1459,12px 0 32px #0000004d!important}
+}
+
+/* ---------- 3. Barra do topo e títulos ---------- */
+.top{background:#ffffffeb!important;backdrop-filter:blur(10px);border-bottom:1px solid var(--pm-line)!important}
+.top-user .tu-av,.tu-av{background:linear-gradient(135deg,#fb923c,#ea580c)!important;color:#fff!important}
+.ph-ic{background:var(--mc)!important;color:#fff!important;border:0!important;border-radius:50%!important;box-shadow:0 6px 16px color-mix(in srgb,var(--mc) 35%,transparent)!important;transition:transform .5s var(--pm-ease)}
+.ph-ic svg{stroke:#fff}
+.ph:hover .ph-ic{transform:rotate(-12deg) scale(1.06)}
+
+/* ---------- 4. Botões ---------- */
+.btn{transition:transform .18s var(--pm-ease),box-shadow .2s,background .2s,color .2s,border-color .2s!important}
+.btn:active,.ibtn:active,.chip:active{transform:scale(.96)!important}
+.btn-primary,.btn-proposta{background:var(--pm-700)!important;color:#fff!important;box-shadow:0 1px 2px #1b212933,0 4px 12px #2f3a4824,inset 0 1px #ffffff1f!important}
+.btn-primary:hover,.btn-proposta:hover{background:var(--pm-800)!important;transform:translateY(-1px);box-shadow:0 8px 20px #2f3a4838!important}
+#login .btn-primary{background:#1f2326!important}
+.btn-orange{background:var(--pm-azul)!important;color:#fff!important}
+.btn-orange:hover{background:#1d4ed8!important}
+.btn-light:hover{border-color:#cdd5e0!important}
+.chip.on{background:var(--pm-700)!important;border-color:var(--pm-700)!important;color:#fff!important}
+.ibtn{transition:transform .18s var(--pm-ease),background .2s!important}
+.p-b{color:var(--pm-700)!important;background:var(--pm-50)!important;border-color:var(--pm-100)!important}
+.leg-dot.p-b{background:var(--pm-600)!important}
+/* Avisos informativos em azul (vermelho continua só para alertas) */
+.note.i{color:#1e4f8f!important;background:#eef4fd!important;border-color:#d4e2f7!important}
+
+/* ---------- 5. Cartões e indicadores ---------- */
+.card{border-color:var(--pm-line)!important;box-shadow:var(--e2)!important;transition:box-shadow .3s,border-color .3s}
+.card:hover{box-shadow:var(--e3)!important}
+#view .kpi{--kc:#2563eb;border:1px solid var(--pm-line)!important;border-top:3px solid var(--kc)!important;background:#fff!important;box-shadow:var(--e2)!important;cursor:default;transition:transform .35s var(--pm-ease),box-shadow .3s!important}
+#view .kpi:hover{transform:translateY(-3px);box-shadow:var(--e3)!important}
+#view .kpi.k-g{--kc:#16a34a}
+#view .kpi.k-o{--kc:#ea8a0c}
+#view .kpi.k-a{--kc:#e11d48}
+#view .kpi.k-r{--kc:#dc2626}
+#view .kpi::before{border-radius:50%!important;background-color:var(--kc)!important;box-shadow:0 6px 14px color-mix(in srgb,var(--kc) 35%,transparent)!important;transition:transform .5s var(--pm-ease)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7'/%3E%3C/svg%3E")!important}
+#view .kpi.k-g::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8'/%3E%3Cpath d='M21 7v5h-5'/%3E%3C/svg%3E")!important}
+#view .kpi.k-o::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E")!important}
+#view .kpi.k-a::before,#view .kpi.k-r::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 16H3z'/%3E%3Cpath d='M12 9v5M12 17h.01'/%3E%3C/svg%3E")!important}
+#view .kpi:hover::before{transform:rotate(-14deg) scale(1.08)!important}
+.li .ic{border-radius:50%!important;transition:transform .45s var(--pm-ease)!important}
+.li:hover .ic{transform:rotate(-12deg) scale(1.08)}
+table.t tbody tr,table.t-prop tbody tr{transition:background .2s}
+
+/* ---------- 6. Movimentos ---------- */
+@keyframes pmSobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pmGira{0%{transform:rotate(0) scale(1)}60%{transform:rotate(360deg) scale(1.18)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes pmPulo{0%{transform:scale(1)}35%{transform:scale(.9)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes pmAbre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes pmOnda{from{transform:translate(-50%,-50%) scale(0);opacity:.5}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+/* Troca de tela: conteúdo entra subindo, cartões em sequência */
+#view.pm-entra>.ph{animation:pmSobe .4s ease both!important}
+#view.pm-entra .kpis>.kpi{animation:pmSobe .35s cubic-bezier(.2,.8,.2,1) both!important}
+#view.pm-entra .kpis>.kpi:nth-child(2){animation-delay:.04s!important}
+#view.pm-entra .kpis>.kpi:nth-child(3){animation-delay:.08s!important}
+#view.pm-entra .kpis>.kpi:nth-child(4){animation-delay:.12s!important}
+#view.pm-entra .kpis>.kpi:nth-child(n+5){animation-delay:.16s!important}
+#view.pm-entra>:not(.ph):not(.kpis){animation:pmSobe .4s cubic-bezier(.2,.8,.2,1) .08s both!important}
+/* Ícone clicado gira (menu) ou pulsa (botões do topo) */
+#side .mod-icon.pm-gira{animation:pmGira .65s var(--pm-ease)!important}
+.ibtn.pm-pulo svg,.ph-ic.pm-gira{animation:pmPulo .45s var(--pm-ease)}
+.ph-ic.pm-gira{animation:pmGira .65s var(--pm-ease)}
+#side .mod.pm-abrindo .mod-items{animation:pmAbre .3s ease both}
+/* Onda no ponto do clique */
+.pm-onda{position:fixed;z-index:99999;width:90px;height:90px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#2563eb40 0%,#2563eb00 70%);animation:pmOnda .55s ease-out forwards}
+.pm-onda.esc{background:radial-gradient(circle,#ffffff38 0%,#ffffff00 70%)}
+@media (prefers-reduced-motion:reduce){
+  #view.pm-entra *,#view.pm-entra>*,#side *,.pm-onda{animation:none!important;transition:none!important}
+  .pm-onda{display:none}
+}
+@media (max-width:760px){
+  #view .kpi::before{width:30px!important;height:30px!important;background-size:15px auto!important;border-radius:50%!important}
+}
+</style>
+<script id="layout-movimentos">
+/* LAYOUT-MOVIMENTOS: movimentos ao clicar e menu que recolhe ao clicar fora.
+   Só aparência/navegação do menu. Não altera dados, regras nem telas. */
+(function(){
+  var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function telaAtiva(){ var b=document.querySelector('#nav .mod-items button.active'); return b ? b.dataset.tela : ''; }
+  function modAtivo(){ var b=document.querySelector('#nav .mod-items button.active'); var m=b && b.closest('.mod'); return m ? m.dataset.mod : ''; }
+  function anima(el, cls, ms){ if(!el || reduz) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); }, ms||700); }
+  function celular(){ return window.matchMedia('(max-width: 900px)').matches; }
+
+  /* Onda no ponto do clique (fica por cima, não entra nos botões) */
+  document.addEventListener('pointerdown', function(e){
+    if(reduz || e.button) return;
+    var alvo = e.target.closest && e.target.closest('button, .btn, .kpi, .li, [data-ir], [data-tela], a');
+    if(!alvo || alvo.disabled) return;
+    var o = document.createElement('span');
+    o.className = 'pm-onda' + (alvo.closest('#side') || alvo.matches('.btn-primary, .btn-dark, .btn-proposta, .btn-orange') ? ' esc' : '');
+    o.style.left = e.clientX + 'px'; o.style.top = e.clientY + 'px';
+    document.body.appendChild(o);
+    setTimeout(function(){ o.remove(); }, 600);
+  }, true);
+
+  /* Ícones: o menu é redesenhado a cada clique, então o movimento é
+     aplicado no elemento novo, logo depois do clique. */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('[data-modhead], [data-tela], .ibtn');
+    if(!t) return;
+    if(t.matches('.ibtn')){ anima(t, 'pm-pulo', 500); return; }
+    var mod = t.dataset.modhead || (t.closest('.mod') && t.closest('.mod').dataset.mod);
+    setTimeout(function(){
+      var m = document.querySelector('#nav .mod[data-mod="' + mod + '"]');
+      if(!m) return;
+      anima(m.querySelector('.mod-icon'), 'pm-gira', 700);
+      if(t.dataset.modhead && m.classList.contains('open')) anima(m, 'pm-abrindo', 350);
+    }, 0);
+  });
+
+  /* Troca de tela: conteúdo entra suavemente (só quando a tela muda,
+     não a cada atualização da mesma tela) */
+  var ultima = '';
+  function marcaModulo(){
+    var mod = modAtivo();
+    if(mod) document.body.setAttribute('data-pm-mod', mod);
+  }
+  function aoMudar(){
+    var tela = telaAtiva();
+    marcaModulo();
+    if(!tela || tela === ultima) return;
+    var primeira = !ultima;
+    ultima = tela;
+    var v = document.getElementById('view');
+    if(v && !primeira){ anima(v, 'pm-entra', 900); anima(v.querySelector('.ph-ic'), 'pm-gira', 700); }
+    else if(v){ anima(v, 'pm-entra', 900); }
+  }
+  function liga(){
+    var nav = document.getElementById('nav'), view = document.getElementById('view');
+    if(!nav || !view){ return setTimeout(liga, 300); }
+    new MutationObserver(aoMudar).observe(nav, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
+    new MutationObserver(function(){ if(telaAtiva() !== ultima) aoMudar(); }).observe(view, {childList:true});
+    aoMudar();
+  }
+  liga();
+
+  /* Menu recolhe ao clicar fora:
+     - celular/tablet: o menu lateral aberto fecha ao tocar fora dele;
+     - computador: um grupo do menu aberto só para olhar fecha ao clicar
+       fora, e volta a ficar aberto o grupo da tela em que você está. */
+  document.addEventListener('click', function(e){
+    /* fase de captura: o menu ainda não foi redesenhado pelo clique */
+    var side = document.getElementById('side');
+    if(!side || celular() || side.contains(e.target)) return;
+    if(e.target.closest && e.target.closest('#burger')) return;
+    setTimeout(function(){
+      var aberto = document.querySelector('#nav .mod.open');
+      var atual = modAtivo();
+      if(atual && (!aberto || aberto.dataset.mod !== atual)){
+        var h = document.querySelector('#nav [data-modhead="' + atual + '"]');
+        if(h) h.click();
+      }
+    }, 0);
+  }, true);
+  /* No celular o toque fora só fecha o menu (não aciona o que está atrás) */
+  document.addEventListener('click', function(e){
+    var side = document.getElementById('side');
+    if(!side || !celular() || !side.classList.contains('open')) return;
+    if(side.contains(e.target) || (e.target.closest && e.target.closest('#burger'))) return;
+    side.classList.remove('open');
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    var side = document.getElementById('side');
+    if(side && side.classList.contains('open') && celular()) side.classList.remove('open');
+  });
+})();
+</script>
 <script id="manter-formulario">
 /* MANTER-FORMULARIO: ao apertar F5 com um formulário (janela) aberto, o sistema reabre a mesma janela
    e devolve o que já tinha sido digitado. Vale para todas as telas. Fica só nesta aba do navegador
