@@ -1604,6 +1604,8 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
     gravar(o);
   }
   function salvar() { clearTimeout(salvarT); salvarT = setTimeout(salvarAgora, 250); }
+  /* usado pelo voltar-formulario-anterior: ao voltar para a janela anterior, o F5 reabre ela */
+  window.__zzFormChain = { get: function () { return chain.slice(); }, set: function (c) { chain = (c || []).slice(); salvarAgora(); } };
 
   document.addEventListener('click', function (ev) {
     if (restaurando) return;
@@ -1667,6 +1669,174 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
     if (o.tela && o.tela !== tela()) { limpar(); return; }
     setTimeout(function () { restaurar(o); }, 500);
   }, 300);
+})();
+</script>
+<script id="voltar-formulario-anterior">
+/* VOLTAR-FORMULARIO-ANTERIOR: quando uma janela (formulário) é aberta de dentro de outra,
+   ao fechar a de cima (X, Fechar, Cancelar, Voltar ou clique fora) o sistema volta para a
+   janela anterior, em vez de fechar tudo. Vale para todas as telas.
+   Só navegação: não muda dados, regras, status nem numeração.
+   - Se nada foi gravado no meio do caminho, a janela anterior volta exatamente como estava
+     (inclusive o que já tinha sido digitado).
+   - Se algo foi gravado (ex.: emissão do PDF), a janela anterior é aberta de novo, já atualizada.
+   - Depois de "Salvar"/"Confirmar" que fecha a janela, continua como antes (fecha tudo). */
+(function () {
+  var CHAVE_DB = 'precisamec-erp-v11';
+  var versao = 0;
+  try {
+    var setOrig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (this === window.localStorage && k === CHAVE_DB) versao++;
+      return setOrig.apply(this, arguments);
+    };
+  } catch (e) { }
+
+  var pilha = [];          // janelas anteriores (a última é a que volta primeiro)
+  var atual = null;        // janela aberta agora
+  var mexendo = false;     // true enquanto este script recoloca/reabre uma janela
+  var fecharUsuario = 0;   // momento do último clique de "fechar"
+  var ultimoClique = null; // {d, t, dentro, v}
+
+  function raiz() { return document.getElementById('modalRoot'); }
+  function backDe(r) { return r ? r.querySelector(':scope > .back') : null; }
+  function tituloDe(no) { var h = no && no.querySelector('.mh h2'); return h ? h.textContent.trim() : ''; }
+  function chaveDe(no) {
+    if (!no) return '';
+    var k = no.querySelector('.mh .kick');
+    return tituloDe(no) + '|' + (k ? k.textContent.trim() : '');
+  }
+  function temData(el) {
+    if (!el || !el.attributes) return false;
+    for (var i = 0; i < el.attributes.length; i++) { var n = el.attributes[i].name; if (/^data-/.test(n) && n !== 'data-l' && n !== 'data-close' && n !== 'data-back') return true; }
+    return false;
+  }
+  function descritor(el) {
+    var r = raiz();
+    while (el && el !== document.body && el !== r && !temData(el)) el = el.parentElement;
+    if (!el || el === document.body || el === r) {
+      return null;
+    }
+    var a = [];
+    for (var i = 0; i < el.attributes.length; i++) { var x = el.attributes[i]; if (/^data-/.test(x.name)) a.push([x.name, x.value]); }
+    return { tag: el.tagName.toLowerCase(), attrs: a };
+  }
+  function seletor(d) { return d.tag + d.attrs.map(function (a) { return '[' + a[0] + '="' + (window.CSS && CSS.escape ? CSS.escape(a[1]) : a[1]) + '"]'; }).join(''); }
+  function cadeiaForm() { try { return window.__zzFormChain ? window.__zzFormChain.get() : null; } catch (e) { return null; } }
+  function poeCadeiaForm(c) { try { if (window.__zzFormChain && c) window.__zzFormChain.set(c); } catch (e) { } }
+  function limpar() { pilha = []; }
+
+  function ehFechar(alvo) {
+    var r = raiz();
+    if (!alvo || !alvo.closest || !r || !r.contains(alvo)) return false;
+    if (alvo.closest('[data-close]')) return true;
+    if (alvo.classList && alvo.classList.contains('back') && alvo.hasAttribute('data-back')) return true;
+    return false;
+  }
+  document.addEventListener('click', function (ev) {
+    var alvo = ev.target;
+    if (alvo && alvo.closest && alvo.closest('#logoutBtn')) { limpar(); atual = null; return; }
+    if (ehFechar(alvo)) fecharUsuario = Date.now();
+    // "Descartar e sair" / "Cancelar" da proposta também são fechar pelo usuário
+    if (alvo && alvo.closest && alvo.closest('#btnDescartarProposta,[data-cancelar-proposta]')) fecharUsuario = Date.now();
+    if (mexendo) return;
+    var r = raiz();
+    ultimoClique = { d: descritor(alvo), t: Date.now(), dentro: !!(r && r.contains(alvo)), v: versao };
+  }, true);
+
+  function novaEntrada(no) {
+    var c = ultimoClique, recente = c && Date.now() - c.t < 1500;
+    var cadeia = null, seguro = false;
+    if (recente && c.d) {
+      if (c.dentro && atual) { cadeia = atual.cadeia ? atual.cadeia.concat([c.d]) : null; seguro = atual.seguro && c.v === versao; }
+      else if (!c.dentro) { cadeia = [c.d]; seguro = c.v === versao; }
+    }
+    return { no: no, chave: chaveDe(no), titulo: tituloDe(no), v: versao, cadeia: cadeia, seguro: seguro && !!cadeia,
+             prop: !!window.__PROPOSTA_ABERTA, form: null };
+  }
+
+  function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+  function recolocar(ent) {
+    var r = raiz(); if (!r) return;
+    mexendo = true;
+    r.innerHTML = '';
+    r.appendChild(ent.no);
+    window.__PROPOSTA_ABERTA = ent.prop;
+    atual = ent;
+    Promise.resolve().then(function () { mexendo = false; });
+    poeCadeiaForm(ent.form);
+  }
+
+  async function reabrir(ent) {
+    // Algo foi gravado desde que a janela anterior foi aberta: abre de novo, atualizada,
+    // repetindo os mesmos cliques que a abriram (só cliques que não gravam nada).
+    mexendo = true;
+    var ok = true;
+    try {
+      for (var k = 0; k < ent.cadeia.length; k++) {
+        var el = document.querySelector(seletor(ent.cadeia[k]));
+        if (!el) { ok = false; break; }
+        el.click();
+        await espera(60);
+      }
+    } catch (e) { ok = false; }
+    var b = backDe(raiz());
+    mexendo = false;
+    if (ok && b && chaveDe(b) === ent.chave) {
+      atual = { no: b, chave: ent.chave, titulo: ent.titulo, v: versao, cadeia: ent.cadeia, seguro: true, prop: !!window.__PROPOSTA_ABERTA, form: ent.form };
+      poeCadeiaForm(ent.form);
+    } else {
+      recolocar(ent); // não deu para reabrir igual: volta a janela como estava
+    }
+  }
+
+  function voltar() {
+    var ent = pilha.pop();
+    if (!ent) return false;
+    if (ent.v !== versao && ent.seguro && ent.cadeia && ent.cadeia.length) reabrir(ent);
+    else recolocar(ent);
+    return true;
+  }
+
+  function observar() {
+    var r = raiz();
+    if (!r) return setTimeout(observar, 300);
+    atual = backDe(r) ? novaEntrada(backDe(r)) : null;
+    new MutationObserver(function () {
+      if (mexendo) return;
+      var b = backDe(r);
+      if (atual && atual.no === b) return;
+      if (!b) {
+        // janela fechou
+        var peloUsuario = Date.now() - fecharUsuario < 1500;
+        fecharUsuario = 0;
+        atual = null;
+        if (peloUsuario && pilha.length) { voltar(); return; }
+        limpar();
+        return;
+      }
+      if (!atual) { limpar(); atual = novaEntrada(b); return; }
+      // trocou uma janela por outra
+      var ch = chaveDe(b), tit = tituloDe(b);
+      if (tit && tit === atual.titulo && ch === atual.chave) { // mesma janela redesenhada
+        atual.no = b; atual.v = versao; atual.prop = !!window.__PROPOSTA_ABERTA; return;
+      }
+      for (var i = pilha.length - 1; i >= 0; i--) {
+        if (pilha[i].chave === ch) { // voltou para uma janela que já estava na fila
+          var ant = pilha[i]; pilha = pilha.slice(0, i);
+          atual = novaEntrada(b); atual.cadeia = ant.cadeia; atual.seguro = ant.seguro; return;
+        }
+      }
+      var c = ultimoClique, recente = c && Date.now() - c.t < 1500;
+      var gravou = recente ? c.v !== versao : atual.v !== versao;
+      var nova = novaEntrada(b);
+      if (!gravou) { atual.form = cadeiaForm(); pilha.push(atual); }
+      if (pilha.length > 15) pilha.shift();
+      atual = nova;
+    }).observe(r, { childList: true });
+  }
+  observar();
+  window.__zzVoltarForm = { pilha: function () { return pilha.map(function (e) { return e.chave; }); } };
 })();
 </script>
 <style id="tela-inicio-logo">#view .zz-inicio{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 160px);padding:24px}#view .zz-inicio-marca{display:flex;flex-direction:column;align-items:center;text-align:center;user-select:none}#view .zz-inicio .zz-eng{width:112px;height:112px;box-sizing:border-box;padding:12px;object-fit:contain;background:#fff;border-radius:26px;box-shadow:0 10px 30px #1f232914;margin-bottom:20px}#view .zz-inicio b{display:block;font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1;color:#1f2329}#view .zz-inicio span{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;font-weight:600;letter-spacing:.4px;color:#e0601f}#view .zz-inicio span:before,#view .zz-inicio span:after{content:"";width:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,#c4232a,#f26522)}#view .zz-inicio span:after{background:linear-gradient(90deg,#f26522,#c4232a)}@media (max-width:900px){#view .zz-inicio .zz-eng{width:96px;height:96px;border-radius:22px}#view .zz-inicio b{font-size:30px}}</style>
