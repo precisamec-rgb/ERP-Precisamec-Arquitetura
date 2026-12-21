@@ -1393,6 +1393,10 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
   .back.pm-abre>.modal{animation:pmJanelaCel .42s cubic-bezier(.2,.9,.25,1) both!important}
   .pm-fantasmas>.back>.modal{animation:pmJanelaCelSai .24s ease-in both!important}
 }
+/* Sem "piscada" no fim: quando o movimento termina, as animações antigas do tema
+   (riseIn, cardIn, fadeIn) não podem recomeçar */
+#view:not(.pm-entra)>*,#view:not(.pm-entra) .kpis>*{animation:none!important}
+#modalRoot>.back:not(.pm-abre),#subModalRoot>.back:not(.pm-abre){animation:none!important}
 @media print{.pm-barra,.pm-fantasmas{display:none!important}}
 </style>
 <script id="movimento-telas-js">
