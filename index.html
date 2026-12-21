@@ -1329,6 +1329,170 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
   });
 })();
 </script>
+<style id="movimento-telas">
+/* MOVIMENTO-TELAS: animação ao abrir telas e formulários. Só aparência. */
+/* Barra fina que corre no topo ao trocar de tela, na cor do módulo */
+.pm-barra{position:fixed;left:0;top:0;height:3px;width:100%;z-index:400;pointer-events:none;transform-origin:0 50%;
+  background:linear-gradient(90deg,transparent,var(--mc,#3b82f6) 30%,var(--mc,#3b82f6) 70%,transparent);
+  animation:pmBarra .7s cubic-bezier(.3,.7,.2,1) both}
+@keyframes pmBarra{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+
+/* Troca de tela: título desliza, conteúdo sobe em cascata, linhas das tabelas entram uma a uma */
+@keyframes pmTelaTitulo{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes pmTelaSobe{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pmLinha{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#view.pm-entra>.ph{animation:pmTelaTitulo .45s cubic-bezier(.2,.8,.2,1) both!important}
+#view.pm-entra .kpis>.kpi{animation:pmTelaSobe .5s cubic-bezier(.2,.8,.2,1) both!important}
+#view.pm-entra>:not(.ph):not(.kpis){animation:pmTelaSobe .55s cubic-bezier(.2,.8,.2,1) .12s both!important}
+#view.pm-entra>:not(.ph):not(.kpis):nth-child(4){animation-delay:.18s!important}
+#view.pm-entra>:not(.ph):not(.kpis):nth-child(n+5){animation-delay:.24s!important}
+#view.pm-entra tbody>tr{animation:pmLinha .35s cubic-bezier(.2,.8,.2,1) both}
+#view.pm-entra tbody>tr:nth-child(1){animation-delay:.18s}
+#view.pm-entra tbody>tr:nth-child(2){animation-delay:.21s}
+#view.pm-entra tbody>tr:nth-child(3){animation-delay:.24s}
+#view.pm-entra tbody>tr:nth-child(4){animation-delay:.27s}
+#view.pm-entra tbody>tr:nth-child(5){animation-delay:.30s}
+#view.pm-entra tbody>tr:nth-child(6){animation-delay:.33s}
+#view.pm-entra tbody>tr:nth-child(7){animation-delay:.36s}
+#view.pm-entra tbody>tr:nth-child(8){animation-delay:.39s}
+#view.pm-entra tbody>tr:nth-child(9){animation-delay:.42s}
+#view.pm-entra tbody>tr:nth-child(n+10){animation-delay:.45s}
+
+/* Formulários e janelas: fundo escurece com desfoque e a janela cresce a partir do botão clicado */
+#modalRoot .modal,#subModalRoot .modal{animation:none}
+@keyframes pmFundo{from{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@keyframes pmJanela{0%{opacity:0;transform:translateY(16px) scale(.82)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes pmJanelaTroca{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes pmParte{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pmBotao{0%{opacity:0;transform:scale(.8)}70%{transform:scale(1.04)}100%{opacity:1;transform:none}}
+.back.pm-abre{animation:pmFundo .35s ease both!important}
+.back.pm-abre>.modal{animation:pmJanela .48s cubic-bezier(.18,.9,.28,1.12) both!important}
+.back.pm-troca>.modal{animation:pmJanelaTroca .35s cubic-bezier(.2,.8,.2,1) both!important}
+.back.pm-abre>.modal>.mh{animation:pmParte .4s cubic-bezier(.2,.8,.2,1) .1s both}
+.back.pm-abre>.modal>.mb>*{animation:pmParte .42s cubic-bezier(.2,.8,.2,1) .16s both}
+.back.pm-abre>.modal>.mb>:nth-child(2){animation-delay:.2s}
+.back.pm-abre>.modal>.mb>:nth-child(3){animation-delay:.24s}
+.back.pm-abre>.modal>.mb>:nth-child(4){animation-delay:.28s}
+.back.pm-abre>.modal>.mb>:nth-child(n+5){animation-delay:.32s}
+.back.pm-abre>.modal>.mf>*{animation:pmBotao .4s cubic-bezier(.2,.8,.2,1) .3s both}
+.back.pm-abre>.modal>.mf>:nth-child(2){animation-delay:.34s}
+.back.pm-abre>.modal>.mf>:nth-child(n+3){animation-delay:.38s}
+
+/* Fechar: a janela encolhe e some suavemente */
+.pm-fantasmas{position:fixed;inset:0;z-index:300;pointer-events:none}
+.pm-fantasmas *{pointer-events:none!important}
+@keyframes pmFundoSai{to{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@keyframes pmJanelaSai{to{opacity:0;transform:translateY(10px) scale(.92)}}
+.pm-fantasmas>.back{animation:pmFundoSai .24s ease both!important}
+.pm-fantasmas>.back>.modal{animation:pmJanelaSai .24s cubic-bezier(.4,0,.6,1) both!important}
+
+/* Celular: a janela sobe de baixo, como uma folha */
+@media (max-width:720px){
+  @keyframes pmJanelaCel{0%{opacity:0;transform:translateY(60px)}100%{opacity:1;transform:none}}
+  @keyframes pmJanelaCelSai{to{opacity:0;transform:translateY(60px)}}
+  .back.pm-abre>.modal{animation:pmJanelaCel .42s cubic-bezier(.2,.9,.25,1) both!important}
+  .pm-fantasmas>.back>.modal{animation:pmJanelaCelSai .24s ease-in both!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .pm-barra,.pm-fantasmas{display:none!important}
+  .back.pm-abre,.back.pm-abre *,.back.pm-troca>.modal,#view.pm-entra tbody>tr{animation:none!important}
+}
+@media print{.pm-barra,.pm-fantasmas{display:none!important}}
+</style>
+<script id="movimento-telas-js">
+/* MOVIMENTO-TELAS: abre formulários e janelas com movimento e mostra uma
+   barra no topo ao trocar de tela. Só aparência: não muda dados, regras nem telas. */
+(function(){
+  var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduz) return;
+  var clique = {x:0, y:0, t:0};
+  document.addEventListener('pointerdown', function(e){ clique = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
+
+  /* Barra do topo quando a tela muda (a classe pm-entra é posta pelo layout-movimentos) */
+  function barra(){
+    var b = document.createElement('div');
+    b.className = 'pm-barra';
+    document.body.appendChild(b);
+    setTimeout(function(){ b.remove(); }, 800);
+  }
+
+  function tituloDe(root){ var h = root && root.querySelector('.back .mh h2'); return h ? h.textContent.trim() : ''; }
+
+  /* A janela cresce a partir do ponto clicado */
+  function origem(back){
+    var m = back.querySelector('.modal');
+    if(!m) return;
+    if(Date.now() - clique.t < 1500){
+      var r = m.getBoundingClientRect();
+      var x = Math.max(0, Math.min(r.width, clique.x - r.left));
+      var y = Math.max(0, Math.min(Math.min(r.height, window.innerHeight), clique.y - r.top));
+      m.style.transformOrigin = x + 'px ' + y + 'px';
+    }
+  }
+  function marca(back, cls, ms){
+    back.classList.add(cls);
+    setTimeout(function(){
+      back.classList.remove(cls);
+      var m = back.querySelector('.modal'); if(m) m.style.transformOrigin = '';
+    }, ms);
+  }
+
+  /* Ao fechar, uma cópia sem ids nem dados some devagar (a janela real já saiu) */
+  var camada = null;
+  function fantasma(no){
+    if(!no || no.nodeType !== 1 || !no.classList.contains('back')) return;
+    if(!camada || !camada.isConnected){ camada = document.createElement('div'); camada.className = 'pm-fantasmas'; camada.setAttribute('aria-hidden','true'); document.body.appendChild(camada); }
+    var c = no.cloneNode(true);
+    c.classList.remove('pm-abre','pm-troca');
+    [c].concat([].slice.call(c.querySelectorAll('*'))).forEach(function(el){
+      for(var i = el.attributes.length - 1; i >= 0; i--){
+        var n = el.attributes[i].name;
+        if(n === 'id' || n === 'name' || n === 'for' || n.indexOf('data-') === 0) el.removeAttribute(n);
+      }
+    });
+    c.querySelectorAll('input,select,textarea,button').forEach(function(el){ el.disabled = true; el.tabIndex = -1; });
+    var mb = no.querySelector('.mb'), cmb = c.querySelector('.mb');
+    camada.appendChild(c);
+    if(mb && cmb) cmb.scrollTop = mb.scrollTop;
+    c.scrollTop = no.scrollTop;
+    setTimeout(function(){ c.remove(); }, 260);
+  }
+
+  function observa(root){
+    if(!root || root.__pmMov) return;
+    root.__pmMov = true;
+    var ultimo = tituloDe(root), ultimoBack = root.querySelector('.back');
+    new MutationObserver(function(muts){
+      var back = root.querySelector(':scope > .back');
+      var tit = tituloDe(root);
+      if(!back){
+        if(ultimoBack){ fantasma(ultimoBack); }
+        ultimo = ''; ultimoBack = null; return;
+      }
+      if(back !== ultimoBack){
+        if(!ultimoBack){ origem(back); marca(back, 'pm-abre', 900); }
+        else if(tit && tit !== ultimo){ marca(back, 'pm-troca', 450); }
+      }
+      ultimo = tit; ultimoBack = back;
+    }).observe(root, {childList:true});
+  }
+
+  function liga(){
+    var m = document.getElementById('modalRoot'), v = document.getElementById('view');
+    if(!m || !v) return setTimeout(liga, 300);
+    observa(m);
+    new MutationObserver(function(muts){
+      muts.forEach(function(x){ if(x.target.classList.contains('pm-entra') && !(x.oldValue||'').match(/\bpm-entra\b/)) barra(); });
+    }).observe(v, {attributes:true, attributeFilter:['class'], attributeOldValue:true});
+    /* A janela por cima de outra (subModalRoot) nasce depois: procura de tempos em tempos */
+    var s = document.getElementById('subModalRoot');
+    if(s) observa(s); else new MutationObserver(function(_, ob){
+      var s2 = document.getElementById('subModalRoot'); if(s2){ observa(s2); ob.disconnect(); }
+    }).observe(document.body, {childList:true});
+  }
+  liga();
+})();
+</script>
 <script id="manter-formulario">
 /* MANTER-FORMULARIO: ao apertar F5 com um formulário (janela) aberto, o sistema reabre a mesma janela
    e devolve o que já tinha sido digitado. Vale para todas as telas. Fica só nesta aba do navegador
