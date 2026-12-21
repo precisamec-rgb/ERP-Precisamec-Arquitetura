@@ -446,6 +446,7 @@ Cargos e salários não mudam.`)&&(w.premissas=JSON.parse(JSON.stringify(es)),D(
         'display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e6ddd6;' +
         'padding-top:4px;font:500 6.3pt Inter,system-ui,sans-serif;color:#9a8f88}',
       '.pgbook .pgf-d{white-space:nowrap}',
+      '.pgbook .pg-srv.pg-cont{border-top-left-radius:0;border-top-right-radius:0;padding-top:8px}',
       '.pgbook .pgf-d i{font-style:normal;font-weight:800;color:#7b6f68}',
       /* na impressao: so o livro */
       '@media print{',
@@ -573,18 +574,84 @@ Cargos e salários não mudam.`)&&(w.premissas=JSON.parse(JSON.stringify(es)),D(
     }
 
     var corpo = nova(), usado = 0;
-    fila.forEach(function(el){
+    /* Bloco que nao cabe no resto da folha: em vez de mandar o bloco inteiro
+       para a folha seguinte (deixava meia folha em branco), divide o bloco
+       onde der. So divide secao, cartao de servico, escopo e listas; titulos
+       nunca ficam sozinhos no fim da folha; paragrafo, linha e tabela nunca
+       sao cortados no meio. */
+    var DIVIDE = '.pg-sec,.pg-srv,.pg-srv-d,.pg-srv-l,.pg-claus-b';
+    var PRESO = '.pg-h,.pg-srv-h,.pg-srv-k';
+    function dividir(el, livre){
+      if(!el.matches || !el.matches(DIVIDE) || livre < mm(20)) return null;
+      var filhos = [].slice.call(el.children);
+      if(filhos.length < 2 && !(filhos[0] && filhos[0].matches(DIVIDE))) return null;
+      var a = el.cloneNode(false), b = el.cloneNode(false);
+      el.parentNode.replaceChild(a, el);
+      var i = 0, resto = null;
+      for(; i < filhos.length; i++){
+        a.appendChild(filhos[i]);
+        if(alt(a) > livre){
+          a.removeChild(filhos[i]);
+          var base = alt(a);
+          a.appendChild(filhos[i]);
+          var sub = dividir(filhos[i], livre - base);
+          if(sub){ resto = sub; i++; }
+          else a.removeChild(filhos[i]);
+          break;
+        }
+      }
+      /* titulo nao fica sozinho no fim da folha */
+      var volta = [];
+      while(!resto && a.lastElementChild && a.lastElementChild.matches(PRESO)){
+        volta.unshift(a.removeChild(a.lastElementChild));
+      }
+      var temConteudo = [].some.call(a.children, function(c){ return !c.matches(PRESO); });
+      if(!temConteudo){
+        /* nada cabe: desfaz e deixa o bloco inteiro ir para a folha seguinte */
+        while(a.firstChild) el.appendChild(a.firstChild);
+        volta.forEach(function(v){ el.appendChild(v); });
+        if(resto) while(resto.firstChild) el.appendChild(resto.firstChild);
+        filhos.slice(i).forEach(function(f){ if(f.parentNode !== el) el.appendChild(f); });
+        a.parentNode.replaceChild(el, a);
+        return null;
+      }
+      volta.forEach(function(v){ b.appendChild(v); });
+      if(resto) b.appendChild(resto);
+      filhos.slice(i).forEach(function(f){ b.appendChild(f); });
+      b.classList.add('pg-cont');
+      b.style.marginTop = '0';
+      return b;
+    }
+
+    for(var q = 0; q < fila.length; q++){
+      var el = fila[q];
       el.style.marginTop = '0';
       corpo.appendChild(el);
       var h = alt(el);
       var reserva = folhas.length > 1 ? mm(11) : 0;
-      if(usado > 0 && usado + h > alturaUtil - reserva){
-        corpo = nova();
-        corpo.appendChild(el);
-        usado = 0;
+      var livre = alturaUtil - reserva - usado;
+      if(h > livre){
+        var resto = dividir(el, livre);
+        if(resto){
+          fila.splice(q + 1, 0, resto);
+          corpo = nova();
+          usado = 0;
+          continue;
+        }
+        if(usado > 0){
+          corpo = nova();
+          corpo.appendChild(el);
+          usado = 0;
+          var livre2 = alturaUtil - mm(11);
+          if(alt(el) > livre2){
+            var resto2 = dividir(el, livre2);
+            if(resto2){ fila.splice(q + 1, 0, resto2); corpo = nova(); usado = 0; continue; }
+          }
+          h = alt(el);
+        }
       }
       usado += h;
-    });
+    }
 
     var total = folhas.length;
     folhas.forEach(function(f, i){
