@@ -283,6 +283,8 @@
   function redesenhar() {
     var modal = document.getElementById('modalRoot');
     if (modal && modal.children.length) { renderPendente = true; return; }
+    // Lista de obras aberta na tabela de colaboradores: espera a escolha para não fechar a lista.
+    if (document.activeElement && document.activeElement.matches('select[data-colobra]')) { renderPendente = true; return; }
     renderPendente = false;
     var y = window.scrollY;
     try { E.render(); } catch (e) { console.warn(e); }
