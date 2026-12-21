@@ -23,7 +23,8 @@
     folhas: 'folhas', dbv: 'dbv', custos: 'custos', horas: 'horas', fiscais: 'fiscais',
     ocorrencias: 'ocorrencias', desvios: 'desvios', titulos: 'titulos', ordensCompra: 'ordens_compra',
     compras: 'compras', obras: 'obras', pendencias: 'pendencias', anexos: 'anexos',
-    aprovacoes: 'aprovacoes', cargos: 'cargos', escalas: 'escalas'
+    aprovacoes: 'aprovacoes', cargos: 'cargos', escalas: 'escalas',
+    programacoes: 'programacoes', veiculos: 'veiculos'
   };
   var COLECAO_DA_TABELA = {};
   Object.keys(TABELAS).forEach(function (c) { COLECAO_DA_TABELA[TABELAS[c]] = c; });
