@@ -1606,7 +1606,7 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
 })();
 </script>
 <style id="tela-inicio-logo">#view .zz-inicio{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 160px);padding:24px}#view .zz-inicio-marca{display:flex;flex-direction:column;align-items:center;text-align:center;user-select:none}#view .zz-inicio .zz-eng{width:112px;height:112px;box-sizing:border-box;padding:12px;object-fit:contain;background:#fff;border-radius:26px;box-shadow:0 10px 30px #1f232914;margin-bottom:20px}#view .zz-inicio b{display:block;font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1;color:#1f2329}#view .zz-inicio span{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;font-weight:600;letter-spacing:.4px;color:#e0601f}#view .zz-inicio span:before,#view .zz-inicio span:after{content:"";width:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,#c4232a,#f26522)}#view .zz-inicio span:after{background:linear-gradient(90deg,#f26522,#c4232a)}@media (max-width:900px){#view .zz-inicio .zz-eng{width:96px;height:96px;border-radius:22px}#view .zz-inicio b{font-size:30px}}</style>
-<style id="logo-engrenagens">.pm-login-marca .zz-logo-anim{position:absolute;pointer-events:none;z-index:1;background:#fff;overflow:hidden;transition:transform .7s var(--pm-ease,ease)}.pm-login-marca:hover .zz-logo-anim{transform:rotate(-8deg) scale(1.03)}.zz-logo-anim img{position:absolute;display:block;max-width:none;-webkit-user-drag:none;user-select:none}.zz-logo-anim .zz-base{left:0;top:0;width:100%;height:100%}.zz-logo-anim .zz-eng-gira{animation:zzGira 16s linear infinite;will-change:transform}.zz-logo-anim .zz-eng-gira.zz-inv{animation-direction:reverse}@keyframes zzGira{to{transform:rotate(360deg)}}</style>
+<style id="logo-engrenagens">.pm-login-marca .zz-logo-anim{position:absolute;pointer-events:none;z-index:1;background:#fff;overflow:hidden;transition:transform .7s var(--pm-ease,ease)}.pm-login-marca:hover .zz-logo-anim{transform:rotate(-8deg) scale(1.03)}.zz-logo-anim img{position:absolute;display:block;max-width:none;-webkit-user-drag:none;user-select:none}.zz-logo-anim .zz-base{left:0;top:0;width:100%;height:100%}#login .zz-logo-anim .zz-eng-gira{animation:zzGira 16s linear infinite!important;will-change:transform}#login .zz-logo-anim .zz-eng-gira.zz-inv{animation-direction:reverse!important}@keyframes zzGira{to{transform:rotate(360deg)}}</style>
 <script id="logo-engrenagens-js">
 /* Tela de login: engrenagens da logo girando. Só visual: a imagem original
    continua no lugar (e é a mesma usada na tela inicial); por cima dela vai
@@ -1624,7 +1624,7 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
     ENG.forEach(function (g) {
       var i = new Image(); i.alt = ''; i.src = g.src; i.className = 'zz-eng-gira' + (g.r ? ' zz-inv' : '');
       i.style.left = g.l + '%'; i.style.top = g.t + '%'; i.style.width = g.w + '%'; i.style.height = g.h + '%';
-      i.style.animationDuration = g.s + 's';
+      i.style.setProperty('animation-duration', g.s + 's', 'important');
       cx.appendChild(i);
     });
     function posicionar() {
