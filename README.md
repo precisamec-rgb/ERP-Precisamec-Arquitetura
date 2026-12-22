@@ -32,6 +32,14 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - *Emitir PDF* gera o arquivo no próprio navegador (biblioteca jsPDF, embutida no HTML) para compartilhar no WhatsApp. Se a semana mudar depois de emitida, a próxima emissão sai como versão 2, 3…
 - Tabelas: `programacoes` e `veiculos` (migração `20261221000100_programacao_semanal.sql`, que precisa estar aplicada **antes** de publicar o HTML).
 
+## Gastos no Cartão (Encarregado, Supervisão, Financeiro e Direção)
+
+- Fluxo: Encarregado ou Supervisão lança com o comprovante → Financeiro confere → Financeiro monta o relatório → Direção decide em *Aprovações*. Numeração `GC-0001` (gastos) e `RGC-0001` (relatórios), gerada no banco.
+- *Financeiro > Gastos no Cartão > Cartões*: cadastro (só os 4 últimos dígitos) e alocação, com quem está cada cartão e o histórico de entregas. A pessoa só lança compras das datas em que o cartão estava com ela.
+- Código em `gastos-cartao/`: `gastos-cartao-dados.js` é o único que grava e lê; `gastos-cartao.js` tem as telas. Depois de mudar um arquivo, rode `python3 gastos-cartao/aplicar_no_html.py` para atualizar o `index.html`.
+- Banco: migração `20261222000100_gastos_cartao.sql`, que precisa estar aplicada **antes** de publicar o HTML. O navegador só lê essas tabelas; toda gravação passa por `cartao_acao()`, que confere perfil, dono e situação e escreve o histórico. Comprovantes no bucket privado `comprovantes-cartao`.
+- Cópia de teste com dados fictícios, fora do banco: `python3 gastos-cartao/gerar-copia-de-teste.py saida.html`.
+
 ## Supabase (banco de dados e login)
 
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
