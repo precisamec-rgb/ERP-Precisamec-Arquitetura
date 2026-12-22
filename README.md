@@ -28,6 +28,8 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
 - *Colaboradores x Obra* mostra e altera a mesma semana: a programação é a única fonte de "em que obra a pessoa está". O campo `obra` do colaborador é a obra de hoje, copiada da programação da semana atual; semana ainda não programada segue esse campo.
 - O mesmo colaborador pode ficar em várias obras na semana: em *Colaboradores x Obra* (lista e ficha) a coluna abre uma lista com marcação, e a pessoa aparece em cada obra marcada na programação e no PDF.
+- *Alocar colaborador*, na obra, grava o período da pessoa em `obra.alocacoes` (padrão: início e fim da obra). As semanas já programadas recebem a pessoa na hora; as ainda não programadas são montadas com o período. Os dias da semana são da obra, não de cada pessoa.
+- *Lançar avanço*, na obra, muda só o avanço físico, com as mesmas regras do *Editar obra* (medição ou NF; 100% = Concluída).
 - *Veículos* é o cadastro da frota (nome, placa, ano, situação) e mostra a obra de cada um na semana.
 - *Emitir PDF* gera o arquivo no próprio navegador (biblioteca jsPDF, embutida no HTML) para compartilhar no WhatsApp. Se a semana mudar depois de emitida, a próxima emissão sai como versão 2, 3…
 - Tabelas: `programacoes` e `veiculos` (migração `20261221000100_programacao_semanal.sql`, que precisa estar aplicada **antes** de publicar o HTML).
