@@ -300,14 +300,18 @@ h=new Date().getHours(),oi=h<12?`Bom dia,`:h<18?`Boa tarde,`:`Boa noite,`,
 curto=String(d.emissora||``).replace(/\s+(e|repara[çc][ãa]o)\s.*$/i,``).trim(),
 cli=String(d.fantasia||d.razao||``).toUpperCase(),
 assunto=[`EMITIR NF - `+curto.toUpperCase()+` X `+cli,d.ref].filter(Boolean).join(` - `),
-linhas=[[[`CNPJ/CPF`,d.cnpj],[`Inscrição Estadual`,d.ie],[`Inscrição Municipal`,d.im]],[[`Razão Social`,d.razao,3]],[[`Endereço`,d.end,3]],[[`CEP`,d.cep],[`Cidade`,d.cidade],[`UF`,d.uf]],[[`Telefone`,d.tel],[`E-mail`,d.email,2]]],
 p=Number(d.contrato)>0?d.valor/d.contrato*100:0,
-av=`Avanço físico: `+br(d.avanco)+`%`+(d.avanco>=100?` (serviço concluído)`:` (medição parcial)`)+(p>0&&Math.abs(p-d.avanco)>.5?` · esta NF: `+br(p)+`% do contrato`:``),
-fim=[d.pedido?`Pedido de compra: `+d.pedido:``,av,`Valor: `+i(d.valor)].filter(Boolean),
-abre=`Emitir a NF na `+curto+(d.emissoraCnpj?` (CNPJ `+d.emissoraCnpj+`)`:``)+` com as seguintes informações:`,
-texto=[oi,``,abre,``,`DADOS DO TOMADOR DE SERVIÇO`].concat(linhas.flat().map(e=>e[0]+`: `+(e[1]||`não informado`)),[``,`DESCRIÇÃO:`,d.descricao,``],fim).join(`\n`),
-td=`border:1px solid #444;padding:4px 8px;vertical-align:top;font-family:Arial,sans-serif;font-size:13px;color:#111`,
-html=`<div style="font-family:Arial,sans-serif;font-size:14px;color:#111"><p style="margin:0 0 12px">`+l(oi)+`</p><p style="margin:0 0 12px">`+l(abre)+`</p><table style="border-collapse:collapse;width:100%;max-width:720px"><tr><td colspan="3" style="`+td+`"><b>Dados do Tomador de Serviço</b></td></tr>`+linhas.map(e=>`<tr>`+e.map(e=>`<td colspan="`+(e[2]||1)+`" style="`+td+`"><span style="font-size:11px;color:#555">`+l(e[0])+`</span><br>`+l(e[1]||`não informado`)+`</td>`).join(``)+`</tr>`).join(``)+`</table><p style="margin:16px 0 12px"><b>Descrição abaixo:</b></p><p style="margin:0 0 12px">`+l(d.descricao).replace(/\n/g,`<br>`)+`</p>`+fim.map(e=>`<p style="margin:0 0 12px">`+l(e)+`</p>`).join(``)+`</div>`;
+av=br(d.avanco)+`%`+(d.avanco>=100?` (serviço concluído)`:` (medição parcial)`)+(p>0&&Math.abs(p-d.avanco)>.5?` · esta NF: `+br(p)+`% do contrato`:``),
+abre=`Solicito a emissão da nota fiscal de serviço com os dados abaixo.`,ni=`não informada`,
+blocos=[[`Empresa emitente`,[[`Razão social`,d.emissoraRazao||d.emissora],[`CNPJ`,d.emissoraCnpj]]],
+[`Cliente (tomador do serviço)`,[[`Razão social`,d.razao],[String(d.cnpj||``).replace(/\D/g,``).length===11?`CPF`:`CNPJ`,d.cnpj],[`Inscrição Estadual`,d.ie||ni],[`Inscrição Municipal`,d.im||ni],[`Endereço`,d.end],[`Cidade / UF`,[d.cidade,d.uf].filter(Boolean).join(` / `)],[`CEP`,d.cep],[`Telefone`,d.tel],[`E-mail`,d.email]]],
+[`Serviço`,[[`Descrição`,d.descricao],[`Referência`,d.ref],[`Pedido de compra`,d.pedido],[`Avanço físico`,av]]]].map(e=>[e[0],e[1].filter(e=>String(e[1]||``).trim())]),
+texto=[oi,``,abre].concat(blocos.flatMap(e=>[``,e[0].toUpperCase()].concat(e[1].map(e=>e[0]+`: `+e[1]))),[``,`VALOR DA NOTA FISCAL: `+i(d.valor)]).join(`\n`),
+f=`font-family:Arial,Helvetica,sans-serif;`,m=e=>`<p style="`+f+`font-size:14px;line-height:20px;color:#1f2933;margin:0 0 14px">`+l(e)+`</p>`,
+/* só tabelas sem borda e estilo na própria linha: é o que Outlook e Gmail mantêm ao colar */
+html=`<div style="`+f+`max-width:640px">`+m(oi)+m(abre)+`<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;width:100%">`+
+blocos.map((e,t)=>`<tr><td colspan="2" style="`+f+`font-size:12px;line-height:16px;font-weight:bold;letter-spacing:.6px;text-transform:uppercase;color:#1f2933;padding:`+(t?`20px`:`6px`)+` 0 6px;border:0;border-bottom:2px solid #d9682b">`+l(e[0])+`</td></tr>`+e[1].map((e,t)=>{let n=t?`5px`:`10px`;return`<tr><td width="150" valign="top" style="`+f+`font-size:13px;line-height:19px;color:#66727f;width:150px;padding:`+n+` 12px 5px 0;border:0;vertical-align:top">`+l(e[0])+`</td><td valign="top" style="`+f+`font-size:14px;line-height:19px;color:#1f2933;padding:`+n+` 0 5px;border:0;vertical-align:top">`+l(e[1]).replace(/\n/g,`<br>`)+`</td></tr>`}).join(``)).join(``)+
+`<tr><td colspan="2" style="height:16px;line-height:16px;font-size:1px;padding:0;border:0">&nbsp;</td></tr><tr><td bgcolor="#eef1f4" valign="middle" style="`+f+`font-size:13px;color:#1f2933;font-weight:bold;background:#eef1f4;padding:14px 12px 14px 16px;border:0">Valor da nota fiscal</td><td bgcolor="#eef1f4" align="right" valign="middle" style="`+f+`font-size:20px;font-weight:bold;color:#1f2933;background:#eef1f4;padding:14px 16px 14px 0;border:0;text-align:right;white-space:nowrap">`+l(i(d.valor))+`</td></tr></table></div>`;
 return{assunto,texto,html}}
 async function zzNfCopiar(texto,html){
 try{if(html&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:`text/html`}),"text/plain":new Blob([texto],{type:`text/plain`})})]);return!0}if(!html&&navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(texto);return!0}}catch{}
@@ -338,7 +342,7 @@ c(`ref`,`Referência no assunto`,ref)+c(`ped`,`Nº do pedido de compra`,ped,` pl
 `</div><div class="xs muted" style="margin-top:6px">As inscrições preenchidas aqui ficam salvas no cadastro do cliente. Os outros ajustes valem só para este e-mail.</div></div><div class="nf-prev"><div class="nf-ass"><label>Assunto</label><b id="nf_ass"></b><button type="button" class="btn btn-light btn-sm" id="nf_cass">Copiar assunto</button></div><div id="nf_html"></div></div></div>`,
 foot:`<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" id="nf_copiar">`+M.clipboard(16)+` Copiar texto do e-mail</button>`,after:()=>{
 let g=e=>document.getElementById(`nf_`+e),v=e=>g(e)?g(e).value.trim():``,mexeu=!!tit,
-dados=()=>{let e=_n(v(`emp`));return{emissora:e?e.fantasia||e.razao:``,emissoraCnpj:e?e.cnpj:``,fantasia:cli&&cli.fantasia,razao:v(`razao`),cnpj:v(`cnpj`),ie:v(`ie`),im:v(`im`),end:v(`end`),cep:v(`cep`),cidade:v(`cidade`),uf:v(`uf`).toUpperCase(),tel:v(`tel`),email:v(`email`),ref:v(`ref`),pedido:v(`ped`),descricao:v(`desc`),avanco:Math.max(0,Math.min(100,za(v(`avanco`)))),valor:B(za(v(`valor`))),contrato}},
+dados=()=>{let e=_n(v(`emp`));return{emissora:e?e.fantasia||e.razao:``,emissoraCnpj:e?e.cnpj:``,emissoraRazao:e?e.razao:``,fantasia:cli&&cli.fantasia,razao:v(`razao`),cnpj:v(`cnpj`),ie:v(`ie`),im:v(`im`),end:v(`end`),cep:v(`cep`),cidade:v(`cidade`),uf:v(`uf`).toUpperCase(),tel:v(`tel`),email:v(`email`),ref:v(`ref`),pedido:v(`ped`),descricao:v(`desc`),avanco:Math.max(0,Math.min(100,za(v(`avanco`)))),valor:B(za(v(`valor`))),contrato}},
 pinta=()=>{let d=dados(),r=zzNfTexto(d.emissora?d:Object.assign({},d,{emissora:`(escolha a empresa)`})),saldo=B(contrato-ja);g(`ass`).textContent=r.assunto,g(`html`).innerHTML=r.html;
 g(`conta`).innerHTML=`Contrato `+i(contrato)+` · já em `+(tit?`outros títulos `:`títulos a receber `)+i(ja)+` · saldo <b>`+i(saldo)+`</b>.`+(d.valor>saldo+.005?` <b style="color:var(--danger)">O valor da NF passa do saldo. Confira se este serviço já não foi faturado.</b>`:d.valor<=0?` <b>Informe o valor da NF.</b>`:``)},
 falta=()=>{let d=dados();return[[d.emissora,`a empresa que emite a NF`],[d.razao,`a razão social`],[d.cnpj,`o CNPJ/CPF`],[d.descricao,`a descrição`],[d.valor>0,`o valor da NF`]].filter(e=>!e[0]).map(e=>e[1])};
@@ -950,12 +954,12 @@ table.t td.c-colobra .zz-obra-btn{width:210px}
 #view#view table.t tbody tr[style*="display: none"]{display:none!important}
 @media (max-width:760px){#view table.t tr[data-kind="colaboradores"] td.c-colobra.c-colobra{display:block!important;grid-column:1/-1}table.t td.c-colobra:before{display:block!important;margin-bottom:4px}table.t td.c-colobra .zz-obra-btn{width:100%;height:42px}.zz-obra-fundo{background:rgba(15,23,42,.35)}.toolbar .zz-obra-btn.zz-filtro{width:100%;max-width:100%}.zz-obra-btn.zz-filtro{height:44px;font-size:16px}}</style><style id="solicitar-nf">
 .nf-duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-.nf-prev{border:1px solid var(--line,#dfe3e6);border-radius:12px;padding:14px 16px;background:#fff;min-width:0;overflow-wrap:anywhere;position:sticky;top:0}
+.nf-prev{border:1px solid var(--line,#dfe3e6);border-radius:12px;padding:14px 16px;background:#fff;min-width:0;overflow-wrap:anywhere}
 .nf-ass{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid var(--line,#dfe3e6);padding-bottom:10px;margin-bottom:6px}
 .nf-duas #nf_conta{margin-bottom:12px}
 .nf-ass label{font-size:12px;color:var(--muted,#667)}
 .nf-ass b{flex:1 1 200px;font-size:14px}
-@media (max-width:900px){.nf-duas{grid-template-columns:minmax(0,1fr)}.nf-prev{position:static}}
+@media (max-width:900px){.nf-duas{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="mobile-ajustes">
 /* Celular: tudo se ajusta à largura da tela (sem rolagem lateral) e a
