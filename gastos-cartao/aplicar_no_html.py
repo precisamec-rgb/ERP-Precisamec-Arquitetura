@@ -15,7 +15,7 @@ GANCHOS = [
     ('`horas`,`fechamento`].includes(e)', '`horas`,`fechamento`,`cartao`].includes(e)'),
     ('telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`]}', 'telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`,`gastos_cartao`]}'),
     ('telas:[`equipes`,`desvios`,`interfaces`]}', 'telas:[`equipes`,`desvios`,`interfaces`,`sup_gastos_cartao`]}'),
-    ('cartao:{nome:`Cartão corporativo`,mod:`financeiro`},', 'cartao:{nome:`Cartão corporativo`,mod:`financeiro`},fin_gastos_cartao:{nome:`Gastos no Cartão`,mod:`financeiro`},gastos_cartao:{nome:`Gastos no Cartão`,mod:`encarregado`},sup_gastos_cartao:{nome:`Gastos no Cartão`,mod:`supervisao`},'),
+    ('cartao:{nome:`Cartão corporativo`,mod:`financeiro`},', 'cartao:{nome:`Cartão corporativo`,mod:`financeiro`},fin_gastos_cartao:{nome:`Cartão corporativo`,mod:`financeiro`},gastos_cartao:{nome:`Cartão corporativo`,mod:`encarregado`},sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},'),
     ('function Ne(e){return({', 'function Ne(e){return({gastos_cartao:()=>M.card(18),sup_gastos_cartao:()=>M.card(18),fin_gastos_cartao:()=>M.card(18),'),
     # contador de pendências no menu (e no sino da Direção)
     ('t=w.aprovacoes.filter(e=>e.status===`Pendente`).length;document.getElementById(`nav`)', 't=w.aprovacoes.filter(e=>e.status===`Pendente`).length+zzGcConta(`aprovacoes`);document.getElementById(`nav`)'),
@@ -23,7 +23,7 @@ GANCHOS = [
     # Aprovações da Direção: relatórios entram na mesma lista
     ('R.aprovacoes=function(){let e=w.aprovacoes,', 'R.aprovacoes=function(){let e=zzGcAprov(w.aprovacoes),'),
     ('/Proposta/i.test(e.tipo||``):St!==`Pagamento`||', '/Proposta/i.test(e.tipo||``):St===`Cartao`?!!e._gc:St!==`Pagamento`||'),
-    ('OC · Pagamentos<span class="cnt-n">`+u+`</span></button></div>', 'OC · Pagamentos<span class="cnt-n">`+u+`</span></button><button type="button" class="erp-seg-btn`+(St===`Cartao`?` active`:``)+`" data-ap-tipo="Cartao">Gastos no cartão<span class="cnt-n">`+a.filter(e=>e._gc).length+`</span></button></div>'),
+    ('OC · Pagamentos<span class="cnt-n">`+u+`</span></button></div>', 'OC · Pagamentos<span class="cnt-n">`+u+`</span></button><button type="button" class="erp-seg-btn`+(St===`Cartao`?` active`:``)+`" data-ap-tipo="Cartao">Cartão corporativo<span class="cnt-n">`+a.filter(e=>e._gc).length+`</span></button></div>'),
     ('b=f.length?f.map(e=>{let t=At(e),', 'b=f.length?f.map(e=>{if(e._gc)return zzGcCard(e);let t=At(e),'),
     # telas e acesso às funções do ERP
     ('window.__zzPrgApi={V,H,', 'R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),R.fin_gastos_cartao=()=>zzGcTelaFin(),window.__zzPrgApi={ur,dr,qe,tela:()=>we,V,H,'),
