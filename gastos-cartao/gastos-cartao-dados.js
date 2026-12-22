@@ -1,6 +1,6 @@
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
-     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql);
+     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql);
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
   var BUCKET = 'comprovantes-cartao';
@@ -83,7 +83,7 @@
   function txt(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); }
   function nega(cond, msg) { if (cond) throw new Error(msg); }
   function regras(s, u, acao, d) {
-    var agora = new Date().toISOString(), quem = u.nome + ' (' + (PERFIL[u.perfil] || u.perfil) + ')', fin = u.perfil === 'financeiro';
+    var agora = new Date().toISOString(), quem = u.nome + ' (' + (PERFIL[u.perfil] || u.perfil) + ')', fin = /^(financeiro|diretoria)$/.test(u.perfil); /* a Direção tem todos os acessos */
     var numero = function (p, n) { s.num[p] = (s.num[p] || 0) + 1; return p + '-' + String(s.num[p]).padStart(n, '0'); };
     var log = function (reg, a, motivo) { s.eventos.push({ id: s.eventos.length + 1, registro: reg, acao: a, motivo: motivo || '', quem: quem, quando: agora }); };
     var achar = function (l, id) { return s[l].find(function (x) { return x.id === id; }); };
@@ -92,7 +92,7 @@
     var motivo = txt(d.motivo, 2000), g, r;
 
     if (acao === 'gasto_salvar') {
-      nega(!/^(encarregado|supervisor)$/.test(u.perfil), 'Só Encarregado e Supervisão lançam gastos no cartão.');
+      nega(!/^(encarregado|supervisor|diretoria)$/.test(u.perfil), 'Só Encarregado, Supervisão e Direção lançam gastos no cartão.');
       g = d.id ? s.gastos.find(function (x) { return x.id === d.id && x.usuario === u.u; }) : s.gastos.find(function (x) { return x.chave === d.chave && x.usuario === u.u; });
       nega(d.id && !g, 'Gasto não encontrado.');
       if (g && !d.id && d.enviar && g.situacao === 'conferencia') return { id: g.id };
@@ -118,24 +118,24 @@
       s.gastos.splice(s.gastos.indexOf(g), 1); log(g.id, 'Rascunho excluído'); return { id: g.id };
     }
     if (acao === 'gasto_conferir') {
-      nega(!fin, 'Só o Financeiro confere os gastos.');
+      nega(!fin, 'Só o Financeiro e a Direção conferem os gastos.');
       g = achar('gastos', d.id); nega(!g || !g.enviado_em, 'Gasto não encontrado.'); mudou(g);
       nega(g.usuario === u.u, 'Ninguém pode conferir um gasto lançado por si mesmo.');
       if (d.decisao === 'aprovar') {
         nega(g.situacao !== 'conferencia', 'Este gasto não está aguardando conferência.');
-        Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', conferido_nome: u.nome, conferido_em: agora }); log(g.id, 'Conferido e aprovado pelo Financeiro');
+        Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', conferido_nome: u.nome, conferido_em: agora }); log(g.id, 'Conferido e aprovado');
       } else {
         nega(!/^(devolver|reprovar)$/.test(d.decisao), 'Decisão inválida.'); nega(!motivo, 'Informe o motivo.');
         r = g.relatorio && achar('relatorios', g.relatorio);
         nega(!(/^(conferencia|aprovado)$/.test(g.situacao) || (r && /^(rascunho|devolvido)$/.test(r.situacao))), 'Este gasto não pode ser devolvido nem reprovado agora.');
         if (r) { r.em_questao = r.em_questao.filter(function (x) { return x !== g.id; }); log(r.id, 'Gasto ' + g.id + ' retirado do relatório'); log(g.id, 'Retirado do relatório ' + r.id); }
         Object.assign(g, { situacao: d.decisao === 'devolver' ? 'devolvido' : 'reprovado', desde: agora, motivo: motivo, relatorio: null, relatorio_com: null, conferido_nome: u.nome, conferido_em: agora });
-        log(g.id, d.decisao === 'devolver' ? 'Devolvido para correção' : 'Reprovado pelo Financeiro', motivo);
+        log(g.id, d.decisao === 'devolver' ? 'Devolvido para correção' : 'Reprovado na conferência', motivo);
       }
       return { id: g.id };
     }
     if (acao === 'relatorio_salvar') {
-      nega(!fin, 'Só o Financeiro monta relatórios.');
+      nega(!fin, 'Só o Financeiro e a Direção montam relatórios.');
       nega(!d.inicio || !d.fim || d.fim < d.inicio, 'Informe um período válido.');
       if (d.id) { r = achar('relatorios', d.id); nega(!r, 'Relatório não encontrado.'); nega(!/^(rascunho|devolvido)$/.test(r.situacao), 'Este relatório não pode ser alterado agora.'); mudou(r); }
       var ids = (d.gastos || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
@@ -155,7 +155,7 @@
       return { id: r.id };
     }
     if (acao === 'relatorio_excluir') {
-      nega(!fin, 'Só o Financeiro exclui rascunhos de relatório.');
+      nega(!fin, 'Só o Financeiro e a Direção excluem rascunhos de relatório.');
       r = achar('relatorios', d.id); nega(!r, 'Relatório não encontrado.');
       nega(r.situacao !== 'rascunho' || r.enviado_em, 'Só rascunhos nunca enviados podem ser excluídos.');
       dele(r).forEach(function (x) { Object.assign(x, { situacao: 'aprovado', desde: agora, relatorio: null, relatorio_com: null }); log(x.id, 'Retirado do relatório ' + r.id + ' (rascunho excluído)'); });
@@ -178,7 +178,7 @@
       return { id: r.id };
     }
     if (acao === 'cartao_salvar') {
-      nega(!fin, 'Só o Financeiro cadastra cartões.');
+      nega(!fin, 'Só o Financeiro e a Direção cadastram cartões.');
       var c = { apelido: txt(d.apelido, 80), bandeira: txt(d.bandeira, 80), final: String(d.final || ''), limite: d.limite ? Number(d.limite) : null, ativo: d.ativo !== false };
       nega(!c.apelido || !c.bandeira, 'Informe o apelido e o banco/bandeira do cartão.');
       nega(!/^\d{4}$/.test(c.final), 'Informe somente os 4 últimos dígitos do cartão.');
@@ -190,18 +190,18 @@
       return { id: k.id };
     }
     if (acao === 'cartao_alocar') {
-      nega(!fin, 'Só o Financeiro aloca cartões.');
+      nega(!fin, 'Só o Financeiro e a Direção alocam cartões.');
       var kk = achar('cartoes', d.id), para = d.usuario || null; nega(!kk, 'Cartão não encontrado.');
       nega(!d.data || d.data > hoje(), 'Informe a data, que não pode ser futura.');
       nega('de' in d && (d.de || null) !== kk.responsavel, 'Este cartão mudou de mão enquanto a tela estava aberta. Confira de novo.');
       nega(para === kk.responsavel, 'O cartão já está com esta pessoa.');
       nega(s.alocacoes.some(function (x) { return x.cartao === kk.id && (x.fim || x.inicio) > d.data; }), 'A data é anterior à última movimentação deste cartão.');
       nega(para && !kk.ativo, 'Cartão inativo não pode ser entregue.');
-      var pes = para && (window.__ERP.w.usuarios || []).find(function (x) { return x.u === para && x.ativo !== false; }); nega(para && !pes, 'Escolha uma pessoa com acesso ativo ao sistema.');
+      var pes = para && (/^COL-/.test(para) ? (window.__ERP.w.colaboradores || []).find(function (x) { return x.id === para; }) : (window.__ERP.w.usuarios || []).find(function (x) { return x.u === para && x.ativo !== false; })); nega(para && !pes, 'Escolha um colaborador do cadastro ou uma pessoa com acesso ativo.');
       s.alocacoes.forEach(function (x) { if (x.cartao === kk.id && !x.fim) { x.fim = d.data; x.recebido_nome = u.nome; } });
       if (para) s.alocacoes.push({ id: s.alocacoes.length + 1, cartao: kk.id, usuario: para, nome: pes.nome, inicio: d.data, fim: null, obs: txt(d.obs, 500), entregue_nome: u.nome, recebido_nome: null, criado_em: agora });
       kk.responsavel = para;
-      log(kk.id, (para ? 'Entregue a ' + pes.nome : 'Devolvido ao Financeiro') + ' em ' + d.data.split('-').reverse().join('/'), txt(d.obs, 500));
+      log(kk.id, (para ? 'Entregue a ' + pes.nome : 'Devolvido, cartão disponível') + ' em ' + d.data.split('-').reverse().join('/'), txt(d.obs, 500));
       return { id: kk.id };
     }
     throw new Error('Ação desconhecida.');
