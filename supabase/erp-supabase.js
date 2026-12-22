@@ -23,7 +23,8 @@
     folhas: 'folhas', dbv: 'dbv', custos: 'custos', horas: 'horas', fiscais: 'fiscais',
     ocorrencias: 'ocorrencias', desvios: 'desvios', titulos: 'titulos', ordensCompra: 'ordens_compra',
     compras: 'compras', obras: 'obras', pendencias: 'pendencias', anexos: 'anexos',
-    aprovacoes: 'aprovacoes', cargos: 'cargos', escalas: 'escalas'
+    aprovacoes: 'aprovacoes', cargos: 'cargos', escalas: 'escalas',
+    programacoes: 'programacoes', veiculos: 'veiculos'
   };
   var COLECAO_DA_TABELA = {};
   Object.keys(TABELAS).forEach(function (c) { COLECAO_DA_TABELA[TABELAS[c]] = c; });
@@ -283,6 +284,8 @@
   function redesenhar() {
     var modal = document.getElementById('modalRoot');
     if (modal && modal.children.length) { renderPendente = true; return; }
+    // Lista de obras aberta na tabela de colaboradores: espera a escolha para não fechar a lista.
+    if (document.querySelector('.zz-obra-pop')) { renderPendente = true; return; }
     renderPendente = false;
     var y = window.scrollY;
     try { E.render(); } catch (e) { console.warn(e); }

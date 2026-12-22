@@ -23,6 +23,15 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Cada tela tem endereço próprio (`#/tela`, por exemplo `#/fin_painel`). Voltar e avançar do navegador funcionam entre telas.
 - Com a sessão válida, o F5 volta para a mesma tela e reabre o formulário que estava aberto, com o que já tinha sido digitado (fica só na aba, em `sessionStorage`).
 
+## Programação semanal (Administrativo)
+
+- Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
+- *Colaboradores x Obra* mostra e altera a mesma semana: a programação é a única fonte de "em que obra a pessoa está". O campo `obra` do colaborador é a obra de hoje, copiada da programação da semana atual; semana ainda não programada segue esse campo.
+- O mesmo colaborador pode ficar em várias obras na semana: em *Colaboradores x Obra* (lista e ficha) a coluna abre uma lista com marcação, e a pessoa aparece em cada obra marcada na programação e no PDF.
+- *Veículos* é o cadastro da frota (nome, placa, ano, situação) e mostra a obra de cada um na semana.
+- *Emitir PDF* gera o arquivo no próprio navegador (biblioteca jsPDF, embutida no HTML) para compartilhar no WhatsApp. Se a semana mudar depois de emitida, a próxima emissão sai como versão 2, 3…
+- Tabelas: `programacoes` e `veiculos` (migração `20261221000100_programacao_semanal.sql`, que precisa estar aplicada **antes** de publicar o HTML).
+
 ## Supabase (banco de dados e login)
 
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
