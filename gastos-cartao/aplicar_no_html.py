@@ -10,7 +10,9 @@ HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(AQUI),
 INICIO, FIM = '<!-- GASTOS-CARTAO:INICIO -->', '<!-- GASTOS-CARTAO:FIM -->'
 GANCHOS = [
     # telas no menu de cada módulo
-    ('`custos`,`banco`,`cartao`]}', '`custos`,`banco`,`cartao`,`fin_gastos_cartao`]}'),
+    ('`custos`,`banco`,`cartao`,`fin_gastos_cartao`]}', '`custos`,`banco`,`fin_gastos_cartao`]}'),
+    # a tela antiga "Cartão corporativo" saiu do menu; o endereço dela volta ao início
+    ('`horas`,`fechamento`].includes(e)', '`horas`,`fechamento`,`cartao`].includes(e)'),
     ('telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`]}', 'telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`,`gastos_cartao`]}'),
     ('telas:[`equipes`,`desvios`,`interfaces`]}', 'telas:[`equipes`,`desvios`,`interfaces`,`sup_gastos_cartao`]}'),
     ('cartao:{nome:`Cartão corporativo`,mod:`financeiro`},', 'cartao:{nome:`Cartão corporativo`,mod:`financeiro`},fin_gastos_cartao:{nome:`Gastos no Cartão`,mod:`financeiro`},gastos_cartao:{nome:`Gastos no Cartão`,mod:`encarregado`},sup_gastos_cartao:{nome:`Gastos no Cartão`,mod:`supervisao`},'),
