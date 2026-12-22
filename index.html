@@ -1967,6 +1967,18 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
 .zz-cg details{margin-top:8px;font-size:12.5px}
 .zz-cg details summary{cursor:pointer;color:var(--muted,#666)}
 .zz-cg details table td,.zz-cg details table th{padding:4px 8px}
+.zz-cg-card{border:1px solid var(--line,#e4e7ec);border-radius:12px;padding:14px 16px 10px;background:#fff}
+.zz-cg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 18px;flex-wrap:wrap;margin-bottom:10px}
+.zz-cg-head h4{margin:0!important;font-size:14px}
+.zz-cg-sub{font-size:12px;color:var(--muted2,#8a94a6);margin-top:2px}
+.zz-cg-head .zz-cg-leg{margin:2px 0 0}
+.zz-cg-tot{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 8px!important}
+.zz-cg-tot>div{background:var(--line2,#f4f5f7);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}
+.zz-cg-tot span{font-size:11px;color:var(--muted2,#8a94a6)}
+.zz-cg-tot b{font-size:14px;font-weight:650}
+.zz-cg-vazio{font-size:12.5px;color:var(--muted2,#8a94a6);padding:6px 0 4px}
+.zz-cg-card details{border-top:1px solid var(--line2,#eef0f3);padding-top:6px}
+
 </style>
 <script id="obra-custo-grafico-js">
 /*OBRA-CUSTO-GRAFICO: tela da obra, custo estimado x real acumulado mês a mês no período de início/término.
@@ -1989,10 +2001,10 @@ window.zzObraPeriodo=function(ob,pr){ob=ob||{};var a=pr&&(pr.inicioEscopo||pr.in
   return{a:String(a||'').slice(0,10),b:String(b||'').slice(0,10),fa:fa,fb:fb}};
 window.zzCustoGraf=function(ob,pr,custos,titulos){
   var q=zzObraPeriodo(ob,pr),a=q.a,b=q.b;
-  var h='<div class="sec"><h4>'+((Number(ob.receita)||0)>0?'Receita da obra · estimativa x medições':'Custo da obra · estimativa x real')+' (acumulado mês a mês)</h4>';
+  var rec0=(Number(ob.receita)||0)>0,h='<div class="sec zz-cg-card"><div class="zz-cg-head"><div class="zz-cg-tt"><h4>'+(rec0?'Receita da obra':'Custo da obra')+'</h4><div class="zz-cg-sub">'+(rec0?'Estimado x medido':'Estimado x real')+' · acumulado mês a mês</div></div>';
   var di=dia(a),df=dia(b),semFim=false;
   if(di&&!df){/*sem término: vai até o mês atual ou o último lançamento*/semFim=true;df=new Date();df.setHours(12,0,0,0);(custos||[]).concat(titulos||[]).forEach(function(c){var d=dia(c.data||c.vencimento);d&&d>df&&(df=d)});if(df<di)df=new Date(di)}
-  if(!di)return h+'<div class="note i">A obra não tem data de início (nem na proposta, nem no cadastro), então não há período para montar o gráfico.</div></div>';
+  if(!di)return h+'</div><div class="zz-cg-vazio">Sem data de início da obra, não há período para montar o gráfico.</div></div>';
   var avisoP=(q.fa==='obra'||q.fb==='obra'?'Período pelo cadastro da obra (a proposta não tem as datas no sistema). ':'')+(semFim?'Sem data de término: o gráfico vai até hoje. ':'');
   var cp=Number(ob.custoPrev)||0,usaRec=(Number(ob.receita)||0)>0/*regra do usuário (22/12): estimativa = receita da obra ÷ meses; Real = medições faturadas. Custo previsto só se não houver receita*/,prev=usaRec?Number(ob.receita)||0:cp,lista=(usaRec?/*decisão do usuário: sem custo previsto, Real = medições faturadas (títulos A receber da obra, pelo vencimento)*/(titulos||[]).filter(function(x){return x.tipo==='A receber'&&!/cancel/i.test(x.status||'')}).map(function(x){return{d:dia(x.vencimento||x.emissao||x.data),v:Number(x.valor)||0}}):(custos||[]).map(function(c){return{d:dia(c.data),v:Number(c.valor)||0}})).filter(function(c){return c.d});
   var k0=chave(di),k1=chave(df),fora=0;
@@ -2026,11 +2038,11 @@ window.zzCustoGraf=function(ob,pr,custos,titulos){
   meses.forEach(function(x,i){svg+='<rect class="hz" data-i="'+i+'" x="'+(X(i)-bw/2)+'" y="'+T+'" width="'+bw+'" height="'+ph+'"/>';});
   svg+='</svg>';
   var dados=meses.map(function(x,i){return{r:NML[x.m]+'/'+x.y,me:x.est,ae:x.ae,mr:i<=ultR?x.real:null,ar:i<=ultR?x.ar:null,x:X(i)/W}});
-  var leg='<div class="zz-cg-leg"><span><em class="ln est"></em>Estimativa ('+(usaRec?'receita':'custo previsto')+' dividida pelos meses do período)</span><span><em class="ln"></em>Real ('+(usaRec?'medições faturadas':'lançamentos de custo')+')</span></div>';
-  var tt='<div class="zz-cg-tot"><span>Estimado no período: <b>'+brl(prev)+'</b></span><span>'+(usaRec?'Medido até agora':'Real até agora')+': <b>'+brl(ar)+'</b></span>'+(prev>0?'<span>'+(usaRec?'Medido':'Consumido')+': <b>'+(ar/prev*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</b> '+(usaRec?'da receita':'do previsto')+'</span>':'')+'</div>';
+  var leg='<div class="zz-cg-leg"><span><em class="ln est"></em>Estimado</span><span><em class="ln"></em>'+(usaRec?'Medido':'Real')+'</span></div>';
+  var tt='<div class="zz-cg-tot"><div><span>Estimado no período</span><b>'+brl(prev)+'</b></div><div><span>'+(usaRec?'Medido até agora':'Real até agora')+'</span><b>'+brl(ar)+'</b></div>'+(prev>0?'<div><span>'+(usaRec?'Medido da receita':'Consumido do previsto')+'</span><b>'+(ar/prev*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</b></div>':'')+'</div>';
   var nota=(usaRec?'<div class="note i" style="margin-bottom:8px">A estimativa é a receita da obra dividida pelos meses do período, e a linha Real soma as medições faturadas (títulos a receber, pelo vencimento).</div>':'')+(avisoP?'<div class="note i" style="margin-bottom:8px">'+avisoP+'</div>':'')+(prev<=0?'<div class="note i" style="margin-bottom:8px">Esta obra está sem custo previsto e sem valor de contrato, por isso a estimativa fica em zero.</div>':'')+(fora?'<div class="note i" style="margin-bottom:8px">'+fora+' lançamento'+(fora>1?'s':'')+' com data fora do período '+(fora>1?'foram somados':'foi somado')+' no primeiro ou no último mês.</div>':'');
-  var tab='<details><summary>Ver em tabela</summary><div class="tw"><table class="t" style="min-width:0"><thead><tr><th>Mês</th><th style="text-align:right">Estimado no mês</th><th style="text-align:right">Estimado acumulado</th><th style="text-align:right">Real no mês</th><th style="text-align:right">Real acumulado</th></tr></thead><tbody>'+dados.map(function(d){return'<tr><td>'+d.r+'</td><td style="text-align:right">'+brl(d.me)+'</td><td style="text-align:right">'+brl(d.ae)+'</td><td style="text-align:right">'+(d.mr==null?'—':brl(d.mr))+'</td><td style="text-align:right">'+(d.ar==null?'—':brl(d.ar))+'</td></tr>'}).join('')+'</tbody></table></div></details>';
-  return h+tt+nota+leg+'<div class="zz-cg" data-cg="'+esc(JSON.stringify(dados))+'">'+svg+'<div class="zz-cg-tip"></div></div>'+tab+'</div>';
+  var tab='<details><summary>Ver em tabela</summary><div class="tw"><table class="t" style="min-width:0"><thead><tr><th>Mês</th><th style="text-align:right">Estimado no mês</th><th style="text-align:right">Estimado acumulado</th><th style="text-align:right">'+(usaRec?'Medido':'Real')+' no mês</th><th style="text-align:right">'+(usaRec?'Medido':'Real')+' acumulado</th></tr></thead><tbody>'+dados.map(function(d){return'<tr><td>'+d.r+'</td><td style="text-align:right">'+brl(d.me)+'</td><td style="text-align:right">'+brl(d.ae)+'</td><td style="text-align:right">'+(d.mr==null?'—':brl(d.mr))+'</td><td style="text-align:right">'+(d.ar==null?'—':brl(d.ar))+'</td></tr>'}).join('')+'</tbody></table></div></details>';
+  nota='';/*usuário pediu sem avisos*/return h+leg+'</div>'+tt+'<div class="zz-cg" data-lbl="'+(usaRec?'Medido':'Real')+'" data-cg="'+esc(JSON.stringify(dados))+'">'+svg+'<div class="zz-cg-tip"></div></div>'+tab+'</div>';
 };
 function mover(ev){
   var z=ev.target.closest&&ev.target.closest('.zz-cg .hz');
@@ -2041,7 +2053,7 @@ function mover(ev){
   var sv=g.querySelector('svg'),r=sv.getBoundingClientRect(),gr=g.getBoundingClientRect(),px=r.left-gr.left+d.x*r.width;
   var l=g.querySelector('.hx');l.setAttribute('x1',d.x*760);l.setAttribute('x2',d.x*760);l.style.opacity=1;
   var t=g.querySelector('.zz-cg-tip');
-  t.innerHTML='<b>'+d.r+'</b><span class="k" style="background:#257de0"></span>Estimado: '+brl(d.me)+' no mês · '+brl(d.ae)+' acumulado<br><span class="k" style="background:#f47230"></span>Real: '+(d.mr==null?'ainda não aconteceu':brl(d.mr)+' no mês · '+brl(d.ar)+' acumulado');
+  t.innerHTML='<b>'+d.r+'</b><span class="k" style="background:#257de0"></span>Estimado: '+brl(d.me)+' no mês · '+brl(d.ae)+' acumulado<br><span class="k" style="background:#f47230"></span>'+(g.getAttribute('data-lbl')||'Real')+': '+(d.mr==null?'ainda não aconteceu':brl(d.mr)+' no mês · '+brl(d.ar)+' acumulado');
   t.style.display='block';
   var w=t.offsetWidth,x=px+12;if(x+w>gr.width)x=px-w-12;if(x<0)x=0;
   t.style.left=x+'px';t.style.top='34px';
