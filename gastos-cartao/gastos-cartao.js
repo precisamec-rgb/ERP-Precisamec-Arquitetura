@@ -1,4 +1,4 @@
-/* GASTOS-CARTAO · TELAS: Cartão corporativo (Encarregado, Supervisão e Financeiro) e o relatório na tela Aprovações
+/* GASTOS-CARTAO · TELAS: Cartão corporativo (Encarregado, Supervisão e Financeiro), Cartões de crédito (Financeiro) e o relatório na tela Aprovações
    da Direção. Grava e lê só por window.zzGcDados. As regras valem no banco; aqui elas só organizam a tela. */
 (function () {
   var D = window.zzGcDados;
@@ -31,6 +31,8 @@
   }
   function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
   function meuPerfil(p) { var t = eu(); return !!t && t.perfil === p; }
+  /* a Direção tem todos os acessos: faz também o que é do Financeiro */
+  function podeFin() { return meuPerfil('financeiro') || meuPerfil('diretoria'); }
   function avisar(h) { A().N(h); }
 
   /* ---------- situações ---------- */
@@ -63,7 +65,7 @@
 
   /* ---------- carga ---------- */
   function zerar() { mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [] }; pronto = false; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k].url); }); urls = {}; filtros = Object.assign({}, F0); filtroMeus = filtroRel = 'abertos'; if (parar) { try { parar(); } catch (e) { } parar = null; } }
-  function pinta() { if (!eu()) return; A().qe(); if (/gastos_cartao$|^aprovacoes$/.test(A().tela())) A().F(); }
+  function pinta() { if (!eu()) return; A().qe(); if (/gastos_cartao$|^fin_cartoes$|^aprovacoes$/.test(A().tela())) A().F(); }
   function ocupado() {
     var m = el('modalRoot'), f = document.activeElement;
     return (m && m.children.length) || document.querySelector('.zz-obra-pop') || (f && f.closest && f.closest('#view input,#view textarea'));
@@ -108,7 +110,7 @@
     garantir(); var u = eu(); if (!u) return 0;
     var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; };
     if (tela === 'aprovacoes') return u.perfil === 'diretoria' ? n(mem.relatorios, 'direcao') : 0;
-    if (tela === 'fin_gastos_cartao') return u.perfil === 'financeiro' ? n(mem.gastos, 'conferencia') + n(mem.relatorios, 'devolvido') : 0;
+    if (tela === 'fin_gastos_cartao') return podeFin() ? n(mem.gastos, 'conferencia') + n(mem.relatorios, 'devolvido') : 0;
     if (tela === 'gastos_cartao' || tela === 'sup_gastos_cartao') return n(mem.gastos.filter(function (g) { return g.usuario === u.u; }), 'devolvido');
     return 0;
   };
@@ -210,18 +212,18 @@
   /* ---------- Encarregado e Supervisão ---------- */
   var GRUPOS = { abertos: ['rascunho', 'conferencia', 'devolvido'] };
   window.zzGcTelaMeus = function (perfil) {
-    var direcao = meuPerfil('diretoria'), sub = direcao ? 'Consulta da Direção: gastos lançados por ' + (perfil === 'supervisor' ? 'Supervisão' : 'Encarregados') : 'Lance o gasto com a foto do comprovante e acompanhe a conferência';
+    var direcao = meuPerfil('diretoria'), sub = direcao ? 'Gastos lançados por ' + (perfil === 'supervisor' ? 'Supervisão' : 'Encarregados') + ' e por você' : 'Lance o gasto com a foto do comprovante e acompanhe a conferência';
     if (!pronto || dono !== eu().u) return espera('Cartão corporativo', sub);
-    var todos = mem.gastos.filter(function (g) { return direcao ? g.perfil === perfil : g.usuario === eu().u; }).sort(recente).reverse();
+    var todos = mem.gastos.filter(function (g) { return g.usuario === eu().u || (direcao && g.perfil === perfil); }).sort(recente).reverse();
     var de = function (f) { return f === 'todos' ? todos : todos.filter(function (g) { return (GRUPOS[f] || [f]).indexOf(g.situacao) >= 0; }); };
     var mes = D.hoje().slice(0, 7), doMes = todos.filter(function (g) { return g.enviado_em && g.situacao !== 'reprovado' && String(g.data).slice(0, 7) === mes; });
     var conf = de('conferencia'), dev = de('devolvido'), vis = de(filtroMeus);
     var linhas = vis.map(function (g) {
-      var bt = direcao ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Continuar</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
+      var bt = g.usuario !== eu().u ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Continuar</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
       var l = ['<b>' + g.id + '</b>', br(g.data), esc(g.estabelecimento || '—') + (direcao ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>', selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
       return l;
     });
-    return cab('Cartão corporativo', sub, direcao ? '' : '<button class="btn btn-primary gc-novo" data-gc-novo="1">+ Novo gasto</button>') +
+    return cab('Cartão corporativo', sub, '<button class="btn btn-primary gc-novo" data-gc-novo="1">+ Novo gasto</button>') +
       '<div class="kpis">' + A().I('Lançado no mês', moeda(soma(doMes)), 'compras deste mês já enviadas', '') + A().I('Aguardando conferência', moeda(soma(conf)), plural(conf.length, 'gasto com o Financeiro', 'gastos com o Financeiro'), conf.length ? 'k-o' : '') + A().I('Devolvidos', dev.length, dev.length ? 'corrija e reenvie' : 'nada para corrigir', dev.length ? 'k-r' : '') + '</div>' +
       segs('data-gc-f', filtroMeus, [['abertos', 'Em aberto'], ['aprovado', 'Aprovados'], ['em_relatorio', 'Em relatório'], ['encerrado', 'Encerrados'], ['reprovado', 'Reprovados'], ['todos', 'Todos']].map(function (o) { return o.concat(de(o[0]).length); })) +
       '<div class="card">' + (vis.length > 5 ? A().et('Buscar por número, estabelecimento ou obra', [], vis.length + ' registro(s)') : '') + tabela(['Número', 'Data', 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], linhas, direcao || todos.length ? 'Nenhum gasto nesta situação.' : 'Toque em Novo gasto para lançar o primeiro.') + '</div>' + legenda(SIT, 'Legenda de situação');
@@ -275,7 +277,7 @@
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir gasto ' : 'Continuar gasto ') + g.id : 'Novo gasto', kick: 'Cartão corporativo', sub: g ? rotulo(g) : 'O número GC é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
         (guardado ? '<div class="note i gc-recup"><span>Recuperamos o que você tinha digitado e ainda não estava salvo.</span><button type="button" class="btn btn-light btn-sm" id="gcZerar">Descartar e recomeçar</button></div>' : '') +
-        (meus.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. Peça ao Financeiro para registrar a entrega do cartão. Enquanto isso, salve como rascunho.</div>') +
+        (meus.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cartões de crédito.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
         '<div data-gc-campo="gcFotos" class="field"><label>Foto do comprovante <span class="req">*</span></label><div id="gcFotos" class="gc-fotos"></div><div class="gc-fbt">' +
         (toque ? '<label class="btn btn-primary">Tirar foto<input type="file" accept="image/*" capture="environment" id="gcCam" hidden></label>' : '') +
         '<label class="btn ' + (toque ? 'btn-light' : 'btn-primary') + '">' + (toque ? 'Galeria ou PDF' : 'Anexar arquivo') + '<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple id="gcArq" hidden></label></div><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" id="gcTroca" hidden><div class="hint">JPG, PNG ou PDF. Pode incluir mais de um.</div></div>' +
@@ -355,17 +357,17 @@
   /* ---------- gasto aberto ---------- */
   function duplicados(g) { return mem.gastos.filter(function (x) { return x.id !== g.id && x.cartao && x.cartao === g.cartao && x.data === g.data && Number(x.valor) === Number(g.valor) && x.enviado_em && x.situacao !== 'reprovado'; }); }
   function avisoDup(g) {
-    if (!meuPerfil('financeiro') && !meuPerfil('diretoria')) return ''; var d = duplicados(g);
+    if (!podeFin()) return ''; var d = duplicados(g);
     return d.length ? '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade:</b> mesmo cartão, data e valor de ' + d.map(function (x) { return x.id + ' (' + esc(x.estabelecimento) + ', ' + esc(x.nome) + ')'; }).join(' e ') + '. É só um alerta.</div>' : '';
   }
   function verGasto(id) {
     var g = gasto(id); if (!g) return;
-    var meu = g.usuario === eu().u, conf = meuPerfil('financeiro') && !meu && g.situacao === 'conferencia', solto = meuPerfil('financeiro') && !meu && g.situacao === 'aprovado';
+    var meu = g.usuario === eu().u, conf = podeFin() && !meu && g.situacao === 'conferencia', solto = podeFin() && !meu && g.situacao === 'aprovado';
     var c0 = g.comprovantes[0];
     janela({
       title: g.id + (g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: 'Cartão corporativo', sub: 'Lançado por ' + g.nome, wide: 'xw',
       body: avisoDup(g) + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
-        (meuPerfil('financeiro') && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este gasto foi lançado por você. Outra pessoa do Financeiro precisa conferir.</div>' : '') +
+        (podeFin() && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este gasto foi lançado por você. Outra pessoa do Financeiro ou da Direção precisa conferir.</div>' : '') +
         '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>' +
         '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div><div class="dl">' +
         dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + dado('Estabelecimento', esc(g.estabelecimento || '—')) + dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—')) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
@@ -397,11 +399,11 @@
       sel('gcFSit', 'Situação', Object.keys(SIT).filter(function (k) { return k !== 'rascunho'; }).map(function (k) { return [k, SIT[k][0]]; }), f.situacao, 'Todas') +
       '<div class="erp-fb-meta"><span class="erp-fb-cnt">' + vis.length + ' registro(s) · ' + moeda(soma(vis)) + '</span><button type="button" class="erp-freset" data-gc-limpar="1"' + (JSON.stringify(f) === JSON.stringify(F0) ? ' disabled' : '') + '>' + A().M.x() + ' Limpar filtros</button></div></div></div>' +
       '<div class="card">' + tabela(['Número', 'Data', 'Colaborador', 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], vis.map(function (g) {
-        return ['<b>' + g.id + '</b>', br(g.data), esc(g.nome) + '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>', esc(g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + (duplicados(g).length ? '<div class="gc-sub gc-dup">Possível duplicidade</div>' : ''), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && meuPerfil('financeiro') ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && meuPerfil('financeiro') ? 'Conferir' : 'Ver') + '</button></div>'];
+        return ['<b>' + g.id + '</b>', br(g.data), esc(g.nome) + '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>', esc(g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + (duplicados(g).length ? '<div class="gc-sub gc-dup">Possível duplicidade</div>' : ''), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
       }), f.situacao === 'conferencia' ? 'Nenhum gasto aguardando conferência.' : 'Nenhum gasto com estes filtros.') + '</div>' + legenda(SIT, 'Legenda de situação dos gastos');
   }
   function abaRelatorios() {
-    var todos = mem.relatorios.slice().sort(recente).reverse(), de = function (f) { return f === 'todos' ? todos : todos.filter(function (r) { return f === 'abertos' ? r.situacao !== 'aprovado' : r.situacao === f; }); }, fin = meuPerfil('financeiro');
+    var todos = mem.relatorios.slice().sort(recente).reverse(), de = function (f) { return f === 'todos' ? todos : todos.filter(function (r) { return f === 'abertos' ? r.situacao !== 'aprovado' : r.situacao === f; }); }, fin = podeFin();
     var livres = mem.gastos.filter(function (g) { return g.situacao === 'aprovado'; });
     return '<div class="note i gc-livres"><span><b>' + plural(livres.length, 'gasto aprovado', 'gastos aprovados') + '</b> aguardando relatório · ' + moeda(soma(livres)) + '</span></div>' +
       segs('data-gc-fr', filtroRel, [['abertos', 'Em aberto'], ['aprovado', 'Aprovados'], ['todos', 'Todos']].map(function (o) { return o.concat(de(o[0]).length); })) +
@@ -413,24 +415,29 @@
   }
   function gastoMes(c) { var m = D.hoje().slice(0, 7); return soma(mem.gastos.filter(function (g) { return g.cartao === c.id && g.enviado_em && g.situacao !== 'reprovado' && String(g.data).slice(0, 7) === m; })); }
   function aberta(c) { return mem.alocacoes.find(function (a) { return a.cartao === c.id && !a.fim; }); }
-  function abaCartoes() {
-    var fin = meuPerfil('financeiro'), cs = mem.cartoes.slice().sort(function (a, b) { return (b.ativo - a.ativo) || alfa(a.apelido, b.apelido); }), ativos = cs.filter(function (c) { return c.ativo; });
+  /* ---------- tela Cartões de crédito: cadastro e com quem está cada um ---------- */
+  function lancaGastos(u) { return (db().usuarios || []).some(function (x) { return x.u === u && x.ativo !== false && /^(encarregado|supervisor|diretoria)$/.test(x.perfil); }); }
+  window.zzGcTelaCartoes = function () {
+    var sub = 'Cadastro dos cartões da empresa e com quem está cada um';
+    if (!pronto || dono !== eu().u) return espera('Cartões de crédito', sub);
+    var cs = mem.cartoes.slice().sort(function (a, b) { return (b.ativo - a.ativo) || alfa(a.apelido, b.apelido); }), ativos = cs.filter(function (c) { return c.ativo; });
     var com = ativos.filter(function (c) { return c.responsavel; }), passou = cs.filter(function (c) { return c.limite && gastoMes(c) > Number(c.limite); });
-    return '<div class="kpis">' + A().I('Cartões ativos', ativos.length, plural(cs.length, 'cadastrado', 'cadastrados'), '') + A().I('Com colaboradores', com.length, 'entregues', '') + A().I('Com o Financeiro', ativos.length - com.length, 'disponíveis para entregar', '') + A().I('Limite ultrapassado', passou.length, 'neste mês', passou.length ? 'k-r' : '') + '</div>' +
+    return cab('Cartões de crédito', sub, podeFin() ? '<button class="btn btn-primary" data-gc-cartao="novo">+ Novo cartão</button>' : '') +
+      '<div class="kpis">' + A().I('Cartões ativos', ativos.length, plural(cs.length, 'cadastrado', 'cadastrados'), '') + A().I('Com colaboradores', com.length, com.length === 1 ? 'alocado' : 'alocados', '') + A().I('Disponíveis', ativos.length - com.length, 'sem colaborador', '') + A().I('Limite ultrapassado', passou.length, 'neste mês', passou.length ? 'k-r' : '') + '</div>' +
       (passou.length ? '<div class="note d" style="margin-bottom:12px"><b>Limite mensal ultrapassado:</b> ' + passou.map(function (c) { return esc(nomeCartao(c.id)) + ' (' + moeda(gastoMes(c)) + ' de ' + moeda(c.limite) + ')'; }).join('; ') + '.</div>' : '') +
       '<div class="card">' + tabela(['Cartão', 'Com quem está', 'Gasto no mês x limite', 'Cadastro', ''], cs.map(function (c) {
         var a = aberta(c), v = gastoMes(c), p = c.limite ? v / Number(c.limite) * 100 : 0;
-        return ['<b>' + esc(c.apelido) + '</b><div class="gc-sub">' + esc(c.bandeira) + ' · •••• ' + esc(c.final) + '</div>', a ? '<b>' + esc(a.nome) + '</b><div class="gc-sub">desde ' + br(a.inicio) + (a.obs ? ' · ' + esc(a.obs) : '') + '</div>' : 'Financeiro<div class="gc-sub">' + (c.ativo ? 'disponível para entregar' : 'guardado') + '</div>',
+        return ['<b>' + esc(c.apelido) + '</b><div class="gc-sub">' + esc(c.bandeira) + ' · •••• ' + esc(c.final) + '</div>', a ? '<b>' + esc(a.nome) + '</b><div class="gc-sub">desde ' + br(a.inicio) + (a.obs ? ' · ' + esc(a.obs) : '') + '</div>' + (lancaGastos(a.usuario) ? '' : '<div class="gc-sub">Ainda não lança gastos: falta acesso ao sistema para isso</div>') : c.ativo ? '<b>Disponível</b><div class="gc-sub">sem colaborador</div>' : 'Sem colaborador',
           moeda(v) + (c.limite ? ' de ' + moeda(c.limite) + '<div class="gc-barra' + (p > 100 ? ' passou' : '') + '"><i style="width:' + Math.min(100, p) + '%"></i></div>' + (p > 100 ? '<div class="gc-sub gc-mot">Ultrapassou ' + moeda(v - c.limite) + '</div>' : '') : '<div class="gc-sub">sem limite informado</div>'),
-          '<span class="prg-selo' + (c.ativo ? ' ok' : '') + '">' + (c.ativo ? 'Ativo' : 'Inativo') + '</span>', '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-cver="' + c.id + '">Histórico</button>' + (fin ? (c.ativo ? '<button class="btn btn-primary btn-sm" data-gc-aloc="' + c.id + '">' + (a ? 'Transferir ou devolver' : 'Entregar') + '</button>' : '') + '<button class="btn btn-light btn-sm" data-gc-cartao="' + c.id + '">Editar</button>' : '') + '</div>'];
-      }), 'Cadastre o primeiro cartão da empresa.') + '</div><div class="xs muted" style="margin-top:10px">O gasto do mês soma as compras já enviadas ao Financeiro, exceto as reprovadas. Guardamos só os 4 últimos dígitos do cartão.</div>';
-  }
+          '<span class="prg-selo' + (c.ativo ? ' ok' : '') + '">' + (c.ativo ? 'Ativo' : 'Inativo') + '</span>', '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-cver="' + c.id + '">Histórico</button>' + (podeFin() ? '<button class="btn btn-light btn-sm" data-gc-cartao="' + c.id + '">Editar</button>' + (c.ativo ? '<button class="btn btn-primary btn-sm" data-gc-aloc="' + c.id + '">' + (a ? 'Transferir ou liberar' : 'Alocar') + '</button>' : '') : '') + '</div>'];
+      }), 'Nenhum cartão cadastrado. Use "+ Novo cartão" para começar.') + '</div><div class="xs muted" style="margin-top:10px">O gasto do mês soma as compras já enviadas ao Financeiro, exceto as reprovadas. Guardamos só os 4 últimos dígitos do cartão.</div>';
+  };
   window.zzGcTelaFin = function () {
-    var fin = meuPerfil('financeiro'), sub = fin ? 'Conferência, relatórios para a Direção e cartões da empresa' : 'Consulta da Direção: a conferência é feita pelo Financeiro';
+    var fin = podeFin(), sub = 'Conferência dos gastos e relatórios para a Direção';
     if (!pronto || dono !== eu().u) return espera('Cartão corporativo', sub);
-    var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; }, T = [['conferencia', 'Conferência', n(mem.gastos, 'conferencia')], ['relatorios', 'Relatórios', n(mem.relatorios, 'devolvido')], ['cartoes', 'Cartões', 0]];
-    return cab('Cartão corporativo', sub, !fin ? '' : aba === 'relatorios' ? '<button class="btn btn-primary" data-gc-red="novo">Gerar relatório</button>' : aba === 'cartoes' ? '<button class="btn btn-primary" data-gc-cartao="novo">+ Novo cartão</button>' : '') +
-      '<div class="tabs">' + T.map(function (t) { return '<button class="' + (aba === t[0] ? 'active' : '') + '" data-gc-aba="' + t[0] + '">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>' + (aba === 'relatorios' ? abaRelatorios() : aba === 'cartoes' ? abaCartoes() : abaConferencia());
+    var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; }, T = [['conferencia', 'Conferência', n(mem.gastos, 'conferencia')], ['relatorios', 'Relatórios', n(mem.relatorios, 'devolvido')]];
+    return cab('Cartão corporativo', sub, !fin ? '' : aba === 'relatorios' ? '<button class="btn btn-primary" data-gc-red="novo">Gerar relatório</button>' : '') +
+      '<div class="tabs">' + T.map(function (t) { return '<button class="' + (aba === t[0] ? 'active' : '') + '" data-gc-aba="' + t[0] + '">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>' + (aba === 'relatorios' ? abaRelatorios() : abaConferencia());
   };
 
   /* ---------- montar relatório ---------- */
@@ -484,7 +491,7 @@
   function quadros(gs) { return [['Por colaborador', totais(gs, function (g) { return g.nome; })], ['Por cartão', totais(gs, function (g) { return nomeCartao(g.cartao); })], ['Por categoria', totais(gs, function (g) { return g.categoria; })], ['Por obra', totais(gs, nomeObra)]]; }
   function verRelatorio(id) {
     var r = relatorio(id); if (!r) return;
-    var gs = doRel(r), fin = meuPerfil('financeiro'), ed = fin && /^(rascunho|devolvido)$/.test(r.situacao), dir = meuPerfil('diretoria') && r.situacao === 'direcao';
+    var gs = doRel(r), fin = podeFin(), ed = fin && /^(rascunho|devolvido)$/.test(r.situacao), dir = meuPerfil('diretoria') && r.situacao === 'direcao';
     janela({
       title: r.id, kick: 'Relatório de gastos no cartão', sub: 'Compras de ' + br(r.inicio) + ' a ' + br(r.fim), wide: 'xw',
       body: (r.situacao === 'devolvido' ? '<div class="note d" style="margin-bottom:12px"><b>Devolvido pela Direção (' + esc(r.decidido_nome) + '):</b> ' + esc(r.motivo) + '</div>' : '') +
@@ -515,34 +522,55 @@
   }
 
   /* ---------- cartões: cadastro e alocação ---------- */
+  /* Quem pode receber o cartão: colaboradores do cadastro e quem tem acesso ao sistema. A mesma pessoa aparece uma
+     vez só, pelo acesso, porque é ele que permite lançar gastos. */
+  function pessoas(menos) {
+    var P = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado' };
+    var chave = function (n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }, visto = {};
+    var us = (db().usuarios || []).filter(function (u) { return u.ativo !== false; }).map(function (u) { visto[chave(u.nome)] = 1; return [u.u, u.nome, 'acesso ' + (P[u.perfil] || u.perfil)]; });
+    var cs = (db().colaboradores || []).filter(function (c) { return c.nome && !visto[chave(c.nome)]; }).map(function (c) { return [c.id, c.nome, c.funcao || 'Colaborador']; });
+    return us.concat(cs).filter(function (p) { return p[0] !== menos; }).sort(function (a, b) { return alfa(a[1], b[1]); });
+  }
+  function campoPessoa(rotulo, vazio, extra, menos) {
+    return '<div class="field"><label for="gcAParaBtn">' + rotulo + '</label><div><button type="button" class="zz-obra-btn" id="gcAParaBtn" data-obrabusca="1" aria-haspopup="listbox"><span>' + vazio + '</span></button><select hidden id="gcAPara"><option value="">' + vazio + '</option>' + extra +
+      pessoas(menos).map(function (p) { return '<option value="' + esc(p[0]) + '">' + esc(p[1] + ' · ' + p[2]) + '</option>'; }).join('') + '</select></div></div>';
+  }
+  function ligarPessoa(mudou) { el('gcAPara').addEventListener('change', function () { el('gcAParaBtn').querySelector('span').textContent = this.selectedOptions[0].textContent; if (mudou) mudou(this.value); }); }
   function abrirCartao(id) {
     var c = id === 'novo' ? null : cartao(id); if (id !== 'novo' && !c) return; var d = c || { apelido: '', bandeira: '', final: '', limite: '', ativo: true };
     janela({
-      title: c ? 'Editar cartão' : 'Novo cartão', kick: 'Cartão corporativo · Cartões', sub: c ? nomeCartao(c.id) : 'Depois de cadastrar, registre a entrega ao colaborador', wide: 'w',
+      title: c ? 'Editar cartão' : 'Novo cartão', kick: 'Cartões de crédito', sub: c ? nomeCartao(c.id) : 'Cadastre e escolha com quem ele fica', wide: 'w',
       body: '<div class="note i" style="margin-bottom:12px">Nunca informe número completo, validade, código de segurança ou senha. O sistema guarda só os 4 últimos dígitos.</div><div class="fg"><div class="field"><label for="gcCApe">Apelido do cartão <span class="req">*</span></label><input id="gcCApe" maxlength="80" autocomplete="off" placeholder="Ex.: Cartão Obras 1" value="' + esc(d.apelido) + '"></div>' +
         '<div class="field"><label for="gcCBan">Banco / bandeira <span class="req">*</span></label><input id="gcCBan" maxlength="80" autocomplete="off" placeholder="Ex.: Sicredi Visa" value="' + esc(d.bandeira) + '"></div><div class="field"><label for="gcCFin">4 últimos dígitos <span class="req">*</span></label><input id="gcCFin" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(d.final) + '"></div>' +
-        '<div class="field"><label for="gcCLim">Limite mensal (R$)</label><input id="gcCLim" inputmode="numeric" autocomplete="off" placeholder="Opcional" value="' + (d.limite ? moeda(d.limite).slice(3) : '') + '"></div><div class="field"><label for="gcCAti">Situação</label><select id="gcCAti"><option value="1">Ativo</option><option value="0"' + (d.ativo ? '' : ' selected') + '>Inativo</option></select></div></div><div id="gcErro"></div>',
+        '<div class="field"><label for="gcCLim">Limite mensal (R$)</label><input id="gcCLim" inputmode="numeric" autocomplete="off" placeholder="Opcional" value="' + (d.limite ? moeda(d.limite).slice(3) : '') + '"></div><div class="field"><label for="gcCAti">Situação</label><select id="gcCAti"><option value="1">Ativo</option><option value="0"' + (d.ativo ? '' : ' selected') + '>Inativo</option></select></div>' + (c ? '' : campoPessoa('Com quem o cartão vai ficar', 'Ninguém: deixar disponível', '', null) + '<div class="field" id="gcADataCampo" hidden><label for="gcAData">Com a pessoa desde <span class="req">*</span></label><input type="date" id="gcAData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div>') + '</div><div id="gcErro"></div>',
       foot: '<button class="btn btn-light" data-close="1">Cancelar</button><button class="btn btn-primary" id="gcCSalvar">' + (c ? 'Salvar alterações' : 'Cadastrar cartão') + '</button>',
       after: function () {
         el('gcCFin').oninput = function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); }; el('gcCLim').oninput = function () { var n = lerMoeda(this.value); this.value = n ? moeda(n).slice(3) : ''; };
+        var trava = function () { var x = !!el('gcAPara').value; el('gcADataCampo').hidden = !x; if (x) el('gcCAti').value = '1'; el('gcCAti').disabled = x; };
+        if (!c) ligarPessoa(trava);
         el('gcCSalvar').onclick = async function () {
+          var para = c ? '' : el('gcAPara').value, dia = c ? '' : el('gcAData').value;
+          if (para && (!dia || dia > D.hoje())) return mostrarErro('gcErro', 'Informe desde quando o cartão está com a pessoa. A data não pode ser futura.');
           var r = await agir('cartao_salvar', { id: c ? c.id : '', apelido: el('gcCApe').value, bandeira: el('gcCBan').value, final: el('gcCFin').value, limite: lerMoeda(el('gcCLim').value) || '', ativo: el('gcCAti').value === '1' }, this, 'gcErro'); if (!r) return;
-          if (c) fim('<b>Cartão salvo.</b>'); else { pinta(); abrirAlocacao(r.id); avisar('<b>Cartão cadastrado.</b> Registre com quem ele vai ficar.'); }
+          if (c) return fim('<b>Cartão salvo.</b>'); if (!para) return fim('<b>Cartão cadastrado.</b> Está disponível.');
+          /* o cartão já existe: se só a alocação falhar, abre a janela dela em vez de cadastrar de novo */
+          var erroAloc = ''; try { await D.acao('cartao_alocar', { id: r.id, de: '', usuario: para, data: dia, obs: '' }); } catch (e) { erroAloc = e.message; }
+          await carregar().catch(function () { });
+          if (erroAloc) { pinta(); abrirAlocacao(r.id); mostrarErro('gcErro', 'O cartão foi cadastrado, mas a alocação não: ' + erroAloc); } else fim('<b>Cartão cadastrado e alocado.</b>');
         };
       }
     });
   }
   function abrirAlocacao(id) {
-    var c = cartao(id); if (!c || !c.ativo) return; var a = aberta(c), us = (db().usuarios || []).filter(function (u) { return u.ativo !== false && u.u !== c.responsavel; }).sort(function (x, y) { return (/^(encarregado|supervisor)$/.test(y.perfil) - /^(encarregado|supervisor)$/.test(x.perfil)) || alfa(x.nome, y.nome); });
-    var P = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado' };
+    var c = cartao(id); if (!c || !c.ativo) return; var a = aberta(c);
     janela({
-      title: 'Alocação do cartão', kick: 'Cartão corporativo · Cartões', sub: nomeCartao(id), wide: 'w',
-      body: '<div class="gc-agora"><span>Com quem está agora</span><b>' + (a ? esc(a.nome) + '</b><small>desde ' + br(a.inicio) + '</small>' : 'Financeiro</b><small>disponível para entregar</small>') + '</div><div class="fg"><div class="field"><label for="gcAParaBtn">Passar para <span class="req">*</span></label><div><button type="button" class="zz-obra-btn" id="gcAParaBtn" data-obrabusca="1" aria-haspopup="listbox"><span>Escolha a pessoa</span></button><select hidden id="gcAPara"><option value="">Escolha a pessoa</option>' + (a ? '<option value="__FIN__">Financeiro (devolução do cartão)</option>' : '') +
-        us.map(function (u) { return '<option value="' + esc(u.u) + '">' + esc(u.nome + ' · ' + (P[u.perfil] || u.perfil)) + '</option>'; }).join('') + '</select></div></div><div class="field"><label for="gcAData">Data <span class="req">*</span></label><input type="date" id="gcAData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div><div class="field full"><label for="gcAObs">Observação</label><input id="gcAObs" maxlength="500" autocomplete="off" placeholder="Ex.: para a obra em Rondonópolis"></div></div>' +
-        '<div class="note i" style="margin-top:12px">Cada pessoa só lança compras feitas nas datas em que o cartão estava com ela. Para lançar gastos, a pessoa precisa ter acesso de Encarregado ou Supervisão.</div><div id="gcErro"></div>',
+      title: 'Alocação do cartão', kick: 'Cartões de crédito', sub: nomeCartao(id), wide: 'w',
+      body: '<div class="gc-agora"><span>Com quem está agora</span><b>' + (a ? esc(a.nome) + '</b><small>desde ' + br(a.inicio) + '</small>' : 'Ninguém</b><small>cartão disponível</small>') + '</div><div class="fg">' + campoPessoa('Passar para <span class="req">*</span>', 'Escolha a pessoa', a ? '<option value="__FIN__">Ninguém: deixar disponível</option>' : '', c.responsavel) +
+        '<div class="field"><label for="gcAData">Data <span class="req">*</span></label><input type="date" id="gcAData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div><div class="field full"><label for="gcAObs">Observação</label><input id="gcAObs" maxlength="500" autocomplete="off" placeholder="Ex.: para a obra em Rondonópolis"></div></div>' +
+        '<div class="note i" style="margin-top:12px">Cada pessoa só lança compras feitas nas datas em que o cartão estava com ela. Só quem tem acesso de Encarregado, Supervisão ou Direção lança gastos; os demais podem ficar com o cartão, mas não lançam.</div><div id="gcErro"></div>',
       foot: '<button class="btn btn-light" data-close="1">Cancelar</button><button class="btn btn-primary" id="gcASalvar">Registrar</button>',
       after: function () {
-        el('gcAPara').addEventListener('change', function () { el('gcAParaBtn').querySelector('span').textContent = this.selectedOptions[0].textContent; });
+        ligarPessoa();
         el('gcASalvar').onclick = async function () {
           var p = el('gcAPara').value; if (!p) return mostrarErro('gcErro', 'Escolha com quem o cartão vai ficar.');
           if (await agir('cartao_alocar', { id: id, de: c.responsavel || '', usuario: p === '__FIN__' ? '' : p, data: el('gcAData').value, obs: el('gcAObs').value }, this, 'gcErro')) fim('<b>Alocação registrada.</b>');

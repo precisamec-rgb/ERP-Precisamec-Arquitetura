@@ -35,9 +35,9 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 ## Cartão corporativo (telas `gastos_cartao`, antes "Gastos no Cartão") (Encarregado, Supervisão, Financeiro e Direção)
 
 - Fluxo: Encarregado ou Supervisão lança com o comprovante → Financeiro confere → Financeiro monta o relatório → Direção decide em *Aprovações*. Numeração `GC-0001` (gastos) e `RGC-0001` (relatórios), gerada no banco.
-- *Financeiro > Cartão corporativo > Cartões*: cadastro (só os 4 últimos dígitos) e alocação, com quem está cada cartão e o histórico de entregas. A pessoa só lança compras das datas em que o cartão estava com ela.
+- *Financeiro > Cartões de crédito* (`fin_cartoes`): Financeiro e Direção cadastram (só os 4 últimos dígitos) e alocam a um colaborador do cadastro ou a quem tem acesso, ou deixam disponível; guarda o histórico de entregas. `responsavel`/`usuario` guardam o login ou o id `COL-`. A pessoa só lança compras das datas em que o cartão estava com ela.
 - Código em `gastos-cartao/`: `gastos-cartao-dados.js` é o único que grava e lê; `gastos-cartao.js` tem as telas. Depois de mudar um arquivo, rode `python3 gastos-cartao/aplicar_no_html.py` para atualizar o `index.html`.
-- Banco: migração `20261222000100_gastos_cartao.sql`, que precisa estar aplicada **antes** de publicar o HTML. O navegador só lê essas tabelas; toda gravação passa por `cartao_acao()`, que confere perfil, dono e situação e escreve o histórico. Comprovantes no bucket privado `comprovantes-cartao`.
+- Banco: migrações `20261222000100_gastos_cartao.sql` e `20261222000200_cartoes_direcao.sql`, que precisam estar aplicadas **antes** de publicar o HTML. O navegador só lê essas tabelas; toda gravação passa por `cartao_acao()`, que confere perfil, dono e situação e escreve o histórico. Comprovantes no bucket privado `comprovantes-cartao`.
 - Cópia de teste com dados fictícios, fora do banco: `python3 gastos-cartao/gerar-copia-de-teste.py saida.html`.
 
 ## Supabase (banco de dados e login)

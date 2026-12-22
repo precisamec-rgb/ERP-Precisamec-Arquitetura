@@ -10,13 +10,17 @@ HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(AQUI),
 INICIO, FIM = '<!-- GASTOS-CARTAO:INICIO -->', '<!-- GASTOS-CARTAO:FIM -->'
 GANCHOS = [
     # telas no menu de cada módulo
-    ('`custos`,`banco`,`cartao`,`fin_gastos_cartao`]}', '`custos`,`banco`,`fin_gastos_cartao`]}'),
+    ('`custos`,`banco`,`fin_gastos_cartao`]}', '`custos`,`banco`,`fin_cartoes`,`fin_gastos_cartao`]}'),
     # a tela antiga "Cartão corporativo" saiu do menu; o endereço dela volta ao início
     ('`horas`,`fechamento`].includes(e)', '`horas`,`fechamento`,`cartao`].includes(e)'),
     ('telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`]}', 'telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`,`gastos_cartao`]}'),
     ('telas:[`equipes`,`desvios`,`interfaces`]}', 'telas:[`equipes`,`desvios`,`interfaces`,`sup_gastos_cartao`]}'),
     ('cartao:{nome:`Cartão corporativo`,mod:`financeiro`},', 'cartao:{nome:`Cartão corporativo`,mod:`financeiro`},fin_gastos_cartao:{nome:`Cartão corporativo`,mod:`financeiro`},gastos_cartao:{nome:`Cartão corporativo`,mod:`encarregado`},sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},'),
     ('function Ne(e){return({', 'function Ne(e){return({gastos_cartao:()=>M.card(18),sup_gastos_cartao:()=>M.card(18),fin_gastos_cartao:()=>M.card(18),'),
+    # tela Cartões de crédito (cadastro e alocação)
+    ('sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},', 'sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},fin_cartoes:{nome:`Cartões de crédito`,mod:`financeiro`},'),
+    ('fin_gastos_cartao:()=>M.card(18),', 'fin_gastos_cartao:()=>M.card(18),fin_cartoes:()=>M.card(18),'),
+    ('R.gastos_cartao=()=>zzGcTelaMeus(', 'R.fin_cartoes=()=>zzGcTelaCartoes(),R.gastos_cartao=()=>zzGcTelaMeus('),
     # contador de pendências no menu (e no sino da Direção)
     ('t=w.aprovacoes.filter(e=>e.status===`Pendente`).length;document.getElementById(`nav`)', 't=w.aprovacoes.filter(e=>e.status===`Pendente`).length+zzGcConta(`aprovacoes`);document.getElementById(`nav`)'),
     ('let n=e===`aprovacoes`&&t?`<span class="n">`+t+`</span>`:``;', 'let q=e===`aprovacoes`?t:zzGcConta(e),n=q?`<span class="n">`+q+`</span>`:``;'),
