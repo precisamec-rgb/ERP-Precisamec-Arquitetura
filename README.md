@@ -23,6 +23,12 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Cada tela tem endereço próprio (`#/tela`, por exemplo `#/fin_painel`). Voltar e avançar do navegador funcionam entre telas.
 - Com a sessão válida, o F5 volta para a mesma tela e reabre o formulário que estava aberto, com o que já tinha sido digitado (fica só na aba, em `sessionStorage`).
 
+## Valor adicional na obra em andamento
+
+- *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta: valor ÷ (1 − margem − imposto).
+- Fica em `propostas.dados.adicionais` (ou em `obras.dados.adicionais`, se a obra não tem proposta). Soma no preço da proposta, no PDF (bloco "Adicional" em Serviços e preços) e em `obra.receita`; serviços, itens, sinal, desconto e margem originais não mudam.
+- Cancelar pede motivo, mantém o registro e é recusado se a receita ficar abaixo do que já foi faturado.
+
 ## Programação semanal (Administrativo)
 
 - Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
