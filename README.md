@@ -26,6 +26,8 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 ## Programação semanal (Administrativo)
 
 - Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
+- *Colaboradores x Obra* mostra e altera a mesma semana: a programação é a única fonte de "em que obra a pessoa está". O campo `obra` do colaborador é a obra de hoje, copiada da programação da semana atual; semana ainda não programada segue esse campo.
+- *Veículos* é o cadastro da frota (nome, placa, ano, situação) e mostra a obra de cada um na semana.
 - *Emitir PDF* gera o arquivo no próprio navegador (biblioteca jsPDF, embutida no HTML) para compartilhar no WhatsApp. Se a semana mudar depois de emitida, a próxima emissão sai como versão 2, 3…
 - Tabelas: `programacoes` e `veiculos` (migração `20261221000100_programacao_semanal.sql`, que precisa estar aplicada **antes** de publicar o HTML).
 
