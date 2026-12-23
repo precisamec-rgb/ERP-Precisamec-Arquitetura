@@ -4,7 +4,7 @@ Sistema de gestão da Precisamec Reparação Industrial e da Precisa Silos e Arm
 
 ## O que é
 
-Um único arquivo HTML (`index.html`) com o sistema completo: Direção, Comercial (com Suprimentos), Administrativo, Financeiro, Almoxarifado, Encarregado e Supervisão.
+Um único arquivo HTML (`index.html`) com o sistema completo: Direção, Comercial (com Suprimentos), Administrativo, Recursos Humanos, Financeiro, Almoxarifado, Encarregado e Supervisão.
 
 - Feito em React, tudo dentro do próprio arquivo.
 - Os dados ficam no banco do **Supabase** (login real, sincronização entre computadores e tempo real). O navegador guarda uma cópia de reserva.
@@ -37,6 +37,13 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - *+ Lançar custo*, na obra, abre o Novo título com a obra preenchida. *Já pago* (Financeiro e Direção) exige comprovante e cria o título como Pago.
 - Compra: a OC gerada cria o título A pagar (`zzOcTitNovo`, `origem: 'oc'`) com fornecedor, valor, obra e categoria. O Financeiro informa vencimento e forma e lança em *Títulos*; o lançamento cria a aprovação do tipo `Pagamento` e a Direção decide em *Aprovações* (aprovado = Em aberto; reprovado = volta para Aguardando lançamento). A tela *Pagamentos* foi excluída; `#/banco` abre *Títulos*.
 - Uma OC tem um só título. Com SC de obras diferentes, cada obra recebe no custo a parte das suas SC (`zzTitObras`). Cancelar o título devolve a OC para Não lançado e encerra a aprovação pendente.
+
+## Recursos Humanos
+
+Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrativo. A tela Colaboradores só trata de RH; a obra de cada pessoa fica na Programação semanal e no Alocar colaborador da obra.
+
+- **Férias:** ficam em `colaborador.ferias`. O período aquisitivo é calculado pela admissão. O alerta aparece 90 dias antes do limite para tirar (`AVISO`, no script `recursos-humanos-js`). Quem está de férias passa sozinho para "Férias / Afastado" e volta no fim.
+- **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
 
 ## Programação semanal (Administrativo)
 
