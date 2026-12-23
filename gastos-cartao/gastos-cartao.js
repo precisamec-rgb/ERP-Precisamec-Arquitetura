@@ -66,7 +66,7 @@
 
   /* ---------- carga ---------- */
   function zerar() { mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [] }; pronto = false; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k].url); }); urls = {}; filtros = Object.assign({}, F0); filtroMeus = filtroRel = 'abertos'; if (parar) { try { parar(); } catch (e) { } parar = null; } }
-  function pinta() { if (!eu()) return; A().qe(); if (/gastos_cartao$|^fin_cartoes$|^aprovacoes$/.test(A().tela())) A().F(); }
+  function pinta() { if (!eu()) return; A().qe(); if (/gastos_cartao$|^fin_conf_cartao$|^fin_cartoes$|^aprovacoes$/.test(A().tela())) A().F(); }
   function ocupado() {
     var m = el('modalRoot'), f = document.activeElement;
     return (m && m.children.length) || document.querySelector('.zz-obra-pop') || (f && f.closest && f.closest('#view input,#view textarea'));
@@ -111,8 +111,8 @@
     garantir(); var u = eu(); if (!u) return 0;
     var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; };
     if (tela === 'aprovacoes') return u.perfil === 'diretoria' ? n(mem.relatorios, 'direcao') : 0;
-    if (tela === 'fin_gastos_cartao') return podeFin() ? n(mem.gastos, 'conferencia') + n(mem.relatorios, 'devolvido') + (u.perfil === 'financeiro' ? n(meusGastos(), 'devolvido') : 0) : 0;
-    if (tela === 'gastos_cartao' || tela === 'sup_gastos_cartao') return n(meusGastos(), 'devolvido');
+    if (tela === 'fin_conf_cartao') return podeFin() ? n(mem.gastos, 'conferencia') + n(mem.relatorios, 'devolvido') : 0;
+    if (/gastos_cartao$/.test(tela)) return n(meusGastos(), 'devolvido');
     return 0;
   };
   /* Relatórios como itens da lista de Aprovações (só na tela; a coleção aprovacoes não muda) */
@@ -212,12 +212,11 @@
 
   /* ---------- quem lança gastos ---------- */
   var GRUPOS = { abertos: ['rascunho', 'conferencia', 'devolvido'] };
-  var BT_NOVO = '<button class="btn btn-primary gc-novo" data-gc-novo="1">+ Novo gasto</button>';
-  window.zzGcTelaMeus = function (perfil) {
-    var direcao = meuPerfil('diretoria'), sub = direcao ? 'Gastos lançados por ' + (perfil === 'supervisor' ? 'Supervisão' : 'Encarregados') + ' e por você' : 'Lance o gasto com a foto do comprovante e acompanhe a conferência';
+  /* a mesma tela em todos os módulos: cada pessoa vê os próprios gastos; a Direção vê os de todos */
+  window.zzGcTelaMeus = function () {
+    var direcao = meuPerfil('diretoria'), sub = 'Lance o gasto com a foto do comprovante e acompanhe a conferência';
     if (!pronto || dono !== eu().u) return espera('Gastos cartão corporativo', sub);
-    var todos = mem.gastos.filter(function (g) { return g.usuario === eu().u || (direcao && g.perfil === perfil); });
-    return cab('Gastos cartão corporativo', sub, BT_NOVO) + listaGastos(todos, direcao);
+    return cab('Gastos cartão corporativo', sub, '<button class="btn btn-primary gc-novo" data-gc-novo="1">+ Novo gasto</button>') + listaGastos(direcao ? mem.gastos : meusGastos(), direcao);
   };
   /* indicadores, filtros e lista de quem lança; comNome mostra também quem lançou */
   function listaGastos(todos, comNome) {
@@ -352,7 +351,6 @@
           /* fotos retiradas de um rascunho nunca enviado saem do armazenamento; depois do envio ficam guardadas */
           if (g && !g.enviado_em) g.comprovantes.forEach(function (x) { if (!comps.some(function (y) { return y.caminho === x.caminho; })) Promise.resolve(D.apagar(x.caminho)).catch(function () { }); });
           try { while (carregando) await carregando; await carregar(); } catch (e) { }
-          if (A().tela() === 'fin_gastos_cartao') aba = 'meus'; /* o rascunho não aparece na Conferência */
           fim(enviar ? '<b>' + r.id + ' enviado ao Financeiro.</b>' : '<b>' + r.id + ' salvo como rascunho.</b>');
         };
         el('gcRasc').onclick = function () { salvar(false); }; el('gcEnviar').onclick = function () { salvar(true); };
@@ -441,10 +439,10 @@
   };
   window.zzGcTelaFin = function () {
     var fin = podeFin(), sub = 'Conferência dos gastos e relatórios para a Direção';
-    if (!pronto || dono !== eu().u) return espera('Gastos cartão corporativo', sub);
-    var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; }, T = [['conferencia', 'Conferência', n(mem.gastos, 'conferencia')], ['relatorios', 'Relatórios', n(mem.relatorios, 'devolvido')], ['meus', 'Meus gastos', n(meusGastos(), 'devolvido')]];
-    return cab('Gastos cartão corporativo', sub, !fin ? '' : aba === 'relatorios' ? '<button class="btn btn-primary" data-gc-red="novo">Gerar relatório</button>' : BT_NOVO) +
-      '<div class="tabs">' + T.map(function (t) { return '<button class="' + (aba === t[0] ? 'active' : '') + '" data-gc-aba="' + t[0] + '">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>' + (aba === 'relatorios' ? abaRelatorios() : aba === 'meus' ? listaGastos(meusGastos(), false) : abaConferencia());
+    if (!pronto || dono !== eu().u) return espera('Conferência cartão', sub);
+    var n = function (l, s) { return l.filter(function (x) { return x.situacao === s; }).length; }, T = [['conferencia', 'Conferência', n(mem.gastos, 'conferencia')], ['relatorios', 'Relatórios', n(mem.relatorios, 'devolvido')]];
+    return cab('Conferência cartão', sub, fin && aba === 'relatorios' ? '<button class="btn btn-primary" data-gc-red="novo">Gerar relatório</button>' : '') +
+      '<div class="tabs">' + T.map(function (t) { return '<button class="' + (aba === t[0] ? 'active' : '') + '" data-gc-aba="' + t[0] + '">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>' + (aba === 'relatorios' ? abaRelatorios() : abaConferencia());
   };
 
   /* ---------- montar relatório ---------- */
@@ -454,7 +452,7 @@
     var livres = mem.gastos.filter(function (g) { return g.situacao === 'aprovado' || (r && g.relatorio === r.id); });
     var op = function (idc, rot, lista, v, t) { return '<div class="field"><label for="' + idc + 'Btn">' + rot + '</label><div><button type="button" class="zz-obra-btn" id="' + idc + 'Btn" data-obrabusca="1" aria-haspopup="listbox"><span></span></button><select hidden id="' + idc + '"><option value="">' + t + '</option>' + lista.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div></div>'; };
     janela({
-      title: r ? 'Relatório ' + r.id : 'Gerar relatório', kick: 'Gastos cartão corporativo', sub: r ? rotulo(r, true) : 'O número RGC é gerado ao salvar', wide: 'xw',
+      title: r ? 'Relatório ' + r.id : 'Gerar relatório', kick: 'Conferência cartão', sub: r ? rotulo(r, true) : 'O número RGC é gerado ao salvar', wide: 'xw',
       body: (r && r.situacao === 'devolvido' ? '<div class="note d" style="margin-bottom:12px"><b>A Direção devolveu:</b> ' + esc(r.motivo) + (r.em_questao.length ? '<br>Gastos em questão: <b>' + r.em_questao.join(', ') + '</b>' : '') + '</div>' : '') +
         '<div class="fg gc-fg3"><div class="field"><label for="gcRIni">Compras de <span class="req">*</span></label><input type="date" id="gcRIni" value="' + e.inicio + '"></div><div class="field"><label for="gcRFim">até <span class="req">*</span></label><input type="date" id="gcRFim" value="' + e.fim + '"></div>' +
         op('gcRUsu', 'Colaborador', unicos(livres, function (g) { return g.usuario; }, function (g) { return g.nome; }), e.usuario, 'Todos') + op('gcRCar', 'Cartão', unicos(livres, function (g) { return g.cartao; }, function (g) { return nomeCartao(g.cartao); }), e.cartao, 'Todos') + op('gcRObr', 'Obra', unicos(livres, chaveObra, nomeObra), e.obra, 'Todas') + '</div>' +

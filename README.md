@@ -47,8 +47,9 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - *Emitir PDF* gera o arquivo no próprio navegador (biblioteca jsPDF, embutida no HTML) para compartilhar no WhatsApp. Se a semana mudar depois de emitida, a próxima emissão sai como versão 2, 3…
 - Tabelas: `programacoes` e `veiculos` (migração `20261221000100_programacao_semanal.sql`, que precisa estar aplicada **antes** de publicar o HTML).
 
-## Gastos cartão corporativo (telas `gastos_cartao`) (Encarregado, Supervisão, Financeiro e Direção)
+## Gastos cartão corporativo (Encarregado, Supervisão, Financeiro e Direção)
 
+- A tela de gastos (`gastos_cartao`, `sup_gastos_cartao`, `fin_gastos_cartao`) é a mesma em todos os módulos. A conferência e os relatórios ficam em *Financeiro > Conferência cartão* (`fin_conf_cartao`).
 - Fluxo: Encarregado, Supervisão, Financeiro ou Direção lança com o comprovante → Financeiro confere → Financeiro monta o relatório → Direção decide em *Aprovações*. Numeração `GC-0001` (gastos) e `RGC-0001` (relatórios), gerada no banco.
 - *Financeiro > Cadastro de cartões* (`fin_cartoes`): Financeiro e Direção cadastram (só os 4 últimos dígitos) e alocam a um colaborador do cadastro ou a quem tem acesso, ou deixam disponível; guarda o histórico de entregas. `responsavel`/`usuario` guardam o login ou o id `COL-`. A pessoa só lança compras das datas em que o cartão estava com ela.
 - Código em `gastos-cartao/`: `gastos-cartao-dados.js` é o único que grava e lê; `gastos-cartao.js` tem as telas. Depois de mudar um arquivo, rode `python3 gastos-cartao/aplicar_no_html.py` para atualizar o `index.html`.
