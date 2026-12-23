@@ -4,7 +4,7 @@ Sistema de gestão da Precisamec Reparação Industrial e da Precisa Silos e Arm
 
 ## O que é
 
-Um único arquivo HTML (`index.html`) com o sistema completo: Direção, Comercial (com Suprimentos), Administrativo, Financeiro, Almoxarifado, Encarregado e Supervisão.
+Um único arquivo HTML (`index.html`) com o sistema completo: Direção, Comercial (com Suprimentos), Administrativo, Recursos Humanos, Financeiro, Almoxarifado, Encarregado e Supervisão.
 
 - Feito em React, tudo dentro do próprio arquivo.
 - Os dados ficam no banco do **Supabase** (login real, sincronização entre computadores e tempo real). O navegador guarda uma cópia de reserva.
@@ -35,6 +35,13 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Tela *Títulos* (`titulos`): todos os títulos, de todos os meses, com filtros, exportação CSV e *+ Novo título*. A tela *Custos* foi excluída; `#/custos` abre *Títulos*.
 - O custo realizado da obra vem dos títulos A pagar com aquela obra (`zzTitCusto`): conta a partir do mês da competência, ou já se estiver Pago; Cancelado não conta. Lançamentos antigos da coleção `custos`, se houver, continuam somando.
 - *+ Lançar custo*, na obra, abre o Novo título com a obra preenchida. *Já pago* (Financeiro e Direção) exige comprovante e cria o título como Pago.
+
+## Recursos Humanos
+
+Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrativo. A tela Colaboradores só trata de RH; a obra de cada pessoa fica na Programação semanal e no Alocar colaborador da obra.
+
+- **Férias:** ficam em `colaborador.ferias`. O período aquisitivo é calculado pela admissão. O alerta aparece 90 dias antes do limite para tirar (`AVISO`, no script `recursos-humanos-js`). Quem está de férias passa sozinho para "Férias / Afastado" e volta no fim.
+- **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
 
 ## Programação semanal (Administrativo)
 
