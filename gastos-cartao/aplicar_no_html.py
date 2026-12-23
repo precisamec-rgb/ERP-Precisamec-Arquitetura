@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Coloca a tela Gastos no Cartão no index.html. Pode rodar de novo a cada mudança nos arquivos desta pasta.
 
-Uso: python3 gastos-cartao/aplicar_no_html.py [arquivo.html]
+Uso: python3 gastos-cartao/aplicar_no_html.py [arquivo.html]  (sempre a partir do index.html da main)
 Muda pontos pequenos do código do ERP (menu, Aprovações) e embute os arquivos desta pasta + pdf-lib.
 """
 import os, re, sys
@@ -10,7 +10,6 @@ HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(AQUI),
 INICIO, FIM = '<!-- GASTOS-CARTAO:INICIO -->', '<!-- GASTOS-CARTAO:FIM -->'
 GANCHOS = [
     # telas no menu de cada módulo
-    ('`custos`,`banco`,`fin_gastos_cartao`]}', '`custos`,`banco`,`fin_cartoes`,`fin_gastos_cartao`]}'),
     # a tela antiga "Cartão corporativo" saiu do menu; o endereço dela volta ao início
     ('`horas`,`fechamento`].includes(e)', '`horas`,`fechamento`,`cartao`].includes(e)'),
     ('telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`]}', 'telas:[`folha`,`enc_horas`,`fiscalizacao`,`ocorrencias`,`gastos_cartao`]}'),
@@ -21,6 +20,12 @@ GANCHOS = [
     ('sup_gastos_cartao:{nome:`Gastos cartão corporativo`,mod:`supervisao`},', 'sup_gastos_cartao:{nome:`Gastos cartão corporativo`,mod:`supervisao`},fin_cartoes:{nome:`Cadastro de cartões`,mod:`financeiro`},'),
     ('fin_gastos_cartao:()=>M.card(18),', 'fin_gastos_cartao:()=>M.card(18),fin_cartoes:()=>M.card(18),'),
     ('R.gastos_cartao=()=>zzGcTelaMeus(', 'R.fin_cartoes=()=>zzGcTelaCartoes(),R.gastos_cartao=()=>zzGcTelaMeus('),
+    # a tela de gastos é igual em todos os módulos; conferência e relatórios ficam em tela própria do Financeiro
+    ('`fin_cartoes`,`fin_gastos_cartao`]}', '`fin_cartoes`,`fin_conf_cartao`,`fin_gastos_cartao`]}'),
+    ('fin_cartoes:{nome:`Cadastro de cartões`,mod:`financeiro`},', 'fin_cartoes:{nome:`Cadastro de cartões`,mod:`financeiro`},fin_conf_cartao:{nome:`Conferência cartão`,mod:`financeiro`},'),
+    ('fin_cartoes:()=>M.card(18),', 'fin_cartoes:()=>M.card(18),fin_conf_cartao:()=>M.card(18),'),
+    ('R.fin_gastos_cartao=()=>zzGcTelaFin(),', 'R.fin_gastos_cartao=()=>zzGcTelaMeus(),R.fin_conf_cartao=()=>zzGcTelaFin(),'),
+    ('R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),', 'R.gastos_cartao=()=>zzGcTelaMeus(),R.sup_gastos_cartao=()=>zzGcTelaMeus(),'),
     # contador de pendências no menu (e no sino da Direção)
     ('t=w.aprovacoes.filter(e=>e.status===`Pendente`).length;document.getElementById(`nav`)', 't=w.aprovacoes.filter(e=>e.status===`Pendente`).length+zzGcConta(`aprovacoes`);document.getElementById(`nav`)'),
     ('let n=e===`aprovacoes`&&t?`<span class="n">`+t+`</span>`:``;', 'let q=e===`aprovacoes`?t:zzGcConta(e),n=q?`<span class="n">`+q+`</span>`:``;'),
@@ -29,8 +34,6 @@ GANCHOS = [
     ('/Proposta/i.test(e.tipo||``):St!==`Pagamento`||', '/Proposta/i.test(e.tipo||``):St===`Cartao`?!!e._gc:St!==`Pagamento`||'),
     ('OC · Pagamentos<span class="cnt-n">`+u+`</span></button></div>', 'OC · Pagamentos<span class="cnt-n">`+u+`</span></button><button type="button" class="erp-seg-btn`+(St===`Cartao`?` active`:``)+`" data-ap-tipo="Cartao">Gastos cartão corporativo<span class="cnt-n">`+a.filter(e=>e._gc).length+`</span></button></div>'),
     ('b=f.length?f.map(e=>{let t=At(e),', 'b=f.length?f.map(e=>{if(e._gc)return zzGcCard(e);let t=At(e),'),
-    # telas e acesso às funções do ERP
-    ('window.__zzPrgApi={ac,pode:zzPode,V,H,', 'R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),R.fin_gastos_cartao=()=>zzGcTelaFin(),window.__zzPrgApi={ac,pode:zzPode,ur,dr,qe,tela:()=>we,V,H,'),
     # filtros com digitação
     ("'scTipoSel','scSitSel']", "'scTipoSel','scSitSel','gcFUsuario','gcFCartao','gcFObra','gcFCat','gcFSit']"),
 ]
