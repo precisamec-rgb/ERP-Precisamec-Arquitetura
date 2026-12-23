@@ -1,6 +1,7 @@
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
-     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql);
+     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
+     A leitura do comprovante por IA é feita no servidor (supabase/functions/ler-comprovante);
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
   var BUCKET = 'comprovantes-cartao';
@@ -47,8 +48,8 @@
   var nuvem = {
     carregar: async function () {
       var fd = /^(financeiro|diretoria)$/.test(eu().perfil);
-      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes')]);
-      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3] };
+      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes'), fd ? todos('cartao_leituras') : []]);
+      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3], leituras: r[4] };
     },
     eventos: async function (id) {
       var r = await sb().from('cartao_eventos').select('*').eq('registro', id).order('id');
@@ -57,6 +58,12 @@
     acao: async function (acao, dados) {
       var r = await sb().rpc('cartao_acao', { p_acao: acao, p_dados: dados });
       if (r.error) throw falha(r.error); return r.data;
+    },
+    /* pede ao servidor a leitura dos comprovantes; o resultado fica em cartao_leituras */
+    lerFoto: async function (id, deNovo) {
+      var r = await sb().functions.invoke('ler-comprovante', { body: { gasto: id, de_novo: !!deNovo } });
+      if (r.error) { var c = null; try { c = await r.error.context.json(); } catch (e) { } throw new Error((c && c.erro) || 'Não foi possível ler agora.'); }
+      return r.data;
     },
     subir: async function (arq) {
       var s = await sb().auth.getSession(), u = s.data && s.data.session && s.data.session.user;
@@ -71,7 +78,7 @@
     apagar: function (caminho) { return sb().storage.from(BUCKET).remove([caminho]); },
     ouvir: function (cb) {
       var c = sb().channel('gastos-cartao-' + novoId());
-      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
+      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes', 'cartao_leituras'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
       c.subscribe(); return function () { sb().removeChannel(c); };
     }
   };
@@ -220,7 +227,7 @@
     carregar: async function () {
       var s = await estado(), u = eu(), fd = /^(financeiro|diretoria)$/.test(u.perfil);
       var gs = s.gastos.filter(function (g) { return veGasto(u, g); });
-      return copia({ gastos: gs, relatorios: fd ? s.relatorios : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
+      return copia({ gastos: gs, relatorios: fd ? s.relatorios : [], leituras: fd ? s.leituras || [] : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
         cartoes: s.cartoes.filter(function (c) { return fd || s.alocacoes.some(function (a) { return a.cartao === c.id && a.usuario === u.u; }) || gs.some(function (g) { return g.cartao === c.id; }); }) });
     },
     eventos: async function (id) {
@@ -229,6 +236,7 @@
       return s.eventos.filter(function (e) { return e.registro === id; });
     },
     acao: async function (acao, dados) { var s = await estado(), r = regras(s, eu(), acao, copia(dados)); await por('estado', 'dados', s); return r; },
+    lerFoto: async function () { throw new Error('A leitura por IA só funciona no sistema oficial.'); },
     subir: async function (arq) { var k = eu().u + '/' + arq.id; await por('arquivos', k, arq.blob); return k; },
     arquivo: async function (caminho) {
       var s = await estado(), u = eu(), meu = caminho.split('/')[0] === u.u;
