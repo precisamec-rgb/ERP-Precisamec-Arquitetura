@@ -17,8 +17,8 @@ GANCHOS = [
     ('telas:[`equipes`,`desvios`,`interfaces`]}', 'telas:[`equipes`,`desvios`,`interfaces`,`sup_gastos_cartao`]}'),
     ('cartao:{nome:`Cartão corporativo`,mod:`financeiro`},', 'cartao:{nome:`Cartão corporativo`,mod:`financeiro`},fin_gastos_cartao:{nome:`Cartão corporativo`,mod:`financeiro`},gastos_cartao:{nome:`Cartão corporativo`,mod:`encarregado`},sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},'),
     ('function Ne(e){return({', 'function Ne(e){return({gastos_cartao:()=>M.card(18),sup_gastos_cartao:()=>M.card(18),fin_gastos_cartao:()=>M.card(18),'),
-    # tela Cartões de crédito (cadastro e alocação)
-    ('sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},', 'sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},fin_cartoes:{nome:`Cartões de crédito`,mod:`financeiro`},'),
+    # tela Cadastro de cartões (cadastro e alocação)
+    ('sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},', 'sup_gastos_cartao:{nome:`Cartão corporativo`,mod:`supervisao`},fin_cartoes:{nome:`Cadastro de cartões`,mod:`financeiro`},'),
     ('fin_gastos_cartao:()=>M.card(18),', 'fin_gastos_cartao:()=>M.card(18),fin_cartoes:()=>M.card(18),'),
     ('R.gastos_cartao=()=>zzGcTelaMeus(', 'R.fin_cartoes=()=>zzGcTelaCartoes(),R.gastos_cartao=()=>zzGcTelaMeus('),
     # contador de pendências no menu (e no sino da Direção)
@@ -30,7 +30,7 @@ GANCHOS = [
     ('OC · Pagamentos<span class="cnt-n">`+u+`</span></button></div>', 'OC · Pagamentos<span class="cnt-n">`+u+`</span></button><button type="button" class="erp-seg-btn`+(St===`Cartao`?` active`:``)+`" data-ap-tipo="Cartao">Cartão corporativo<span class="cnt-n">`+a.filter(e=>e._gc).length+`</span></button></div>'),
     ('b=f.length?f.map(e=>{let t=At(e),', 'b=f.length?f.map(e=>{if(e._gc)return zzGcCard(e);let t=At(e),'),
     # telas e acesso às funções do ERP
-    ('window.__zzPrgApi={V,H,', 'R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),R.fin_gastos_cartao=()=>zzGcTelaFin(),window.__zzPrgApi={ur,dr,qe,tela:()=>we,V,H,'),
+    ('window.__zzPrgApi={ac,pode:zzPode,V,H,', 'R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),R.fin_gastos_cartao=()=>zzGcTelaFin(),window.__zzPrgApi={ac,pode:zzPode,ur,dr,qe,tela:()=>we,V,H,'),
     # filtros com digitação
     ("'scTipoSel','scSitSel']", "'scTipoSel','scSitSel','gcFUsuario','gcFCartao','gcFObra','gcFCat','gcFSit']"),
 ]

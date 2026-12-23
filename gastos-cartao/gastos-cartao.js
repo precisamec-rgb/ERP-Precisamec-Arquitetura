@@ -1,4 +1,4 @@
-/* GASTOS-CARTAO · TELAS: Cartão corporativo (Encarregado, Supervisão e Financeiro), Cartões de crédito (Financeiro) e o relatório na tela Aprovações
+/* GASTOS-CARTAO · TELAS: Cartão corporativo (Encarregado, Supervisão e Financeiro), Cadastro de cartões (Financeiro) e o relatório na tela Aprovações
    da Direção. Grava e lê só por window.zzGcDados. As regras valem no banco; aqui elas só organizam a tela. */
 (function () {
   var D = window.zzGcDados;
@@ -277,7 +277,7 @@
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir gasto ' : 'Continuar gasto ') + g.id : 'Novo gasto', kick: 'Cartão corporativo', sub: g ? rotulo(g) : 'O número GC é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
         (guardado ? '<div class="note i gc-recup"><span>Recuperamos o que você tinha digitado e ainda não estava salvo.</span><button type="button" class="btn btn-light btn-sm" id="gcZerar">Descartar e recomeçar</button></div>' : '') +
-        (meus.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cartões de crédito.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
+        (meus.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cadastro de cartões.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
         '<div data-gc-campo="gcFotos" class="field"><label>Foto do comprovante <span class="req">*</span></label><div id="gcFotos" class="gc-fotos"></div><div class="gc-fbt">' +
         (toque ? '<label class="btn btn-primary">Tirar foto<input type="file" accept="image/*" capture="environment" id="gcCam" hidden></label>' : '') +
         '<label class="btn ' + (toque ? 'btn-light' : 'btn-primary') + '">' + (toque ? 'Galeria ou PDF' : 'Anexar arquivo') + '<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple id="gcArq" hidden></label></div><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" id="gcTroca" hidden><div class="hint">JPG, PNG ou PDF. Pode incluir mais de um.</div></div>' +
@@ -415,14 +415,14 @@
   }
   function gastoMes(c) { var m = D.hoje().slice(0, 7); return soma(mem.gastos.filter(function (g) { return g.cartao === c.id && g.enviado_em && g.situacao !== 'reprovado' && String(g.data).slice(0, 7) === m; })); }
   function aberta(c) { return mem.alocacoes.find(function (a) { return a.cartao === c.id && !a.fim; }); }
-  /* ---------- tela Cartões de crédito: cadastro e com quem está cada um ---------- */
+  /* ---------- tela Cadastro de cartões: cadastro e com quem está cada um ---------- */
   function lancaGastos(u) { return (db().usuarios || []).some(function (x) { return x.u === u && x.ativo !== false && /^(encarregado|supervisor|diretoria)$/.test(x.perfil); }); }
   window.zzGcTelaCartoes = function () {
     var sub = 'Cadastro dos cartões da empresa e com quem está cada um';
-    if (!pronto || dono !== eu().u) return espera('Cartões de crédito', sub);
+    if (!pronto || dono !== eu().u) return espera('Cadastro de cartões', sub);
     var cs = mem.cartoes.slice().sort(function (a, b) { return (b.ativo - a.ativo) || alfa(a.apelido, b.apelido); }), ativos = cs.filter(function (c) { return c.ativo; });
     var com = ativos.filter(function (c) { return c.responsavel; }), passou = cs.filter(function (c) { return c.limite && gastoMes(c) > Number(c.limite); });
-    return cab('Cartões de crédito', sub, podeFin() ? '<button class="btn btn-primary" data-gc-cartao="novo">+ Novo cartão</button>' : '') +
+    return cab('Cadastro de cartões', sub, podeFin() ? '<button class="btn btn-primary" data-gc-cartao="novo">+ Novo cartão</button>' : '') +
       '<div class="kpis">' + A().I('Cartões ativos', ativos.length, plural(cs.length, 'cadastrado', 'cadastrados'), '') + A().I('Com colaboradores', com.length, com.length === 1 ? 'alocado' : 'alocados', '') + A().I('Disponíveis', ativos.length - com.length, 'sem colaborador', '') + A().I('Limite ultrapassado', passou.length, 'neste mês', passou.length ? 'k-r' : '') + '</div>' +
       (passou.length ? '<div class="note d" style="margin-bottom:12px"><b>Limite mensal ultrapassado:</b> ' + passou.map(function (c) { return esc(nomeCartao(c.id)) + ' (' + moeda(gastoMes(c)) + ' de ' + moeda(c.limite) + ')'; }).join('; ') + '.</div>' : '') +
       '<div class="card">' + tabela(['Cartão', 'Com quem está', 'Gasto no mês x limite', 'Cadastro', ''], cs.map(function (c) {
@@ -539,7 +539,7 @@
   function abrirCartao(id) {
     var c = id === 'novo' ? null : cartao(id); if (id !== 'novo' && !c) return; var d = c || { apelido: '', bandeira: '', final: '', limite: '', ativo: true };
     janela({
-      title: c ? 'Editar cartão' : 'Novo cartão', kick: 'Cartões de crédito', sub: c ? nomeCartao(c.id) : 'Cadastre e escolha com quem ele fica', wide: 'w',
+      title: c ? 'Editar cartão' : 'Novo cartão', kick: 'Cadastro de cartões', sub: c ? nomeCartao(c.id) : 'Cadastre e escolha com quem ele fica', wide: 'w',
       body: '<div class="note i" style="margin-bottom:12px">Nunca informe número completo, validade, código de segurança ou senha. O sistema guarda só os 4 últimos dígitos.</div><div class="fg"><div class="field"><label for="gcCApe">Apelido do cartão <span class="req">*</span></label><input id="gcCApe" maxlength="80" autocomplete="off" placeholder="Ex.: Cartão Obras 1" value="' + esc(d.apelido) + '"></div>' +
         '<div class="field"><label for="gcCBan">Banco / bandeira <span class="req">*</span></label><input id="gcCBan" maxlength="80" autocomplete="off" placeholder="Ex.: Sicredi Visa" value="' + esc(d.bandeira) + '"></div><div class="field"><label for="gcCFin">4 últimos dígitos <span class="req">*</span></label><input id="gcCFin" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(d.final) + '"></div>' +
         '<div class="field"><label for="gcCLim">Limite mensal (R$)</label><input id="gcCLim" inputmode="numeric" autocomplete="off" placeholder="Opcional" value="' + (d.limite ? moeda(d.limite).slice(3) : '') + '"></div><div class="field"><label for="gcCAti">Situação</label><select id="gcCAti"><option value="1">Ativo</option><option value="0"' + (d.ativo ? '' : ' selected') + '>Inativo</option></select></div>' + (c ? '' : campoPessoa('Com quem o cartão vai ficar', 'Ninguém: deixar disponível', '', null) + '<div class="field" id="gcADataCampo" hidden><label for="gcAData">Com a pessoa desde <span class="req">*</span></label><input type="date" id="gcAData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div>') + '</div><div id="gcErro"></div>',
@@ -564,7 +564,7 @@
   function abrirAlocacao(id) {
     var c = cartao(id); if (!c || !c.ativo) return; var a = aberta(c);
     janela({
-      title: 'Alocação do cartão', kick: 'Cartões de crédito', sub: nomeCartao(id), wide: 'w',
+      title: 'Alocação do cartão', kick: 'Cadastro de cartões', sub: nomeCartao(id), wide: 'w',
       body: '<div class="gc-agora"><span>Com quem está agora</span><b>' + (a ? esc(a.nome) + '</b><small>desde ' + br(a.inicio) + '</small>' : 'Ninguém</b><small>cartão disponível</small>') + '</div><div class="fg">' + campoPessoa('Passar para <span class="req">*</span>', 'Escolha a pessoa', a ? '<option value="__FIN__">Ninguém: deixar disponível</option>' : '', c.responsavel) +
         '<div class="field"><label for="gcAData">Data <span class="req">*</span></label><input type="date" id="gcAData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div><div class="field full"><label for="gcAObs">Observação</label><input id="gcAObs" maxlength="500" autocomplete="off" placeholder="Ex.: para a obra em Rondonópolis"></div></div>' +
         '<div class="note i" style="margin-top:12px">Cada pessoa só lança compras feitas nas datas em que o cartão estava com ela. Só quem tem acesso de Encarregado, Supervisão ou Direção lança gastos; os demais podem ficar com o cartão, mas não lançam.</div><div id="gcErro"></div>',
