@@ -30,6 +30,12 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - *Editar* ajusta o adicional já lançado: a diferença vai para o preço da proposta, a receita e a cobrança ainda pendente, com o antes e o depois no histórico. Reduzir abaixo do já faturado é recusado.
 - Cancelar pede motivo, mantém o registro e é recusado se a receita ficar abaixo do que já foi faturado.
 
+## Títulos e custo da obra (Financeiro)
+
+- Tela *Títulos* (`titulos`): todos os títulos, de todos os meses, com filtros, exportação CSV e *+ Novo título*. A tela *Custos* foi excluída; `#/custos` abre *Títulos*.
+- O custo realizado da obra vem dos títulos A pagar com aquela obra (`zzTitCusto`): conta a partir do mês da competência, ou já se estiver Pago; Cancelado não conta. Lançamentos antigos da coleção `custos`, se houver, continuam somando.
+- *+ Lançar custo*, na obra, abre o Novo título com a obra preenchida. *Já pago* (Financeiro e Direção) exige comprovante e cria o título como Pago.
+
 ## Programação semanal (Administrativo)
 
 - Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
