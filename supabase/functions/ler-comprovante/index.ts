@@ -1,6 +1,6 @@
-// ERP Precisamec · Leitura do comprovante do cartão por IA (Claude)
-// Lê valor total, data e estabelecimento das fotos de um gasto já enviado e guarda em cartao_leituras.
-// Não compara nem decide nada: a tela Conferência cartão mostra a diferença e o Financeiro resolve.
+// ERP Precisamec · Leitura do comprovante do cartão e do reembolso por IA (Claude)
+// Lê valor total, data e estabelecimento das fotos de um gasto (GC-) ou reembolso (RB-) já enviado e guarda em cartao_leituras.
+// Não compara nem decide nada: a tela de conferência mostra a diferença e o Financeiro resolve.
 // A chave fica só aqui no servidor, no segredo ANTHROPIC_API_KEY.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
@@ -16,7 +16,7 @@ const cors = {
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const PEDIDO = `Os arquivos acima são comprovantes de uma compra feita no cartão da empresa, no Brasil. Leia:
+const PEDIDO = `Os arquivos acima são comprovantes de uma compra de trabalho, feita no Brasil. Leia:
 - valor_total: o valor efetivamente pago, em reais. Cupom fiscal e comprovante da maquininha da mesma compra contam uma vez só. Se forem compras diferentes, some.
 - data: a data da compra, no formato AAAA-MM-DD.
 - estabelecimento: o nome da loja.
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return resp({ erro: "Dados inválidos." }, 400); }
   const id = String(b?.gasto || "");
-  const { data: g } = await admin.from("gastos_cartao").select("id,dono,enviado_em,comprovantes").eq("id", id).maybeSingle();
+  const { data: g } = await admin.from(id.startsWith("RB-") ? "reembolsos" : "gastos_cartao").select("id,dono,enviado_em,comprovantes").eq("id", id).maybeSingle();
   if (!g || !g.enviado_em || !(confere || g.dono === quem.user.id)) return resp({ erro: "Gasto não encontrado." }, 404);
   const comps = g.comprovantes as { caminho: string; tipo: string; tamanho: number }[];
   if (!comps.length) return resp({ erro: "Gasto sem comprovante." }, 400);

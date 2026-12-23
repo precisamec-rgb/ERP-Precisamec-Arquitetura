@@ -1,6 +1,7 @@
-/* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão. As telas só usam window.zzGcDados.
+/* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão e os reembolsos. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
      confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
+     Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql), que também cria o título A pagar.
      A leitura do comprovante por IA é feita no servidor (supabase/functions/ler-comprovante);
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
@@ -48,15 +49,15 @@
   var nuvem = {
     carregar: async function () {
       var fd = /^(financeiro|diretoria)$/.test(eu().perfil);
-      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes'), fd ? todos('cartao_leituras') : []]);
-      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3], leituras: r[4] };
+      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes'), fd ? todos('cartao_leituras') : [], todos('reembolsos')]);
+      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3], leituras: r[4], reembolsos: r[5] };
     },
     eventos: async function (id) {
       var r = await sb().from('cartao_eventos').select('*').eq('registro', id).order('id');
       if (r.error) throw falha(r.error); return r.data;
     },
     acao: async function (acao, dados) {
-      var r = await sb().rpc('cartao_acao', { p_acao: acao, p_dados: dados });
+      var r = await sb().rpc(/^reembolso_/.test(acao) ? 'reembolso_acao' : 'cartao_acao', { p_acao: acao, p_dados: dados });
       if (r.error) throw falha(r.error); return r.data;
     },
     /* pede ao servidor a leitura dos comprovantes; o resultado fica em cartao_leituras */
@@ -78,14 +79,14 @@
     apagar: function (caminho) { return sb().storage.from(BUCKET).remove([caminho]); },
     ouvir: function (cb) {
       var c = sb().channel('gastos-cartao-' + novoId());
-      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes', 'cartao_leituras'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
+      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes', 'cartao_leituras', 'reembolsos'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
       c.subscribe(); return function () { sb().removeChannel(c); };
     }
   };
 
   /* ---------- modo local: as mesmas regras do banco ---------- */
-  var PERFIL = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão' };
-  var CATEGORIAS = ['Combustível', 'Alimentação', 'Hospedagem', 'Material', 'Ferramenta', 'Manutenção de veículo', 'Pedágio/Estacionamento', 'Outros'];
+  var PERFIL = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado' };
+  var CATEGORIAS = ['Combustível', 'Alimentação', 'Hospedagem', 'Material', 'Ferramenta', 'Manutenção de veículo', 'Pedágio/Estacionamento', 'Outros'], FORMAS = ['PIX', 'Transferência', 'Dinheiro'];
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function txt(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); }
   function nega(cond, msg) { if (cond) throw new Error(msg); }
@@ -140,6 +141,47 @@
         log(g.id, d.decisao === 'devolver' ? 'Devolvido para correção' : 'Reprovado na conferência', motivo);
       }
       return { id: g.id };
+    }
+    if (acao === 'reembolso_salvar') {
+      var bs = s.reembolsos;
+      g = d.id ? bs.find(function (x) { return x.id === d.id && x.usuario === u.u; }) : bs.find(function (x) { return x.chave === d.chave && x.usuario === u.u; });
+      nega(d.id && !g, 'Reembolso não encontrado.');
+      if (g && !d.id && d.enviar && g.situacao === 'conferencia') return { id: g.id };
+      nega(g && !/^(rascunho|devolvido)$/.test(g.situacao), 'Este reembolso já foi enviado e não pode ser editado.');
+      var m = { valor: Number(d.valor) > 0 ? Math.round(Number(d.valor) * 100) / 100 : null, descricao: txt(d.descricao, 300), justificativa: txt(d.justificativa, 2000), data: d.data || null, estabelecimento: txt(d.estabelecimento), categoria: d.categoria || '', sem_obra: !!d.sem_obra, obra: d.sem_obra ? null : d.obra || null, pix: txt(d.pix, 120), comprovantes: d.comprovantes || [] };
+      nega(m.data && m.data > hoje(), 'A data da compra não pode ser futura.');
+      nega(m.categoria && CATEGORIAS.indexOf(m.categoria) < 0, 'Categoria inválida.');
+      if (d.enviar) {
+        var fal = [[!m.comprovantes.length, 'comprovante'], [!m.valor, 'valor'], [!m.data, 'data da compra'], [!m.descricao, 'o que foi comprado'], [!m.estabelecimento, 'estabelecimento'], [!m.categoria, 'categoria'], [!m.obra && !m.sem_obra, 'obra'], [!m.justificativa, 'justificativa']].filter(function (x) { return x[0]; });
+        nega(fal.length, 'Falta preencher: ' + fal.map(function (x) { return x[1]; }).join(', ') + '.');
+      }
+      var nasceu = !g;
+      if (nasceu) { g = { id: numero('RB', 4), chave: d.chave, dono: u.u, usuario: u.u, nome: u.nome, perfil: u.perfil, situacao: 'rascunho', desde: agora, motivo: '', criado_em: agora, enviado_em: null, conferido_nome: null, conferido_em: null, titulo: null }; bs.push(g); log(g.id, 'Reembolso criado'); }
+      Object.assign(g, m);
+      if (d.enviar) { log(g.id, g.enviado_em ? 'Corrigido e reenviado ao Financeiro' : 'Enviado ao Financeiro'); Object.assign(g, { situacao: 'conferencia', desde: agora, enviado_em: agora, motivo: '' }); }
+      else if (!nasceu) log(g.id, g.situacao === 'devolvido' ? 'Correção salva, ainda não reenviada' : 'Rascunho alterado');
+      return { id: g.id };
+    }
+    if (acao === 'reembolso_excluir') {
+      g = achar('reembolsos', d.id); nega(!g || g.usuario !== u.u, 'Reembolso não encontrado.');
+      nega(g.situacao !== 'rascunho' || g.enviado_em, 'Só rascunhos nunca enviados podem ser excluídos.');
+      s.reembolsos.splice(s.reembolsos.indexOf(g), 1); log(g.id, 'Rascunho excluído'); return { id: g.id };
+    }
+    if (acao === 'reembolso_conferir') {
+      nega(!fin, 'Só o Financeiro e a Direção conferem os reembolsos.');
+      g = achar('reembolsos', d.id); nega(!g || !g.enviado_em, 'Reembolso não encontrado.'); mudou(g);
+      nega(g.usuario === u.u, 'Ninguém pode conferir um reembolso lançado por si mesmo.');
+      nega(g.situacao !== 'conferencia', 'Este reembolso não está aguardando conferência.');
+      if (d.decisao === 'aprovar') {
+        nega(!d.vencimento, 'Informe até quando pagar.'); nega(d.vencimento < hoje(), 'A data para pagar não pode ser anterior a hoje.');
+        nega(FORMAS.indexOf(d.forma) < 0, 'Escolha a forma de pagamento.'); nega(!d.categoria, 'Escolha a categoria do título.');
+        var tit = window.__zzPrgApi.reeTitulo({ descricao: 'Reembolso ' + g.id + ' · ' + g.descricao, parte: g.nome, valor: g.valor, vencimento: d.vencimento, competencia: g.data.slice(0, 7), forma: d.forma, categoria: d.categoria, obra: g.obra || '', reembolso: g.id });
+        Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', titulo: tit, conferido_nome: u.nome, conferido_em: agora });
+        log(g.id, 'Conferido e aprovado; título ' + tit + ' criado para pagar até ' + d.vencimento.split('-').reverse().join('/')); return { id: g.id, titulo: tit };
+      }
+      nega(!/^(devolver|reprovar)$/.test(d.decisao), 'Decisão inválida.'); nega(!motivo, 'Informe o motivo.');
+      Object.assign(g, { situacao: d.decisao === 'devolver' ? 'devolvido' : 'reprovado', desde: agora, motivo: motivo, conferido_nome: u.nome, conferido_em: agora });
+      log(g.id, d.decisao === 'devolver' ? 'Devolvido para correção' : 'Reprovado na conferência', motivo); return { id: g.id };
     }
     if (acao === 'relatorio_salvar') {
       nega(!fin, 'Só o Financeiro e a Direção montam relatórios.');
@@ -220,6 +262,7 @@
       /* só a cópia de teste tem dados de exemplo (gastos-cartao/gerar-copia-de-teste.py) */
       if (window.zzGcExemplo) { s = await window.zzGcExemplo(s, function (k, b) { return por('arquivos', k, b); }); await por('estado', 'dados', s); }
     }
+    s.reembolsos = s.reembolsos || [];
     return s;
   }
   function veGasto(u, g) { return u.perfil === 'diretoria' || g.usuario === u.u || (u.perfil === 'financeiro' && !!g.enviado_em); }
@@ -227,11 +270,11 @@
     carregar: async function () {
       var s = await estado(), u = eu(), fd = /^(financeiro|diretoria)$/.test(u.perfil);
       var gs = s.gastos.filter(function (g) { return veGasto(u, g); });
-      return copia({ gastos: gs, relatorios: fd ? s.relatorios : [], leituras: fd ? s.leituras || [] : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
+      return copia({ gastos: gs, reembolsos: s.reembolsos.filter(function (b) { return veGasto(u, b); }), relatorios: fd ? s.relatorios : [], leituras: fd ? s.leituras || [] : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
         cartoes: s.cartoes.filter(function (c) { return fd || s.alocacoes.some(function (a) { return a.cartao === c.id && a.usuario === u.u; }) || gs.some(function (g) { return g.cartao === c.id; }); }) });
     },
     eventos: async function (id) {
-      var s = await estado(), u = eu(), g = s.gastos.find(function (x) { return x.id === id; });
+      var s = await estado(), u = eu(), g = s.gastos.concat(s.reembolsos).find(function (x) { return x.id === id; });
       if (u.perfil !== 'diretoria' && !(g ? veGasto(u, g) : u.perfil === 'financeiro')) return [];
       return s.eventos.filter(function (e) { return e.registro === id; });
     },
@@ -240,7 +283,7 @@
     subir: async function (arq) { var k = eu().u + '/' + arq.id; await por('arquivos', k, arq.blob); return k; },
     arquivo: async function (caminho) {
       var s = await estado(), u = eu(), meu = caminho.split('/')[0] === u.u;
-      if (!meu && !s.gastos.some(function (g) { return veGasto(u, g) && g.comprovantes.some(function (c) { return c.caminho === caminho; }); })) throw new Error('Sem acesso ao comprovante.');
+      if (!meu && !s.gastos.concat(s.reembolsos).some(function (g) { return veGasto(u, g) && g.comprovantes.some(function (c) { return c.caminho === caminho; }); })) throw new Error('Sem acesso ao comprovante.');
       var b = await ler('arquivos', caminho); if (!b) throw new Error('Comprovante não encontrado neste aparelho.'); return b;
     },
     apagar: function (caminho) { return tirar('arquivos', caminho); },
@@ -248,7 +291,7 @@
   };
 
   function meio() { return sb() ? nuvem : local; }
-  var api = { novoId: novoId, CATEGORIAS: CATEGORIAS, hoje: hoje };
+  var api = { novoId: novoId, CATEGORIAS: CATEGORIAS, FORMAS: FORMAS, hoje: hoje };
   Object.keys(nuvem).forEach(function (k) { api[k] = function (a, b) { return meio()[k](a, b); }; });
   /* o que foi digitado e ainda não foi salvo: fica neste aparelho, por usuário */
   api.pendente = function (id) { return ler('pendentes', eu().u + '|' + (id || 'novo')); };
