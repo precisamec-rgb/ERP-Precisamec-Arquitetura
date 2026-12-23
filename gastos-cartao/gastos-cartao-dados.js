@@ -1,6 +1,6 @@
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
-     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql);
+     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql);
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
   var BUCKET = 'comprovantes-cartao';
@@ -92,7 +92,7 @@
     var motivo = txt(d.motivo, 2000), g, r;
 
     if (acao === 'gasto_salvar') {
-      nega(!/^(encarregado|supervisor|diretoria)$/.test(u.perfil), 'Só Encarregado, Supervisão e Direção lançam gastos no cartão.');
+      nega(!/^(encarregado|supervisor|financeiro|diretoria)$/.test(u.perfil), 'Só Encarregado, Supervisão, Financeiro e Direção lançam gastos no cartão.');
       g = d.id ? s.gastos.find(function (x) { return x.id === d.id && x.usuario === u.u; }) : s.gastos.find(function (x) { return x.chave === d.chave && x.usuario === u.u; });
       nega(d.id && !g, 'Gasto não encontrado.');
       if (g && !d.id && d.enviar && g.situacao === 'conferencia') return { id: g.id };
