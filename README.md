@@ -35,6 +35,8 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Tela *Títulos* (`titulos`): todos os títulos, de todos os meses, com filtros, exportação CSV e *+ Novo título*. A tela *Custos* foi excluída; `#/custos` abre *Títulos*.
 - O custo realizado da obra vem dos títulos A pagar com aquela obra (`zzTitCusto`): conta a partir do mês da competência, ou já se estiver Pago; Cancelado não conta. Lançamentos antigos da coleção `custos`, se houver, continuam somando.
 - *+ Lançar custo*, na obra, abre o Novo título com a obra preenchida. *Já pago* (Financeiro e Direção) exige comprovante e cria o título como Pago.
+- Compra: a OC gerada cria o título A pagar (`zzOcTitNovo`, `origem: 'oc'`) com fornecedor, valor, obra e categoria. O Financeiro informa vencimento e forma e lança em *Títulos*; o lançamento cria a aprovação do tipo `Pagamento` e a Direção decide em *Aprovações* (aprovado = Em aberto; reprovado = volta para Aguardando lançamento). A tela *Pagamentos* foi excluída; `#/banco` abre *Títulos*.
+- Uma OC tem um só título. Com SC de obras diferentes, cada obra recebe no custo a parte das suas SC (`zzTitObras`). Cancelar o título devolve a OC para Não lançado e encerra a aprovação pendente.
 
 ## Programação semanal (Administrativo)
 
