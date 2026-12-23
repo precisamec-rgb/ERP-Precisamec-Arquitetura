@@ -12,8 +12,8 @@
     var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 720; c.height = 1000;
     x.fillStyle = '#d9d4cb'; x.fillRect(0, 0, 720, 1000); x.translate(360, 500); x.rotate(-.018); x.translate(-360, -500); x.fillStyle = '#fffef9'; x.fillRect(80, 50, 560, 900);
     x.fillStyle = '#222'; x.textAlign = 'center'; x.font = 'bold 34px monospace'; x.fillText(g.estabelecimento.toUpperCase(), 360, 130, 520); x.font = '22px monospace'; x.fillText('CNPJ 00.000.000/0000-00', 360, 170); x.fillText('COMPROVANTE ILUSTRATIVO', 360, 235);
-    x.textAlign = 'left'; ['DATA: ' + g.data.split('-').reverse().join('/'), 'CARTAO: **** ' + g.fin, 'CREDITO A VISTA', '', g.categoria.toUpperCase(), '1 UN x ' + moeda(g.valor)].forEach(function (l, i) { x.fillText(l, 120, 310 + i * 42, 480); });
-    x.fillRect(120, 590, 480, 2); x.font = 'bold 40px monospace'; x.fillText('TOTAL R$ ' + moeda(g.valor), 120, 660, 480);
+    x.textAlign = 'left'; ['DATA: ' + g.data.split('-').reverse().join('/'), 'CARTAO: **** ' + g.fin, 'CREDITO A VISTA', '', g.categoria.toUpperCase(), '1 UN x ' + moeda(g.total)].forEach(function (l, i) { x.fillText(l, 120, 310 + i * 42, 480); });
+    x.fillRect(120, 590, 480, 2); x.font = 'bold 40px monospace'; x.fillText('TOTAL R$ ' + moeda(g.total), 120, 660, 480);
     x.textAlign = 'center'; x.font = 'bold 30px sans-serif'; x.fillStyle = '#b42318'; x.fillText('EXEMPLO · SEM VALOR FISCAL', 360, 850);
     return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', .85); });
   }
@@ -30,9 +30,11 @@
     s.cartoes.forEach(function (c, i) { ev(c.id, 90, 'Cartão cadastrado', 'Eduardo Lima (Financeiro)'); ev(c.id, 90, 'Entregue a ' + [M, R][i].nome + ' em ' + iso(dia(90)).split('-').reverse().join('/'), 'Eduardo Lima (Financeiro)'); });
     for (var i = 0; i < L.length; i++) {
       var l = L[i], p = l[0], id = 'GC-' + String(i + 1).padStart(4, '0'), n = l[2], c = s.cartoes[p === M ? 0 : 1], ras = l[7] === 'rascunho', conf = !ras && l[7] !== 'conferencia', f = 'Eduardo Lima (Financeiro)', eu = p.nome + (p === M ? ' (Encarregado)' : ' (Supervisão)'), nd = Math.max(0, n - 1), rel = l[8] ? 'RGC-000' + l[8] : null;
-      var b = await cupom({ estabelecimento: l[3], data: iso(dia(n)), categoria: l[4], valor: l[1], fin: c.final }), k = p.u + '/exemplo-' + (i + 1); await guardar(k, b);
+      var b = await cupom({ estabelecimento: l[3], data: iso(dia(n)), categoria: l[4], total: i === 8 ? 185.3 : l[1], fin: c.final }), k = p.u + '/exemplo-' + (i + 1); await guardar(k, b);
       s.gastos.push({ id: id, chave: 'exemplo-' + i, dono: p.u, usuario: p.u, nome: p.nome, perfil: p.perfil, valor: l[1], justificativa: l[6], data: iso(dia(n)), cartao: c.id, estabelecimento: l[3], categoria: l[4], obra: l[5] < 0 ? null : obras[l[5]] || null, sem_obra: l[5] < 0 || !obras[l[5]], comprovantes: [{ id: 'exemplo-' + (i + 1), nome: 'comprovante-exemplo-' + (i + 1) + '.jpg', tipo: 'image/jpeg', tamanho: b.size, caminho: k }],
         situacao: l[7], desde: quando(rel === 'RGC-0001' ? 33 : rel ? 9 : conf ? nd : n), motivo: l[9] || '', criado_em: quando(n), enviado_em: ras ? null : quando(n), conferido_nome: conf ? 'Eduardo Lima' : null, conferido_em: conf ? quando(nd) : null, relatorio: rel, relatorio_com: l[8] === 2 ? 'direcao' : null });
+      /* leitura de exemplo: no GC-0009 a foto mostra outro valor */
+      if (!ras) (s.leituras = s.leituras || []).push({ id: id, caminhos: [k], situacao: 'pronta', valor: l[7] === 'devolvido' ? null : i === 8 ? 185.3 : l[1], data: iso(dia(n)), estabelecimento: l[3], erro: '' });
       ev(id, n, 'Gasto criado', eu); if (!ras) ev(id, n, 'Enviado ao Financeiro', eu); if (conf) ev(id, nd, l[7] === 'devolvido' ? 'Devolvido para correção' : l[7] === 'reprovado' ? 'Reprovado pelo Financeiro' : 'Conferido e aprovado pelo Financeiro', f, l[9]); if (rel) ev(id, l[8] === 1 ? 34 : 9, 'Incluído no relatório ' + rel, f);
       if (l[8] === 1) ev(id, 33, 'Encerrado: relatório RGC-0001 aprovado pela Direção', 'Alisson Rosario (Direção)');
     }
