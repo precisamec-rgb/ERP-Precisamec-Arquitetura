@@ -27,6 +27,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
 - *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta: valor ÷ (1 − margem − imposto).
 - Fica em `propostas.dados.adicionais` (ou em `obras.dados.adicionais`, se a obra não tem proposta). Soma no preço da proposta, no PDF (bloco "Adicional" em Serviços e preços) e em `obra.receita`; serviços, itens, sinal, desconto e margem originais não mudam.
+- *Editar* ajusta o adicional já lançado: a diferença vai para o preço da proposta, a receita e a cobrança ainda pendente, com o antes e o depois no histórico. Reduzir abaixo do já faturado é recusado.
 - Cancelar pede motivo, mantém o registro e é recusado se a receita ficar abaixo do que já foi faturado.
 
 ## Programação semanal (Administrativo)
