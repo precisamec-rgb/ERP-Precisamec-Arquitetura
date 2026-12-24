@@ -44,6 +44,7 @@ GANCHOS = [
     # proposta nova enviada direto para aprovação já está salva: não perguntar se quer descartar
     (':(D(),H(),Je(`propostas`),Zo(u)', ':(G.sujo=!1,D(),H(),Je(`propostas`),Zo(u)'),
     # PDF, lista e detalhe da proposta
+    ('function gr(e,t,n,r){let o=e===`comercial`', 'function gr(e,t,n,r){t=zzHhEqNome(t);let o=e===`comercial`'),
     ('+se+zzHistPar(t)+', '+se+(zzHh(t)?``:zzHistPar(t))+'),
     ('`<span class="pid-rev">`+zzRevTx(e)+`</span>`:``)+`</td>', '`<span class="pid-rev">`+zzRevTx(e)+`</span>`:``)+(zzHh(e)?`<span class="pid-hh">Homem-Hora</span>`:``)+`</td>'),
     ('</div></div></div><div class="sec"><h4>Composição de custo (interna)`', '</div></div></div>`+zzHhDetalhe(t)+`<div class="sec"><h4>Composição de custo (interna)`'),
