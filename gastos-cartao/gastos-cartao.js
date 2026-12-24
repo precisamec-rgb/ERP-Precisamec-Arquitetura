@@ -45,6 +45,9 @@
     if (g.sem_obra) return 'Sem obra / uso geral'; if (!g.obra) return '—';
     var o = (db().obras || []).find(function (x) { return x.id === g.obra; }); return o ? o.id + ' · ' + (o.cliente || '') : g.obra;
   }
+  function escopoObra(id) { var o = id && (db().obras || []).find(function (x) { return x.id === id; }); return o ? String(o.escopo || '').trim() : ''; }
+  /* no reembolso a obra aparece com o escopo embaixo */
+  function obraHtml(g) { var e = ree(g) && !g.sem_obra ? escopoObra(g.obra) : ''; return esc(nomeObra(g)) + (e ? '<div class="gc-sub">' + esc(e) + '</div>' : ''); }
   function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
   function meuPerfil(p) { var t = eu(); return !!t && t.perfil === p; }
   /* a Direção tem todos os acessos: faz também o que é do Financeiro */
@@ -69,8 +72,7 @@
   };
   var SITB = {
     rascunho: SIT.rascunho, conferencia: SIT.conferencia,
-    devolvido: ['Devolvido para correção', 'Solicitante', 'p-r', 'O Financeiro pediu correção; o motivo aparece no reembolso'],
-    reprovado: ['Reprovado pelo Financeiro', '', 'p-r', 'Não aceito pelo Financeiro; não será pago'],
+    devolvido: ['Reprovado', 'Solicitante', 'p-r', 'O Financeiro reprovou; quem pediu vê o motivo, corrige e reenvia'],
     aprovado: ['Aprovado · aguardando pagamento', 'Financeiro', 'p-b', 'Conferido; o título a pagar já foi criado'],
     pago: ['Pago', '', 'p-g', 'O Financeiro pagou o título'],
     cancelado: ['Título cancelado', '', 'p-r', 'O Financeiro cancelou o título a pagar']
@@ -229,7 +231,7 @@
   /* pede motivo (obrigatório) ou só confirma, por cima da janela atual */
   function perguntar(o) {
     A().ur({ title: o.titulo, kick: o.kick, wide: ' ',
-      body: '<p style="margin:0 0 12px">' + o.texto + '</p>' + (o.extra || '') + (o.motivo ? '<div class="field"><label for="gcMotivo">Motivo <span class="req">*</span></label><textarea id="gcMotivo" rows="4" placeholder="' + esc(o.dica || '') + '"></textarea></div>' : '') + '<div id="gcPergErro"></div>',
+      body: '<p style="margin:0 0 12px">' + o.texto + '</p>' + (o.extra || '') + (o.motivo ? '<div class="field"><label for="gcMotivo">Motivo <span class="req">*</span></label><textarea id="gcMotivo" rows="4" placeholder="' + esc(o.dica || '') + '">' + esc(o.valor || '') + '</textarea></div>' : '') + '<div id="gcPergErro"></div>',
       foot: '<button class="btn btn-light" data-subclose="1">Cancelar</button><button class="btn ' + (o.classe || 'btn-primary') + '" id="gcPergOk">' + o.botao + '</button>',
       after: function () {
         if (o.motivo) el('gcMotivo').focus();
@@ -270,11 +272,11 @@
     var conf = de('conferencia'), dev = de('devolvido'), vis = de(filtro), pagar = rb ? de('aprovado') : [];
     var linhas = vis.map(function (g) {
       var bt = g.usuario !== eu().u ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">' + (rb ? 'Editar' : 'Continuar') + '</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
-      var l = ['<b>' + g.id + '</b>', periodo(g), esc((rb ? g.descricao : g.estabelecimento) || '—') + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
+      var l = ['<b>' + g.id + '</b>', periodo(g), esc((rb ? g.descricao : g.estabelecimento) || '—') + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), obraHtml(g), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
       return l;
     });
-    return '<div class="kpis">' + A().I(rb ? 'Pedido no mês' : 'Lançado no mês', moeda(soma(doMes)), 'compras deste mês já enviadas', '') + A().I('Aguardando conferência', moeda(soma(conf)), plural(conf.length, TIPO[tp].um + ' com o Financeiro', TIPO[tp].um + 's com o Financeiro'), conf.length ? 'k-o' : '') + (rb ? A().I(comNome ? 'A pagar' : 'A receber', moeda(soma(pagar)), pagar.length ? 'aprovado, aguardando pagamento' : 'nada aguardando pagamento', '') : '') + A().I('Devolvidos', dev.length, dev.length ? 'corrija e reenvie' : 'nada para corrigir', dev.length ? 'k-r' : '') + '</div>' +
-      segs('data-gc-f', filtro, (rb ? [['abertos', 'Em aberto'], ['aprovado', 'Aguardando pagamento'], ['pago', 'Pagos'], ['reprovado', 'Reprovados'], ['todos', 'Todos']] : [['abertos', 'Em aberto'], ['aprovado', 'Aprovados'], ['em_relatorio', 'Em relatório'], ['encerrado', 'Encerrados'], ['reprovado', 'Reprovados'], ['todos', 'Todos']]).map(function (o) { return o.concat(de(o[0]).length); })) +
+    return '<div class="kpis">' + A().I(rb ? 'Pedido no mês' : 'Lançado no mês', moeda(soma(doMes)), 'compras deste mês já enviadas', '') + A().I('Aguardando conferência', moeda(soma(conf)), plural(conf.length, TIPO[tp].um + ' com o Financeiro', TIPO[tp].um + 's com o Financeiro'), conf.length ? 'k-o' : '') + (rb ? A().I(comNome ? 'A pagar' : 'A receber', moeda(soma(pagar)), pagar.length ? 'aprovado, aguardando pagamento' : 'nada aguardando pagamento', '') : '') + A().I(rb ? 'Reprovados' : 'Devolvidos', dev.length, dev.length ? 'corrija e reenvie' : 'nada para corrigir', dev.length ? 'k-r' : '') + '</div>' +
+      segs('data-gc-f', filtro, (rb ? [['abertos', 'Em aberto'], ['aprovado', 'Aguardando pagamento'], ['pago', 'Pagos'], ['devolvido', 'Reprovados'], ['todos', 'Todos']] : [['abertos', 'Em aberto'], ['aprovado', 'Aprovados'], ['em_relatorio', 'Em relatório'], ['encerrado', 'Encerrados'], ['reprovado', 'Reprovados'], ['todos', 'Todos']]).map(function (o) { return o.concat(de(o[0]).length); })) +
       '<div class="card">' + (vis.length > 5 ? A().et(rb ? 'Buscar por número, compra ou obra' : 'Buscar por número, estabelecimento ou obra', [], vis.length + ' registro(s)') : '') + tabela(['Número', 'Data', rb ? 'O que foi comprado' : 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], linhas, comNome || todos.length ? 'Nenhum ' + TIPO[tp].um + ' nesta situação.' : 'Toque em ' + TIPO[tp].novo + ' para lançar o primeiro.') + '</div>' + legenda(rb ? SITB : SIT, 'Legenda de situação');
   }
 
@@ -320,7 +322,7 @@
       : { justificativa: '', cartao: comigo.length ? comigo[0].id : '', pix: rb ? (meus('RB').sort(recente).reverse().find(function (x) { return x.pix; }) || { pix: '' }).pix : '', obra: '' };
     /* cada compra do formulário; k diferencia os campos de cada uma na tela (a primeira não tem sufixo) */
     var nk = 0, novoItem = function (x) { x = x || { valor: 0, data: D.hoje(), descricao: '', estabelecimento: '', categoria: '', comps: [] }; return { k: nk++ ? '_' + nk : '', v: x, comps: x.comps.map(function (c) { return c.blob ? Object.assign({}, c, { url: URL.createObjectURL(c.blob) }) : c; }) }; };
-    var itens = (guardado ? guardado.itens || [Object.assign({}, guardado.campos, { comps: guardado.comps })] : g ? itensDe(g).map(function (x) { return { valor: x.valor || 0, data: x.data || '', descricao: x.descricao || '', estabelecimento: x.estabelecimento || '', categoria: x.categoria || '', comps: x.comprovantes }; }) : [undefined]).map(novoItem), ativo = itens[0];
+    var itens = (guardado ? guardado.itens || [Object.assign({}, guardado.campos, { comps: guardado.comps })] : g ? itensDe(g).map(function (x) { return { valor: x.valor || 0, data: x.data || '', descricao: x.descricao || '', estabelecimento: x.estabelecimento || '', categoria: x.categoria || '', comps: x.comprovantes, conferencia: x.conferencia }; }) : [undefined]).map(novoItem), ativo = itens[0];
     var chave = (guardado && guardado.chave) || D.novoId(), enviando = false, vivo = true, mexeu = !!guardado, lendo = 0;
     var toque = window.matchMedia && matchMedia('(pointer:coarse)').matches;
     var op = function (lista, sel, vazio) { return '<option value="">' + vazio + '</option>' + lista.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); };
@@ -339,15 +341,15 @@
         campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>', rb ? 'full' : '') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
     };
     /* no reembolso só um item fica aberto; os outros aparecem como linha da lista (gc-linha) e o formulário deles fica escondido */
-    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item</button></div></section>'; };
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + (it.v.conferencia && !it.v.conferencia.ok ? '<div class="note d" style="margin-bottom:12px"><b>Não conforme:</b> ' + esc(it.v.conferencia.motivo) + '</div>' : '') + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item</button></div></section>'; };
     janela({
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : rb ? 'Editar ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
-      body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
+      body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro ' + (rb ? 'reprovou' : 'devolveu') + ':</b> ' + esc(g.motivo).replace(/\n/g, '<br>') + '</div>' : '') +
         (guardado ? '<div class="note i gc-recup"><span>Recuperamos o que você tinha digitado e ainda não estava salvo.</span><button type="button" class="btn btn-light btn-sm" id="gcZerar">Descartar e recomeçar</button></div>' : '') +
         (rb || comigo.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cadastro de cartões.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
         (rb ? '<div id="gcItens">' + itens.map(cartaoItem).join('') + '</div><div class="gc-mais"><button type="button" class="btn btn-light" id="gcMais">+ Adicionar item</button><div id="gcTotal"></div></div><div class="fg gc-fg">' : blocoFotos('') + '<div class="fg gc-fg">' + camposItem(itens[0])) +
         (rb ? '' : campo('gcCartao', 'Cartão utilizado', '<select id="gcCartao">' + op(comigo.map(function (c) { return [c.id, nomeCartao(c.id)]; }).concat(antigos.map(function (c) { return [c.id, nomeCartao(c.id) + ' (já devolvido)']; })), v.cartao, 'Escolha o cartão') + '</select>')) +
-        '<div class="field" data-gc-campo="gcObra"><label for="gcObraBtn">Obra <span class="req">*</span></label><div><button type="button" class="zz-obra-btn" id="gcObraBtn" data-obrabusca="1" aria-haspopup="listbox"><span></span></button><select hidden id="gcObra">' + obrasOp(v.obra) + '</select></div></div>' +
+        '<div class="field" data-gc-campo="gcObra"><label for="gcObraBtn">Obra <span class="req">*</span></label><div><button type="button" class="zz-obra-btn" id="gcObraBtn" data-obrabusca="1" aria-haspopup="listbox"><span></span></button><select hidden id="gcObra">' + obrasOp(v.obra) + '</select></div>' + (rb ? '<div class="hint" id="gcObraEsc"></div>' : '') + '</div>' +
         (rb ? campo('gcPix', 'Chave Pix para receber', '<input id="gcPix" autocomplete="off" maxlength="120" placeholder="CPF, celular, e-mail ou chave aleatória" value="' + esc(v.pix) + '">') : '') +
         campo('gcJust', 'Justificativa', '<textarea id="gcJust" rows="3" maxlength="2000" placeholder="Para que foi a compra">' + esc(v.justificativa) + '</textarea>', 'full') + '</div><div id="gcErro"></div>',
       foot: '<button class="btn btn-light" id="gcRasc">Salvar como rascunho</button><button class="btn btn-primary" id="gcEnviar">Enviar ao Financeiro</button>',
@@ -359,7 +361,7 @@
         var guardar = function () {
           /* cópia no aparelho a cada mudança: não se perde com F5, queda de internet ou se o celular fechar o navegador ao abrir a câmera */
           if (!raiz.isConnected && !vivo) return Promise.resolve(); mexeu = true;
-          return D.guardarPendente(idP, { campos: ler(), chave: chave, desde: g && g.desde, itens: itens.map(function (it) { return Object.assign(lerItem(it), { comps: it.comps.map(function (c) { var x = Object.assign({}, c); delete x.url; return x; }) }); }) })
+          return D.guardarPendente(idP, { campos: ler(), chave: chave, desde: g && g.desde, itens: itens.map(function (it) { return Object.assign(lerItem(it), { conferencia: it.v.conferencia, comps: it.comps.map(function (c) { var x = Object.assign({}, c); delete x.url; return x; }) }); }) })
             .catch(function () { if (!semCopia) { semCopia = true; mostrarErro('gcErro', 'Este aparelho está sem espaço para guardar uma cópia do que você digitou. Não feche esta janela antes de salvar.'); } });
         };
         var t = null, depois = function () { clearTimeout(t); t = setTimeout(function () { if (vivo) guardar(); }, 300); };
@@ -442,7 +444,7 @@
             c.classList.toggle('ativo', varios && aberto); c.classList.toggle('fechado', !aberto); c.querySelector('.gc-corpo').hidden = !aberto; l.hidden = aberto;
             if (aberto) return;
             var x = lerItem(it), f = faltas(it), c0 = it.comps[0], h = '<div class="gc-mini"' + (c0 && !c0.blob ? ' data-gc-arq="' + esc(c0.caminho) + '"' : '') + '>' + (!c0 ? '' : c0.tipo === 'application/pdf' ? '<b>PDF</b>' : c0.blob ? '<img src="' + c0.url + '" alt="">' : '') + '</div>' +
-              '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao.trim() || 'Sem descrição') + '</b><small>' + br(x.data) + (x.categoria ? ' · ' + esc(x.categoria) : '') + (it.comps.length > 1 ? ' · ' + it.comps.length + ' comprovantes' : '') + '</small>' + (f.length ? '<div class="gc-sub gc-mot">Falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '</div>' : '') + (it.dup ? '<div class="gc-sub gc-dup">Possível duplicidade: ' + it.dup + '</div>' : '') + '</div>' +
+              '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao.trim() || 'Sem descrição') + '</b><small>' + br(x.data) + (x.categoria ? ' · ' + esc(x.categoria) : '') + (it.comps.length > 1 ? ' · ' + it.comps.length + ' comprovantes' : '') + '</small>' + (f.length ? '<div class="gc-sub gc-mot">Falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '</div>' : '') + (it.v.conferencia ? seloMarca(it.v) : '') + (it.dup ? '<div class="gc-sub gc-dup">Possível duplicidade: ' + it.dup + '</div>' : '') + '</div>' +
               '<b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b><div class="gc-ac"><button type="button" class="btn btn-light btn-sm" data-gc-abre-item="1">Editar</button>' + (varios ? '<button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover</button>' : '') + '</div>';
             if (l.dataset.h !== h) { l.dataset.h = h; l.innerHTML = h; hidratar(l); }
           });
@@ -484,7 +486,7 @@
           limparVazios(); ativo = itens.length === 1 ? itens[0] : itens.find(function (it) { return faltas(it).length; }) || null;
         }
         itens.forEach(ligar); numerar(); verDup();
-        var obraTxt = function () { var o = el('gcObra').selectedOptions[0]; el('gcObraBtn').querySelector('span').textContent = o ? o.textContent : 'Escolha a obra'; };
+        var obraTxt = function () { var o = el('gcObra').selectedOptions[0]; el('gcObraBtn').querySelector('span').textContent = o ? o.textContent : 'Escolha a obra'; if (rb) el('gcObraEsc').textContent = escopoObra(el('gcObra').value); };
         el('gcObra').addEventListener('change', obraTxt); obraTxt();
         raiz.addEventListener('input', function (e) { limpaCampo(e); depois(); }); raiz.addEventListener('change', function (e) { if (e.target.type === 'file') return; limpaCampo(e); depois(); });
         if (el('gcZerar')) el('gcZerar').onclick = async function () { vivo = false; clearTimeout(t); await D.limparPendente(idP).catch(function () { }); abrirForm(id, tp); };
@@ -585,6 +587,22 @@
     try { await D.lerFoto(id, deNovo); while (carregando) await carregando; await carregar(); redesenhar = true; } catch (x) { erro = x.message; }
     e = el('gcLeitura'); if (e && e.dataset.gasto === id) pintaLeitura(erro);
   }
+  /* conferência item por item: o que o conferente marcou fica guardado até ele decidir; só vai para o banco junto com a decisão */
+  var marcando = {};
+  function marcas(g) { var m = marcando[g.id]; return m && m.desde === g.desde ? m.l : (marcando[g.id] = { desde: g.desde, l: itensDe(g).map(function () { return null; }) }).l; }
+  function naoConformes(g) { return marcas(g).map(function (m, i) { return m && !m.ok ? i : -1; }).filter(function (i) { return i >= 0; }); }
+  function marcar(id, i, ok) {
+    var g = gasto(id), l = g && marcas(g), c = document.querySelector('[data-gc-marca-item="' + i + '"]'); if (!c) return;
+    l[i] = l[i] && l[i].ok === ok ? null : { ok: ok, motivo: l[i] ? l[i].motivo : '' }; c.innerHTML = campoMarca(g, i); c.closest('.gc-item').classList.toggle('questao', !!l[i] && !l[i].ok); el('gcMarcados').textContent = contaMarcas(g);
+    if (l[i] && !ok) c.querySelector('textarea').focus();
+  }
+  function contaMarcas(g) { var l = marcas(g); return l.filter(Boolean).length + ' de ' + l.length + ' conferidos'; }
+  function campoMarca(g, i) {
+    var m = marcas(g)[i], bt = function (ok, rot) { return '<button type="button" role="checkbox" class="gc-ck' + (m && m.ok === ok ? ok ? ' sim' : ' nao' : '') + '" aria-checked="' + !!(m && m.ok === ok) + '" data-gc-marca="' + g.id + '|' + i + '|' + (ok ? 1 : 0) + '"><i>' + (m && m.ok === ok ? ok ? '✓' : '✕' : '') + '</i>' + rot + '</button>'; };
+    return '<div class="gc-mbt">' + bt(true, 'Conforme') + bt(false, 'Não conforme') + '</div>' + (m && !m.ok ? '<div class="field"><label for="gcMarca' + i + '">Por que não está conforme <span class="req">*</span></label><textarea id="gcMarca' + i + '" data-gc-marca-mot="' + g.id + '|' + i + '" rows="2" maxlength="500" placeholder="Ex.: a foto não mostra o valor">' + esc(m.motivo) + '</textarea></div>' : '');
+  }
+  function seloMarca(x) { var c = x.conferencia; return c ? '<div class="gc-sub ' + (c.ok ? 'gc-conf-ok">Conforme' : 'gc-mot"><b>Não conforme:</b> ' + esc(c.motivo)) + '</div>' : ''; }
+  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.gcMarcaMot; if (!k) return; k = k.split('|'); marcando[k[0]].l[+k[1]].motivo = e.target.value; e.target.classList.remove('gc-falta'); });
   function verGasto(id) {
     var g = gasto(id); if (!g) return;
     var rb = ree(g), K = TIPO[tipo(g)], meu = g.usuario === eu().u, conf = podeFin() && !meu && g.situacao === 'conferencia', solto = !rb && podeFin() && !meu && g.situacao === 'aprovado';
@@ -592,29 +610,34 @@
     var c0 = g.comprovantes[0], its = itensDe(g), varios = its.length > 1, de = 0;
     janela({
       title: g.id + (varios ? ' · ' + its.length + ' itens' : !rb && g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
-      body: avisoDup(g) + (podeFin() && g.enviado_em && c0 && (conf || leitura(g)) ? '<div id="gcLeitura" data-gasto="' + g.id + '">' + blocoLeitura(g) + '</div>' : '') + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
+      body: avisoDup(g) + (podeFin() && g.enviado_em && c0 && (conf || leitura(g)) ? '<div id="gcLeitura" data-gasto="' + g.id + '">' + blocoLeitura(g) + '</div>' : '') + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo).replace(/\n/g, '<br>') + '</div>' : '') +
         (podeFin() && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este ' + K.um + ' foi lançado por você. Outra pessoa do Financeiro ou da Direção precisa conferir.</div>' : '') +
         (varios ? '<div><div>' : '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>') +
-        '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div>' + (varios ? '<div class="sec"><h4>' + its.length + ' itens</h4>' + its.map(function (x, i) {
+        '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div>' + (varios ? '<div class="sec"><h4>' + its.length + ' itens' + (conf && rb ? '<span id="gcMarcados">' + contaMarcas(g) + '</span>' : '') + '</h4>' + its.map(function (x, i) {
           var m = miniaturas(g, x.comprovantes, de); de += x.comprovantes.length;
-          return '<div class="gc-item rel">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.categoria || '—') + '</small></div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b></div>';
+          return '<div class="gc-item rel' + (rb && (conf ? naoConformes(g).indexOf(i) >= 0 : x.conferencia && !x.conferencia.ok) ? ' questao' : '') + '">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.categoria || '—') + '</small>' + (conf ? '' : seloMarca(x)) + '</div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b>' + (conf ? '<div class="gc-marca" data-gc-marca-item="' + i + '">' + campoMarca(g, i) + '</div>' : '') + '</div>';
         }).join('') + '<div class="xs muted">Clique no comprovante para ampliar</div></div>' : '') + '<div class="dl">' +
-        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
+        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', obraHtml(g), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
         dado('Lançado por', esc(g.nome)) + dado('Enviado em', quando(g.enviado_em)) + dado('Conferido por', esc(g.conferido_nome || '—')) + (rb ? dado('Título a pagar', !g.titulo ? '—' : podeFin() && titulo(g) ? '<button type="button" class="btn btn-light btn-sm" data-gc-tit="' + esc(g.titulo) + '">Abrir ' + esc(g.titulo) + '</button>' : esc(g.titulo)) : dado('Relatório', esc(g.relatorio || '—'))) + '</div>' + historico(g.id) + '</div></div>',
-      foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button><button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '">Aprovar</button>'
+      foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button>' + (rb ? '' : '<button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>') + '<button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '">Aprovar</button>'
         : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + (edita ? '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" data-gc-editar="' + g.id + '">' + (g.situacao === 'devolvido' ? 'Corrigir' : 'Editar') + '</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
     });
     dupDeOutros(g);
     if (conf && c0 && !leitura(g)) lerFoto(g.id);
   }
   async function decidir(dec, id, b, depois) {
-    var g = gasto(id); if (!g) return; var K = TIPO[tipo(g)];
+    var g = gasto(id); if (!g) return; var K = TIPO[tipo(g)], porItem = ree(g) && itensDe(g).length > 1, nao = porItem ? naoConformes(g) : [];
+    var semMot = nao.find(function (i) { return !marcas(g)[i].motivo.trim(); });
+    if (semMot !== undefined) { var cm = el('gcMarca' + semMot); if (cm) { cm.classList.add('gc-falta'); cm.focus(); } return avisar('Justifique por que o item ' + (semMot + 1) + ' não está conforme.'); }
+    if (dec === 'aprovar' && nao.length) return avisar('Há item não conforme. Use Reprovar para devolver a ' + esc(g.nome) + ', ou mude a marcação para aprovar.');
+    if (dec === 'aprovar' && porItem && marcas(g).indexOf(null) >= 0) { var pend = marcas(g).indexOf(null), cx = document.querySelector('[data-gc-marca-item="' + pend + '"]'); if (cx) rolar(cx); return avisar('Marque o item ' + (pend + 1) + ' como conforme ou não conforme antes de aprovar.'); }
     if (dec === 'aprovar' && ree(g)) return aprovarReembolso(g);
     if (dec === 'aprovar') { if (await agir('gasto_conferir', { id: id, decisao: dec, desde: g.desde }, b)) fim('<b>' + id + ' aprovado.</b> Já pode entrar em um relatório.'); return; }
-    var dev = dec === 'devolver';
-    perguntar({ titulo: dev ? 'Devolver para correção' : 'Reprovar ' + K.um, kick: id + ' · ' + moeda(g.valor), texto: (dev ? 'O ' + K.um + ' volta para ' : 'O ' + K.um + ' será encerrado como reprovado. O motivo fica visível para ') + esc(g.nome) + (dev ? ', que vê o motivo, corrige e reenvia.' : '.'),
-      motivo: 1, dica: dev ? 'Ex.: a foto está sem o valor total' : 'Ex.: compra sem relação com o serviço', botao: dev ? 'Devolver' : 'Reprovar', classe: dev ? 'btn-primary' : 'btn-danger', acao: K.acao + '_conferir', dados: { id: id, decisao: dec, desde: g.desde },
-      depois: depois || function () { fim('<b>' + id + (dev ? ' devolvido para correção.</b>' : ' reprovado.</b>')); } });
+    var dev = dec === 'devolver', volta = dev || ree(g);
+    perguntar({ titulo: dev ? 'Devolver para correção' : 'Reprovar ' + K.um, kick: id + ' · ' + moeda(g.valor), texto: (volta ? 'O ' + K.um + ' volta para ' : 'O ' + K.um + ' será encerrado como reprovado. O motivo fica visível para ') + esc(g.nome) + (volta ? ', que vê o motivo, corrige e reenvia.' : '.'),
+      motivo: 1, dica: volta ? 'Ex.: a foto está sem o valor total' : 'Ex.: compra sem relação com o serviço', botao: dev ? 'Devolver' : 'Reprovar', classe: dev ? 'btn-primary' : 'btn-danger', acao: K.acao + '_conferir', dados: Object.assign({ id: id, decisao: dec, desde: g.desde }, porItem ? { marcas: marcas(g) } : {}),
+      valor: nao.map(function (i) { return 'Item ' + (i + 1) + ' (' + itensDe(g)[i].descricao + '): ' + marcas(g)[i].motivo.trim(); }).join('\n'),
+      depois: depois || function () { fim('<b>' + id + (dev ? ' devolvido para correção.</b>' : ' reprovado.</b>' + (volta ? ' Voltou para ' + esc(g.nome) + ' corrigir.' : ''))); } });
   }
 
   /* aprovar o reembolso cria o título a pagar na mesma gravação; aqui o Financeiro diz quando e como pagar */
@@ -626,7 +649,7 @@
     perguntar({ titulo: 'Aprovar e gerar título a pagar', kick: g.id + ' · ' + moeda(g.valor), texto: 'O título a pagar de <b>' + moeda(g.valor) + '</b> para <b>' + esc(g.nome) + '</b> é criado agora, já em aberto na tela Títulos.' + (g.pix ? ' Chave Pix: <b>' + esc(g.pix) + '</b>.' : '') + (marcaDup(g) ? '<br><br><b class="gc-dup">Atenção:</b> há possível duplicidade neste reembolso.' : ''),
       extra: '<div class="fg gc-fg"><div class="field"><label for="gcPVenc">Pagar até <span class="req">*</span></label><input type="date" id="gcPVenc" min="' + D.hoje() + '"></div><div class="field"><label for="gcPForma">Forma de pagamento <span class="req">*</span></label><select id="gcPForma">' + op(D.FORMAS, 'PIX') + '</select></div>' +
         '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, its.every(function (x) { return CAT_TITULO[x.categoria] === CAT_TITULO[its[0].categoria]; }) ? CAT_TITULO[its[0].categoria] : '') + '</select></div></div>',
-      botao: 'Aprovar e gerar título', classe: 'btn-ok', acao: 'reembolso_conferir', dados: { id: g.id, decisao: 'aprovar', desde: g.desde },
+      botao: 'Aprovar e gerar título', classe: 'btn-ok', acao: 'reembolso_conferir', dados: Object.assign({ id: g.id, decisao: 'aprovar', desde: g.desde }, its.length > 1 ? { marcas: marcas(g) } : {}),
       mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value }; },
       depois: function (r) { fim('<b>' + g.id + ' aprovado.</b> Título ' + r.titulo + ' criado em Títulos.'); } });
   }
@@ -645,7 +668,7 @@
       sel('gcFSit', 'Situação', Object.keys(S).filter(function (k) { return k !== 'rascunho'; }).map(function (k) { return [k, S[k][0]]; }), f.situacao, 'Todas') +
       '<div class="erp-fb-meta"><span class="erp-fb-cnt">' + vis.length + ' registro(s) · ' + moeda(soma(vis)) + '</span><button type="button" class="erp-freset" data-gc-limpar="1"' + (JSON.stringify(f) === JSON.stringify(F0) ? ' disabled' : '') + '>' + A().M.x() + ' Limpar filtros</button></div></div></div>' +
       '<div class="card">' + tabela(['Número', 'Data', 'Colaborador', rb ? 'O que foi comprado' : 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], vis.map(function (g) {
-        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
+        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', obraHtml(g), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
       }), f.situacao === 'conferencia' ? 'Nenhum ' + K.um + ' aguardando conferência.' : 'Nenhum ' + K.um + ' com estes filtros.') + '</div>' + legenda(S, 'Legenda de situação dos ' + K.um + 's');
   }
   function abaRelatorios() {
@@ -904,6 +927,7 @@
     else if (s.gcF) { filtroMeus[tipoTela()] = s.gcF; A().F(); } else if (s.gcFr) { filtroRel = s.gcFr; A().F(); } else if (s.gcAba) { aba = s.gcAba; A().F(); }
     else if (s.gcLimpar) { filtros[tipoTela()] = Object.assign({}, F0); A().F(); } else if (s.gcRecarregar) { erroCarga = ''; carregar().then(pinta, pinta); }
     else if (s.gcZoom) { p = s.gcZoom.split('|'); var gz = gasto(p[0]); if (gz) ampliar(gz.comprovantes, +p[1]); }
+    else if (s.gcMarca) { p = s.gcMarca.split('|'); marcar(p[0], +p[1], p[2] === '1'); }
     else if (s.gcDec) { p = s.gcDec.split('|'); decidir(p[0], p[1], b); }
     else if (s.gcRel) verRelatorio(s.gcRel); else if (s.gcRed) abrirMontagem(s.gcRed); else if (s.gcRenv) enviarRel(s.gcRenv); else if (s.gcRok) aprovarRel(s.gcRok); else if (s.gcRdev) devolverRel(s.gcRdev);
     else if (s.gcRexc) perguntar({ titulo: 'Excluir rascunho', kick: s.gcRexc, texto: 'Os gastos voltam para "Aprovado · aguardando relatório". O número não será usado de novo.', botao: 'Excluir', classe: 'btn-danger', acao: 'relatorio_excluir', dados: { id: s.gcRexc }, depois: function () { fim('<b>Rascunho excluído.</b>'); } });
