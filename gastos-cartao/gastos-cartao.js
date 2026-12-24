@@ -339,7 +339,7 @@
         campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>', rb ? 'full' : '') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
     };
     /* no reembolso só um item fica aberto; os outros aparecem como linha da lista (gc-linha) e o formulário deles fica escondido */
-    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn btn-light gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
     janela({
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : rb ? 'Editar ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
