@@ -24,7 +24,7 @@
     ocorrencias: 'ocorrencias', desvios: 'desvios', titulos: 'titulos', ordensCompra: 'ordens_compra',
     compras: 'compras', obras: 'obras', pendencias: 'pendencias', anexos: 'anexos',
     aprovacoes: 'aprovacoes', cargos: 'cargos', escalas: 'escalas',
-    programacoes: 'programacoes', veiculos: 'veiculos', comentarios: 'comentarios'
+    programacoes: 'programacoes', veiculos: 'veiculos', comentarios: 'comentarios', horasHH: 'horas_hh'
   };
   var COLECAO_DA_TABELA = {};
   Object.keys(TABELAS).forEach(function (c) { COLECAO_DA_TABELA[TABELAS[c]] = c; });

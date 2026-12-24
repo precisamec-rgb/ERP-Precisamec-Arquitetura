@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Coloca a proposta Homem-Hora e o apontamento de horas no index.html. Pode rodar de novo a cada mudança nesta pasta.
+
+Uso: python3 homem-hora/aplicar_no_html.py [arquivo.html]
+"""
+import os, re, sys
+AQUI = os.path.dirname(os.path.abspath(__file__))
+HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(AQUI), 'index.html')
+INI, FIM = '/*HOMEM-HORA:INICIO*/', '/*HOMEM-HORA:FIM*/'
+ALVO_JS = '/*LANCAR-AVANCO:'
+ALVO_CSS = '<style id="valor-adicional">'
+SRV = '`<section class="pg-sec"><h2 class="pg-h"><span>Serviços`+(o?'
+GANCHOS = [
+    # menu e tela
+    ('telas:[`funil`,`propostas`,`com_obras`,', 'telas:[`funil`,`propostas`,`com_obras`,`hh_com`,'),
+    ('telas:[`folha`,`enc_horas`,', 'telas:[`folha`,`enc_horas`,`hh_enc`,'),
+    ('telas:[`equipes`,`desvios`,`interfaces`,', 'telas:[`equipes`,`desvios`,`interfaces`,`hh_sup`,'),
+    ('telas:[`programacao`,`veiculos`]', 'telas:[`hh_adm`,`programacao`,`veiculos`]'),
+    ('horas:{nome:`Horas por obra`,mod:`administrativo`},', 'horas:{nome:`Horas por obra`,mod:`administrativo`},hh_adm:{nome:`Apontamento HH`,mod:`administrativo`},hh_com:{nome:`Apontamento HH`,mod:`comercial`},hh_enc:{nome:`Apontamento HH`,mod:`encarregado`},hh_sup:{nome:`Apontamento HH`,mod:`supervisao`},'),
+    ('function Ne(e){return({', 'function Ne(e){return({hh_adm:()=>M.clock(18),hh_com:()=>M.clock(18),hh_enc:()=>M.clock(18),hh_sup:()=>M.clock(18),'),
+    ('R.adm_custos=function(){', 'R.hh_adm=R.hh_com=R.hh_enc=R.hh_sup=()=>zzHhTela(),R.adm_custos=function(){'),
+    # dados
+    ('anexos.programacoes.veiculos.comentarios`', 'anexos.programacoes.veiculos.comentarios.horasHH`'),
+    ("programacoes: 'programacoes', veiculos: 'veiculos', comentarios: 'comentarios'\n", "programacoes: 'programacoes', veiculos: 'veiculos', comentarios: 'comentarios', horasHH: 'horas_hh'\n"),
+    # nova proposta: escolha do tipo
+    ('if(t.closest(`[data-nova-prop]`)){ya();return}', 'if(t.closest(`[data-nova-prop]`)){zzTipoProp();return}'),
+    ('function ya(){Sa(),G={', 'function ya(tp){Sa(),G={'),
+    ('camposMaestro:{},demoMaestro:!1},lo()}let ba=[', 'camposMaestro:{},demoMaestro:!1},tp===`hh`&&zzHhNovo(),lo()}let ba=['),
+    ('let ba=[`empresa`,`servicos`,', 'let ba=[`empresa`,`hhfun`,`hhfil`,`hhesc`,`servicos`,'),
+    ('let n={empresa:$a,periodo:Ma,', 'let n={hhfun:zzHhFun,hhfil:zzHhFil,hhesc:zzHhEsc,empresa:$a,periodo:Ma,'),
+    ('+wa(`servicos`,`2 · Serviços da proposta`', '+(zzHh(G)?zzHhBlocos():wa(`servicos`,`2 · Serviços da proposta`'),
+    (',!!xa.resumo,co())+wa(`pagamento`,', ',!!xa.resumo,co()))+wa(`pagamento`,'),
+    ('kick:`Comercial · precificação`,', 'kick:zzHh(G)?`Comercial · Homem-Hora`:`Comercial · precificação`,'),
+    ('Informe os km da viagem para ver o cálculo.`)+`</div>`}', 'Informe os km da viagem para ver o cálculo.`)+`</div>`+(zzHh(G)?zzHhCampoExtra():``)}'),
+    ('function co(){return`', 'function co(){if(zzHh(G))return zzHhRes();return`'),
+    ('function Y(){zzPrecoMargem();', 'function Y(){if(zzHh(G))return zzHhY();zzPrecoMargem();'),
+    ('function Cs(e){let t=e.inicio,', 'function Cs(e){if(zzHh(e))return zzHhCs(e);let t=e.inicio,'),
+    # salvar, abrir e pré-visualizar
+    ('let r=e===`rascunho`;if(!r&&!(G.servicos', 'let r=e===`rascunho`;if(zzHh(G)&&!r){let e=zzHhFalta();if(e){xa[e[0]]||yo(e[0]);N(e[1]);return}}if(!r&&!(G.servicos'),
+    ('Object.assign(e,{clienteDados:Mn(G.clienteId)||e.clienteDados||null,', 'Object.assign(e,zzHh(G)?{tipoProposta:`hh`,hh:JSON.parse(JSON.stringify(G.hh))}:{},{clienteDados:Mn(G.clienteId)||e.clienteDados||null,'),
+    ('if(w.propostas.unshift(d),G.id=u,', 'if(zzHh(G)&&(d.tipoProposta=`hh`,d.clausulasVersao=G.clausulasVersao||`v1`,d.clausulasAlterada=ge(d.clausulas,d.clausulasVersao),d.hh=JSON.parse(JSON.stringify(G.hh))),w.propostas.unshift(d),G.id=u,'),
+    ('!G.equipe.length&&G.linhas.length&&(G.precificacaoAnterior=!0),lo()', '!G.equipe.length&&G.linhas.length&&(G.precificacaoAnterior=!0),zzHhCarrega(t),lo()'),
+    ('n=re();return{id:t,empresaEmiteId:', 'n=re();return{tipoProposta:G.tipoProposta||``,hh:G.hh?JSON.parse(JSON.stringify(G.hh)):null,id:t,empresaEmiteId:'),
+    # proposta nova enviada direto para aprovação já está salva: não perguntar se quer descartar
+    (':(D(),H(),Je(`propostas`),Zo(u)', ':(G.sujo=!1,D(),H(),Je(`propostas`),Zo(u)'),
+    # PDF, lista e detalhe da proposta
+    ('function gr(e,t,n,r){let o=e===`comercial`', 'function gr(e,t,n,r){t=zzHhEqNome(t);let o=e===`comercial`'),
+    ('+se+zzHistPar(t)+', '+se+(zzHh(t)?``:zzHistPar(t))+'),
+    ('`<span class="pid-rev">`+zzRevTx(e)+`</span>`:``)+`</td>', '`<span class="pid-rev">`+zzRevTx(e)+`</span>`:``)+(zzHh(e)?`<span class="pid-hh">Homem-Hora</span>`:``)+`</td>'),
+    ('</div></div></div><div class="sec"><h4>Composição de custo (interna)`', '</div></div></div>`+zzHhDetalhe(t)+`<div class="sec"><h4>Composição de custo (interna)`'),
+    # obra: a cobrança vem das horas, não do avanço
+    ('function zzFatPlano(o,receita,av,sit){', 'function zzFatPlano(o,receita,av,sit){if(zzHhObra(o))return zzHhPlano(o,receita,av,sit);'),
+    ('||rec<(Number(o.receita)||0)-.01)return``;', '||rec<zzHhAlvo(o)-.01)return``;'),
+    ('function zzAvancoPode(o){return ', 'function zzAvancoPode(o){return!zzHhObra(o)&&'),
+    ('function zzAdPode(o){return ', 'function zzAdPode(o){return!zzHhObra(o)&&'),
+    ('function zzFatResumo(o){', 'function zzFatResumo(o){if(zzHhObra(o))return zzHhResumoObra(o);'),
+    ('||n[0];return(zzMedPode()?', '||n[0];return(zzHhObra(o)?`<button class="btn btn-light" data-hhir="`+l(o.id)+`">Apontamento de horas</button>`:``)+(zzMedPode()?'),
+    ('function dt(e){let t=(w.obras||[]).find(t=>t.id===e);if(!t)return;', 'function dt(e){let t=(w.obras||[]).find(t=>t.id===e);if(!t)return;if(zzHhObra(t))return zzHhBoletim(t);'),
+    ('<div class="xs muted">avanço `+zzPct(m.avanco)+`</div>', '<div class="xs muted">`+l(zzMedRot(m))+`</div>'),
+    ('Medição `+t.n+` · avanço `+zzPct(t.avanco)+`</td>', 'Medição `+t.n+` · `+l(zzMedRot(t))+`</td>'),
+    ('sub:o.cliente+` · avanço `+zzPct(m.avanco)+` · `+i(m.valor)', 'sub:o.cliente+` · `+zzMedRot(m)+` · `+i(m.valor)'),
+    # título e NF da medição por horas
+    ('+`Avanço `+zzPct(av)+` · `+String(o.escopo||o.id).slice(0,140)', '+(m&&m.hh?zzMedRot(m):`Avanço `+zzPct(av))+` · `+String(o.escopo||o.id).slice(0,140)'),
+    ('m&&(t.medicao=m.id),w.titulos.unshift(t)', 'm&&(t.medicao=m.id,m.hh&&(t.hh={mes:m.hh.mes,filial:m.hh.filialNome,min:m.hh.min})),w.titulos.unshift(t)'),
+    ('uni=unis.find(e=>doc&&', 'hh=tit&&tit.hh||null,uni=hh?unis.find(e=>norm(e.rotulo)===norm(hh.filial))||null:unis.find(e=>doc&&'),
+    ('+(p?` referente orçamento `+p.id:', '+(hh?` em `+hh.filial+`, `+zzHhMin(hh.min)+` de homem-hora em `+zzHhMesNome(hh.mes)+`,`:``)+(p?` referente orçamento `+p.id:'),
+    ('(sin?`<input type="hidden" id="nf_avanco" value="0">`', '(sin||hh?`<input type="hidden" id="nf_avanco" value="0">`'),
+    ('return{sinal:sin,emissora:', 'return{sinal:sin,hh:hh?zzHhMesNome(hh.mes)+` · `+hh.filial+` · `+zzHhMin(hh.min):``,emissora:'),
+    (':[`Avanço físico`,av]]]]', ':d.hh?[`Período`,d.hh]:[`Avanço físico`,av]]]]'),
+    ('.innerHTML=`Contrato `+i(contrato)+', '.innerHTML=hh?`Medição por hora: `+l(hh.filial)+` · `+zzHhMesNome(hh.mes)+` · `+zzHhMin(hh.min)+`.`+(uni?``:` <b>Escolha a unidade ou confira o CNPJ: a filial não foi encontrada no cadastro do cliente.</b>`):`Contrato `+i(contrato)+'),
+]
+def main():
+    s = open(HTML, encoding='utf-8').read()
+    for antes, depois in GANCHOS:
+        if depois in s: continue
+        if s.count(antes) != 1: sys.exit('Ponto não encontrado no HTML (%d): %s' % (s.count(antes), antes[:90]))
+        s = s.replace(antes, depois)
+    if '(zzHh(t)?zzHhPdf(t,o):' not in s:  # serviços e resumo de preços do PDF
+        if s.count(SRV) != 1: sys.exit('Bloco de serviços do PDF não encontrado.')
+        a = s.index(SRV); b = s.index(':``)+ae+ce', a) + 4
+        s = s[:a] + '(zzHh(t)?zzHhPdf(t,o):' + s[a:b] + ')' + s[b:]
+    ler = lambda n: open(os.path.join(AQUI, n), encoding='utf-8').read().strip()
+    js, css = ler('homem-hora.js'), ler('homem-hora.css')
+    if re.search(r'</(script|style)', css, re.I) or re.search(r'</script', js, re.I): sys.exit('Conteúdo quebraria o HTML.')
+    s = re.sub(re.escape(INI) + '.*?' + re.escape(FIM) + '\n', '', s, flags=re.S)
+    s = re.sub(r'<style id="homem-hora">.*?</style>\n', '', s, flags=re.S)
+    for alvo in (ALVO_JS, ALVO_CSS):
+        if s.count(alvo) != 1: sys.exit('Ponto de inclusão não encontrado: ' + alvo)
+    s = s.replace(ALVO_JS, INI + '\n' + js + '\n' + FIM + '\n' + ALVO_JS)
+    s = s.replace(ALVO_CSS, '<style id="homem-hora">\n' + css + '\n</style>\n' + ALVO_CSS)
+    open(HTML, 'w', encoding='utf-8').write(s)
+    print('Homem-Hora aplicado em', HTML)
+if __name__ == '__main__': main()
