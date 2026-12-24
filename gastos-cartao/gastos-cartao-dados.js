@@ -158,7 +158,7 @@
         var y = { valor: Number(x.valor) > 0 ? Math.round(Number(x.valor) * 100) / 100 : null, data: x.data || null, descricao: txt(x.descricao, 300), estabelecimento: txt(x.estabelecimento), categoria: x.categoria || '', comprovantes: x.comprovantes || [] };
         nega(y.data && y.data > hoje(), 'A data da compra não pode ser futura.');
         nega(y.categoria && CATEGORIAS.indexOf(y.categoria) < 0, 'Categoria inválida.');
-        [[!y.comprovantes.length, 'comprovante'], [!y.valor, 'valor'], [!y.data, 'data da compra'], [!y.descricao, 'o que foi comprado'], [!y.estabelecimento, 'estabelecimento'], [!y.categoria, 'categoria']].forEach(function (f) { if (f[0]) fal.push(f[1] + (lista.length > 1 ? ' (item ' + (i + 1) + ')' : '')); });
+        [[!y.comprovantes.length, 'comprovante'], [!y.valor, 'valor'], [!y.data, 'data da compra'], [!y.descricao, 'o que foi comprado'], [!y.categoria, 'categoria']].forEach(function (f) { if (f[0]) fal.push(f[1] + (lista.length > 1 ? ' (item ' + (i + 1) + ')' : '')); });
         return y;
       });
       var unico = function (c) { return its.map(function (x) { return x[c]; }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }); };
@@ -318,8 +318,10 @@
   var api = { novoId: novoId, CATEGORIAS: CATEGORIAS, FORMAS: FORMAS, hoje: hoje };
   Object.keys(nuvem).forEach(function (k) { api[k] = function (a, b) { return meio()[k](a, b); }; });
   /* o que foi digitado e ainda não foi salvo: fica neste aparelho, por usuário */
-  api.pendente = function (id) { return ler('pendentes', eu().u + '|' + (id || 'novo')); };
-  api.guardarPendente = function (id, v) { return por('pendentes', eu().u + '|' + (id || 'novo'), v); };
-  api.limparPendente = function (id) { return tirar('pendentes', eu().u + '|' + (id || 'novo')); };
+  /* o navegador do celular pode parar de responder ao armazenamento do aparelho: a cópia é um extra e não pode travar o formulário nem o salvar */
+  function prazo(p) { return Promise.race([p, new Promise(function (ok, erro) { setTimeout(function () { erro(new Error('O armazenamento do aparelho não respondeu')); }, 3000); })]); }
+  api.pendente = function (id) { return prazo(ler('pendentes', eu().u + '|' + (id || 'novo'))); };
+  api.guardarPendente = function (id, v) { return prazo(por('pendentes', eu().u + '|' + (id || 'novo'), v)); };
+  api.limparPendente = function (id) { return prazo(tirar('pendentes', eu().u + '|' + (id || 'novo'))); };
   window.zzGcDados = api;
 })();
