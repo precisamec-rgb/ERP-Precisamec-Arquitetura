@@ -45,6 +45,12 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrati
 - **Férias:** ficam em `colaborador.ferias`. O período aquisitivo é calculado pela admissão. O alerta aparece 90 dias antes do limite para tirar (`AVISO`, no script `recursos-humanos-js`). Quem está de férias passa sozinho para "Férias / Afastado" e volta no fim.
 - **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
 
+## Comentários da obra
+
+- *Comentários*, na obra, substitui o antigo botão *Observações*: comentários com autor e hora, resposta e marcação de usuário com `@`. Quem é marcado recebe um número no sino; clicar abre o comentário.
+- Exclui quem escreveu ou a Direção; se já tem resposta, fica "Comentário excluído". A exclusão vai para o histórico da obra.
+- Tabela `comentarios` (migração `20261224000200_comentarios_obra.sql`, que precisa estar aplicada **antes** de publicar o HTML), um registro por comentário. O texto antigo de `obra.obsObra` continua guardado e aparece na obra.
+
 ## Programação semanal (Administrativo)
 
 - Uma programação por semana, de domingo a sábado: em cada obra, os colaboradores, os veículos e os dias.
