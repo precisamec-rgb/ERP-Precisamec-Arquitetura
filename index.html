@@ -4001,12 +4001,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 .gc-compra{margin-bottom:12px;padding:14px;border:1px solid #d5dae1;border-radius:12px}.gc-compra.ativo{border-color:var(--mc,#0f766e)}
 .gc-ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin-bottom:6px}.gc-ctop h4{margin:0;font-size:15px}.gc-ctop .btn[hidden]{display:none!important}
 .gc-mais{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;font-size:14.5px}.gc-mais .btn{min-height:44px}
+.gc-corpo[hidden],.gc-linha[hidden],.gc-mais .btn[hidden]{display:none!important}
+.gc-compra.fechado{padding:10px 12px;margin-bottom:8px;background:#fbfcfd}.gc-linha{display:flex;align-items:center;gap:12px;font-size:13.5px}.gc-linha .gc-mini{width:46px;height:46px;flex:none;cursor:default}
+.gc-conc{width:100%;min-height:44px;margin-top:14px;justify-content:center;font-weight:700}
 @media (min-width:1100px){#view table.gc-t .gc-ac{flex-wrap:nowrap}#view table.gc-t .gc-ac .btn{white-space:nowrap}}
 @media (max-width:760px){
   .gc-novo{width:100%;min-height:48px;justify-content:center;font-size:15px!important}
   .gc-fbt .btn{flex:1;min-height:52px;font-size:15px}
   .gc-form .mf .btn{min-height:52px!important;font-size:14.5px!important}
   .gc-form .field input,.gc-form .field select,.gc-form .zz-obra-btn{min-height:48px}
+  .gc-linha{flex-wrap:wrap}.gc-linha .gc-it{flex-basis:45%}.gc-linha .gc-ac{flex-basis:100%}.gc-linha .gc-ac .btn{flex:1;justify-content:center}.gc-conc{min-height:52px;font-size:15px}
   .gc-mais .btn{width:100%;min-height:52px;font-size:15px}.gc-compra{padding:12px}
   .gc-fg{grid-template-columns:minmax(0,1fr)!important}
   .gc-fotos{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -4196,7 +4200,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         var y = { valor: Number(x.valor) > 0 ? Math.round(Number(x.valor) * 100) / 100 : null, data: x.data || null, descricao: txt(x.descricao, 300), estabelecimento: txt(x.estabelecimento), categoria: x.categoria || '', comprovantes: x.comprovantes || [] };
         nega(y.data && y.data > hoje(), 'A data da compra não pode ser futura.');
         nega(y.categoria && CATEGORIAS.indexOf(y.categoria) < 0, 'Categoria inválida.');
-        [[!y.comprovantes.length, 'comprovante'], [!y.valor, 'valor'], [!y.data, 'data da compra'], [!y.descricao, 'o que foi comprado'], [!y.estabelecimento, 'estabelecimento'], [!y.categoria, 'categoria']].forEach(function (f) { if (f[0]) fal.push(f[1] + (lista.length > 1 ? ' (item ' + (i + 1) + ')' : '')); });
+        [[!y.comprovantes.length, 'comprovante'], [!y.valor, 'valor'], [!y.data, 'data da compra'], [!y.descricao, 'o que foi comprado'], [!y.categoria, 'categoria']].forEach(function (f) { if (f[0]) fal.push(f[1] + (lista.length > 1 ? ' (item ' + (i + 1) + ')' : '')); });
         return y;
       });
       var unico = function (c) { return its.map(function (x) { return x[c]; }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }); };
@@ -4356,9 +4360,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   var api = { novoId: novoId, CATEGORIAS: CATEGORIAS, FORMAS: FORMAS, hoje: hoje };
   Object.keys(nuvem).forEach(function (k) { api[k] = function (a, b) { return meio()[k](a, b); }; });
   /* o que foi digitado e ainda não foi salvo: fica neste aparelho, por usuário */
-  api.pendente = function (id) { return ler('pendentes', eu().u + '|' + (id || 'novo')); };
-  api.guardarPendente = function (id, v) { return por('pendentes', eu().u + '|' + (id || 'novo'), v); };
-  api.limparPendente = function (id) { return tirar('pendentes', eu().u + '|' + (id || 'novo')); };
+  /* o navegador do celular pode parar de responder ao armazenamento do aparelho: a cópia é um extra e não pode travar o formulário nem o salvar */
+  function prazo(p) { return Promise.race([p, new Promise(function (ok, erro) { setTimeout(function () { erro(new Error('O armazenamento do aparelho não respondeu')); }, 3000); })]); }
+  api.pendente = function (id) { return prazo(ler('pendentes', eu().u + '|' + (id || 'novo'))); };
+  api.guardarPendente = function (id, v) { return prazo(por('pendentes', eu().u + '|' + (id || 'novo'), v)); };
+  api.limparPendente = function (id) { return prazo(tirar('pendentes', eu().u + '|' + (id || 'novo'))); };
   window.zzGcDados = api;
 })();
 </script>
@@ -4634,8 +4640,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var mes = D.hoje().slice(0, 7), doMes = todos.filter(function (g) { return g.enviado_em && g.situacao !== 'reprovado' && String(g.data).slice(0, 7) === mes; });
     var conf = de('conferencia'), dev = de('devolvido'), vis = de(filtro), pagar = rb ? de('aprovado') : [];
     var linhas = vis.map(function (g) {
-      var bt = g.usuario !== eu().u ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Continuar</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
-      var l = ['<b>' + g.id + '</b>', periodo(g), (rb ? esc(g.descricao || '—') + (g.estabelecimento ? '<div class="gc-sub">' + esc(g.estabelecimento) + '</div>' : '') : esc(g.estabelecimento || '—')) + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
+      var bt = g.usuario !== eu().u ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">' + (rb ? 'Editar' : 'Continuar') + '</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
+      var l = ['<b>' + g.id + '</b>', periodo(g), esc((rb ? g.descricao : g.estabelecimento) || '—') + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
       return l;
     });
     return '<div class="kpis">' + A().I(rb ? 'Pedido no mês' : 'Lançado no mês', moeda(soma(doMes)), 'compras deste mês já enviadas', '') + A().I('Aguardando conferência', moeda(soma(conf)), plural(conf.length, TIPO[tp].um + ' com o Financeiro', TIPO[tp].um + 's com o Financeiro'), conf.length ? 'k-o' : '') + (rb ? A().I(comNome ? 'A pagar' : 'A receber', moeda(soma(pagar)), pagar.length ? 'aprovado, aguardando pagamento' : 'nada aguardando pagamento', '') : '') + A().I('Devolvidos', dev.length, dev.length ? 'corrija e reenvie' : 'nada para corrigir', dev.length ? 'k-r' : '') + '</div>' +
@@ -4700,12 +4706,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       return campo('gcValor' + k, 'Valor (R$)', '<input id="gcValor' + k + '" inputmode="numeric" autocomplete="off" placeholder="0,00" value="' + (x.valor ? moeda(x.valor).slice(3) : '') + '">') +
         campo('gcData' + k, 'Data da compra', '<input id="gcData' + k + '" type="date" max="' + D.hoje() + '" value="' + esc(x.data) + '">') +
         (rb ? campo('gcDesc' + k, 'O que foi comprado', '<input id="gcDesc' + k + '" autocomplete="off" maxlength="300" placeholder="Ex.: 2 discos de corte e 1 par de luvas" value="' + esc(x.descricao) + '">', 'full') : '') +
-        campo('gcEstab' + k, 'Estabelecimento', '<input id="gcEstab' + k + '" autocomplete="off" maxlength="200" placeholder="Ex.: Posto Central" value="' + esc(x.estabelecimento) + '">') +
-        campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
+        (rb ? '' : campo('gcEstab' + k, 'Estabelecimento', '<input id="gcEstab' + k + '" autocomplete="off" maxlength="200" placeholder="Ex.: Posto Central" value="' + esc(x.estabelecimento) + '">')) +
+        campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>', rb ? 'full' : '') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
     };
-    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div></section>'; };
+    /* no reembolso só um item fica aberto; os outros aparecem como linha da lista (gc-linha) e o formulário deles fica escondido */
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn btn-light gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
     janela({
-      title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
+      title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : rb ? 'Editar ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
         (guardado ? '<div class="note i gc-recup"><span>Recuperamos o que você tinha digitado e ainda não estava salvo.</span><button type="button" class="btn btn-light btn-sm" id="gcZerar">Descartar e recomeçar</button></div>' : '') +
         (rb || comigo.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cadastro de cartões.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
@@ -4718,7 +4725,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       after: function () {
         var raiz = el('gcJust').closest('.modal');
         var ler = function () { return { justificativa: el('gcJust').value, cartao: rb ? '' : el('gcCartao').value, pix: rb ? el('gcPix').value : '', obra: el('gcObra').value }; };
-        var lerItem = function (it) { var k = it.k; return { valor: lerMoeda(el('gcValor' + k).value), data: el('gcData' + k).value, descricao: rb ? el('gcDesc' + k).value : '', estabelecimento: el('gcEstab' + k).value, categoria: el('gcCat' + k).value }; };
+        var lerItem = function (it) { var k = it.k; return { valor: lerMoeda(el('gcValor' + k).value), data: el('gcData' + k).value, descricao: rb ? el('gcDesc' + k).value : '', estabelecimento: rb ? '' : el('gcEstab' + k).value, categoria: el('gcCat' + k).value }; };
         var quantos = function () { return itens.reduce(function (n, it) { return n + it.comps.length; }, 0); };
         var guardar = function () {
           /* cópia no aparelho a cada mudança: não se perde com F5, queda de internet ou se o celular fechar o navegador ao abrir a câmera */
@@ -4749,7 +4756,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           if (!raiz.isConnected) return document.removeEventListener('paste', colar);
           var arqs = [].slice.call((e.clipboardData && e.clipboardData.items) || []).filter(function (i) { return i.kind === 'file'; }).map(function (i) { return i.getAsFile(); }).filter(Boolean);
           if (!arqs.length || (e.target.closest && e.target.closest('textarea,input') && e.clipboardData.getData('text/plain'))) return;
-          e.preventDefault(); receber(ativo, arqs.map(function (f) { return /^image\.\w+$/i.test(f.name) ? colado(f) : f; }), -1);
+          e.preventDefault(); if (!ativo) novo(); receber(ativo, arqs.map(function (f) { return /^image\.\w+$/i.test(f.name) ? colado(f) : f; }), -1);
         };
         document.addEventListener('paste', colar);
         var colarBotao = async function (it) {
@@ -4768,9 +4775,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           var txts = its.map(function (it, i) {
             var p = lista1(achou.filter(function (h) { return h.i === i; }).map(txtFora).concat(rep.filter(function (q) { return q[1] === i + 1; }).map(function (q) { return 'item ' + q[0]; }))), o = el('gcDup' + it.k);
             if (o) o.innerHTML = p ? '<div class="note w"><b>Possível duplicidade:</b> mesma data e mesmo valor em: ' + p + '.</div>' : '';
-            return p && xs[i].data + '|' + xs[i].valor + '|' + p;
+            it.dup = p; return p && xs[i].data + '|' + xs[i].valor + '|' + p;
           }).filter(Boolean);
-          if (txts.join() !== aceito) { aceito = ''; el('gcEnviar').textContent = 'Enviar ao Financeiro'; }
+          numerar(); if (txts.join() !== aceito) { aceito = ''; el('gcEnviar').textContent = 'Enviar ao Financeiro'; }
           return txts;
         };
         var verDup = function () { clearTimeout(tDup); tDup = setTimeout(function () { if (!enviando) checarDup(); }, 500); };
@@ -4790,27 +4797,60 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           ['gcValor', 'gcData'].forEach(function (i) { el(i + k).addEventListener('input', verDup); });
           fotos(it);
         };
-        /* números, total e item que recebe o Ctrl+V: o último em que a pessoa mexeu */
+        /* o que falta em uma compra: [campo, nome] */
+        var faltas = function (it) {
+          var x = lerItem(it);
+          return [['gcFotos', 'foto do comprovante', !it.comps.length], ['gcValor', 'valor', !x.valor], ['gcData', 'data da compra', !x.data], ['gcDesc', 'o que foi comprado', rb && !x.descricao.trim()], ['gcEstab', 'estabelecimento', !rb && !x.estabelecimento.trim()], ['gcCat', 'categoria', !x.categoria]].filter(function (f) { return f[2]; });
+        };
+        var vazio = function (it) { var x = lerItem(it); return !it.comps.length && !x.valor && !x.descricao.trim() && !x.categoria; };
+        var secao = function (it) { return raiz.querySelector('[data-gc-item="' + it.k + '"]'); };
+        /* lista, números e total; ativo é o item aberto, que também recebe o Ctrl+V (nenhum = só a lista) */
         var numerar = function () {
-          if (!rb) return; var varios = itens.length > 1;
-          itens.forEach(function (it, i) { var c = raiz.querySelector('[data-gc-item="' + it.k + '"]'); c.querySelector('h4').textContent = 'Item ' + (i + 1); c.querySelector('[data-gc-tira-item]').hidden = !varios; c.classList.toggle('ativo', varios && it === ativo); });
-          el('gcTotal').innerHTML = varios ? itens.length + ' itens · Total <b>' + moeda(soma(itens.map(lerItem))) + '</b>' : '';
+          if (!rb) return; var varios = itens.length > 1, cheios = itens.filter(function (it) { return !vazio(it); });
+          itens.forEach(function (it, i) {
+            var c = secao(it), l = c.querySelector('.gc-linha'), aberto = it === ativo;
+            c.querySelector('h4').textContent = varios && vazio(it) ? 'Novo item' : 'Item ' + (i + 1); c.querySelector('.gc-ctop [data-gc-tira-item]').hidden = !varios;
+            c.classList.toggle('ativo', varios && aberto); c.classList.toggle('fechado', !aberto); c.querySelector('.gc-corpo').hidden = !aberto; l.hidden = aberto;
+            if (aberto) return;
+            var x = lerItem(it), f = faltas(it), c0 = it.comps[0], h = '<div class="gc-mini"' + (c0 && !c0.blob ? ' data-gc-arq="' + esc(c0.caminho) + '"' : '') + '>' + (!c0 ? '' : c0.tipo === 'application/pdf' ? '<b>PDF</b>' : c0.blob ? '<img src="' + c0.url + '" alt="">' : '') + '</div>' +
+              '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao.trim() || 'Sem descrição') + '</b><small>' + br(x.data) + (x.categoria ? ' · ' + esc(x.categoria) : '') + (it.comps.length > 1 ? ' · ' + it.comps.length + ' comprovantes' : '') + '</small>' + (f.length ? '<div class="gc-sub gc-mot">Falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '</div>' : '') + (it.dup ? '<div class="gc-sub gc-dup">Possível duplicidade: ' + it.dup + '</div>' : '') + '</div>' +
+              '<b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b><div class="gc-ac"><button type="button" class="btn btn-light btn-sm" data-gc-abre-item="1">Editar</button>' + (varios ? '<button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover</button>' : '') + '</div>';
+            if (l.dataset.h !== h) { l.dataset.h = h; l.innerHTML = h; hidratar(l); }
+          });
+          el('gcMais').hidden = !!ativo;
+          el('gcTotal').innerHTML = cheios.length > 1 ? cheios.length + ' itens · Total <b>' + moeda(soma(cheios.map(lerItem))) + '</b>' : '';
+        };
+        var tirar = function (it) { itens.splice(itens.indexOf(it), 1); secao(it).remove(); if (ativo === it) ativo = null; };
+        /* item em branco não conta: some quando há outro preenchido */
+        var limparVazios = function (menos) { itens.slice().forEach(function (it) { if (it !== menos && itens.length > 1 && vazio(it)) tirar(it); }); };
+        var abrirItem = function (it) { limparVazios(it); ativo = it; numerar(); };
+        var novo = function () {
+          if (itens.length >= 40) { ativo = null; numerar(); mostrarErro('gcErro', 'São no máximo 40 itens por reembolso.'); return; }
+          var it = novoItem(); itens.push(it); el('gcItens').insertAdjacentHTML('beforeend', cartaoItem(it)); ligar(it); abrirItem(it); guardar();
+          rolar(secao(it), true); if (!toque) el('gcValor' + it.k).focus({ preventScroll: true });
         };
         if (rb) {
-          var focar = function (e) { var c = e.target.closest('[data-gc-item]'), it = c && itens.find(function (x) { return x.k === c.dataset.gcItem; }); if (it && it !== ativo) { ativo = it; numerar(); } };
-          el('gcItens').addEventListener('focusin', focar); el('gcItens').addEventListener('pointerdown', focar);
-          el('gcMais').onclick = function () {
-            if (enviando) return; if (itens.length >= 40) return mostrarErro('gcErro', 'São no máximo 40 itens por reembolso.');
-            ativo = novoItem(); itens.push(ativo); el('gcItens').insertAdjacentHTML('beforeend', cartaoItem(ativo)); ligar(ativo); numerar(); guardar();
-            rolar(raiz.querySelector('[data-gc-item="' + ativo.k + '"]'), true);
-          };
+          el('gcMais').onclick = function () { if (!enviando) novo(); };
           el('gcItens').addEventListener('click', function (e) {
-            var b = e.target.closest('[data-gc-tira-item]'); if (!b || enviando || itens.length < 2) return;
-            var c = b.closest('[data-gc-item]'), it = itens.find(function (x) { return x.k === c.dataset.gcItem; }), x = lerItem(it);
-            /* item já preenchido pede um segundo toque */
-            if ((it.comps.length || x.valor || x.descricao.trim()) && !b.dataset.certeza) { b.dataset.certeza = '1'; b.textContent = 'Toque de novo para remover'; setTimeout(function () { delete b.dataset.certeza; b.textContent = 'Remover item'; }, 4000); return; }
-            itens.splice(itens.indexOf(it), 1); c.remove(); if (ativo === it) ativo = itens[itens.length - 1]; numerar(); verDup(); guardar();
+            var b = e.target.closest('button'), c = b && b.closest('[data-gc-item]'); if (!c || enviando) return;
+            var it = itens.find(function (x) { return x.k === c.dataset.gcItem; });
+            if (b.dataset.gcAbreItem) { abrirItem(it); rolar(secao(it), true); }
+            else if (b.dataset.gcConcluir) {
+              if (lendo) return mostrarErro('gcErro', 'Aguarde a foto terminar de carregar.');
+              el('gcErro').innerHTML = ''; var f = faltas(it), futura = lerItem(it).data > D.hoje();
+              if (futura) f.push(['gcData']);
+              c.querySelectorAll('.gc-falta').forEach(function (x) { x.classList.remove('gc-falta'); });
+              f.forEach(function (y) { c.querySelector('[data-gc-campo="' + y[0] + it.k + '"]').classList.add('gc-falta'); });
+              if (f.length) { avisar(futura ? 'A data da compra não pode ser futura.' : 'Para concluir o item, falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '.'); return rolar(c.querySelector('.gc-falta'), true); }
+              novo();
+            } else if (b.dataset.gcTiraItem && itens.length > 1) {
+              /* item já preenchido pede um segundo toque */
+              if (!vazio(it) && !b.dataset.certeza) { var rot = b.textContent; b.dataset.certeza = '1'; b.textContent = 'Toque de novo para remover'; setTimeout(function () { delete b.dataset.certeza; b.textContent = rot; }, 4000); return; }
+              tirar(it); numerar(); verDup(); guardar();
+            }
           });
+          /* ao reabrir, os itens completos vêm como lista; com um item só, ele já vem aberto */
+          limparVazios(); ativo = itens.length === 1 ? itens[0] : itens.find(function (it) { return faltas(it).length; }) || null;
         }
         itens.forEach(ligar); numerar(); verDup();
         var obraTxt = function () { var o = el('gcObra').selectedOptions[0]; el('gcObraBtn').querySelector('span').textContent = o ? o.textContent : 'Escolha a obra'; };
@@ -4819,17 +4859,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         if (el('gcZerar')) el('gcZerar').onclick = async function () { vivo = false; clearTimeout(t); await D.limparPendente(idP).catch(function () { }); abrirForm(id, tp); };
         var salvar = async function (enviar) {
           if (enviando) return; if (lendo) return mostrarErro('gcErro', 'Aguarde a foto terminar de carregar.');
+          if (rb) { limparVazios(); numerar(); }
           var c = ler(), xs = itens.map(lerItem), falta = [];
           var marca = function (idc) { raiz.querySelector('[data-gc-campo="' + idc + '"]').classList.add('gc-falta'); };
           el('gcErro').innerHTML = ''; raiz.querySelectorAll('.gc-falta').forEach(function (x) { x.classList.remove('gc-falta'); });
           var futura = xs.findIndex(function (x) { return x.data && x.data > D.hoje(); });
-          if (futura >= 0) { marca('gcData' + itens[futura].k); return mostrarErro('gcErro', 'A data da compra não pode ser futura.'); }
+          if (futura >= 0) { if (rb) abrirItem(itens[futura]); marca('gcData' + itens[futura].k); return mostrarErro('gcErro', 'A data da compra não pode ser futura.'); }
           if (enviar) {
             var ver = function (f, k, n) { if (f[2]) { falta.push(f[1] + n); marca(f[0] + k); } };
-            xs.forEach(function (x, i) {
-              [['gcFotos', 'foto do comprovante', !itens[i].comps.length], ['gcValor', 'valor', !x.valor], ['gcData', 'data da compra', !x.data], ['gcDesc', 'o que foi comprado', rb && !x.descricao.trim()], ['gcEstab', 'estabelecimento', !x.estabelecimento.trim()], ['gcCat', 'categoria', !x.categoria]]
-                .forEach(function (f) { ver(f, itens[i].k, xs.length > 1 ? ' (item ' + (i + 1) + ')' : ''); });
-            });
+            var ruim = null;
+            itens.forEach(function (it, i) { faltas(it).forEach(function (f) { ruim = ruim || it; ver(f, it.k, xs.length > 1 ? ' (item ' + (i + 1) + ')' : ''); }); });
+            if (rb && ruim) abrirItem(ruim);
             [['gcCartao', 'cartão utilizado', !rb && !c.cartao], ['gcObra', 'obra', !c.obra], ['gcPix', 'chave Pix', rb && !c.pix.trim()], ['gcJust', 'justificativa', !c.justificativa.trim()]].forEach(function (f) { ver(f, '', ''); });
             if (falta.length) { mostrarErro('gcErro', 'Falta preencher: ' + falta.join(', ') + '.'); return rolar(raiz.querySelector('.gc-falta'), true); }
           }
@@ -4872,7 +4912,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* dentro da mesma solicitação */
   function repetidos(its) { var v = {}, l = []; its.forEach(function (x, i) { if (!x.valor || !x.data) return; var k = x.data + '|' + Number(x.valor); if (v[k]) l.push([v[k], i + 1]); else v[k] = i + 1; }); return l; }
   function txtRepetidos(l) { return l.map(function (p) { return 'os itens ' + p[0] + ' e ' + p[1] + ' têm a mesma data e o mesmo valor'; }).join('; '); }
-  function nomeDup(d) { return d.map(function (x) { return x.id + ' (' + [x.estabelecimento, x.nome].filter(Boolean).map(esc).join(', ') + ')'; }).join(', '); }
+  function nomeDup(d) { return d.map(function (x) { return x.id + ' (' + [!ree(x) && x.estabelecimento, x.nome].filter(Boolean).map(esc).join(', ') + ')'; }).join(', '); }
   function marcaDup(g) { return duplicados(g).length || repetidos(itensDe(g)).length ? '<div class="gc-sub gc-dup">Possível duplicidade</div>' : ''; }
   /* o que o banco achou nos lançamentos de outras pessoas, sem dizer de quem é */
   function txtFora(h) { return h.id ? h.id : 'um ' + (h.tipo === 'RB' ? 'reembolso' : 'gasto no cartão') + ' de outra pessoa'; }
@@ -4917,20 +4957,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   function verGasto(id) {
     var g = gasto(id); if (!g) return;
     var rb = ree(g), K = TIPO[tipo(g)], meu = g.usuario === eu().u, conf = podeFin() && !meu && g.situacao === 'conferencia', solto = !rb && podeFin() && !meu && g.situacao === 'aprovado';
+    var edita = rb && meu && /^(rascunho|devolvido)$/.test(g.situacao);
     var c0 = g.comprovantes[0], its = itensDe(g), varios = its.length > 1, de = 0;
     janela({
-      title: g.id + (varios ? ' · ' + its.length + ' itens' : g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
+      title: g.id + (varios ? ' · ' + its.length + ' itens' : !rb && g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
       body: avisoDup(g) + (podeFin() && g.enviado_em && c0 && (conf || leitura(g)) ? '<div id="gcLeitura" data-gasto="' + g.id + '">' + blocoLeitura(g) + '</div>' : '') + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
         (podeFin() && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este ' + K.um + ' foi lançado por você. Outra pessoa do Financeiro ou da Direção precisa conferir.</div>' : '') +
         (varios ? '<div><div>' : '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>') +
         '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div>' + (varios ? '<div class="sec"><h4>' + its.length + ' itens</h4>' + its.map(function (x, i) {
           var m = miniaturas(g, x.comprovantes, de); de += x.comprovantes.length;
-          return '<div class="gc-item rel">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.estabelecimento || '—') + ' · ' + esc(x.categoria || '—') + '</small></div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b></div>';
+          return '<div class="gc-item rel">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.categoria || '—') + '</small></div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b></div>';
         }).join('') + '<div class="xs muted">Clique no comprovante para ampliar</div></div>' : '') + '<div class="dl">' +
-        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + dado('Estabelecimento', esc(g.estabelecimento || '—'))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
+        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
         dado('Lançado por', esc(g.nome)) + dado('Enviado em', quando(g.enviado_em)) + dado('Conferido por', esc(g.conferido_nome || '—')) + (rb ? dado('Título a pagar', !g.titulo ? '—' : podeFin() && titulo(g) ? '<button type="button" class="btn btn-light btn-sm" data-gc-tit="' + esc(g.titulo) + '">Abrir ' + esc(g.titulo) + '</button>' : esc(g.titulo)) : dado('Relatório', esc(g.relatorio || '—'))) + '</div>' + historico(g.id) + '</div></div>',
       foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button><button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '">Aprovar</button>'
-        : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + '<button class="btn btn-primary" data-close="1">Fechar</button>'
+        : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + (edita ? '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" data-gc-editar="' + g.id + '">' + (g.situacao === 'devolvido' ? 'Corrigir' : 'Editar') + '</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
     });
     dupDeOutros(g);
     if (conf && c0 && !leitura(g)) lerFoto(g.id);
@@ -4973,7 +5014,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       sel('gcFSit', 'Situação', Object.keys(S).filter(function (k) { return k !== 'rascunho'; }).map(function (k) { return [k, S[k][0]]; }), f.situacao, 'Todas') +
       '<div class="erp-fb-meta"><span class="erp-fb-cnt">' + vis.length + ' registro(s) · ' + moeda(soma(vis)) + '</span><button type="button" class="erp-freset" data-gc-limpar="1"' + (JSON.stringify(f) === JSON.stringify(F0) ? ' disabled' : '') + '>' + A().M.x() + ' Limpar filtros</button></div></div></div>' +
       '<div class="card">' + tabela(['Número', 'Data', 'Colaborador', rb ? 'O que foi comprado' : 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], vis.map(function (g) {
-        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + (rb ? esc(g.estabelecimento) + ' · ' : '') + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
+        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
       }), f.situacao === 'conferencia' ? 'Nenhum ' + K.um + ' aguardando conferência.' : 'Nenhum ' + K.um + ' com estes filtros.') + '</div>' + legenda(S, 'Legenda de situação dos ' + K.um + 's');
   }
   function abaRelatorios() {
