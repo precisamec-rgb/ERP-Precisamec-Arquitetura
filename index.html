@@ -4044,8 +4044,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão e os reembolsos. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
      confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
-     Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql e 20261224000100_reembolso_itens.sql), que também cria o título A pagar.
-     A leitura do comprovante por IA é feita no servidor (supabase/functions/ler-comprovante);
+     Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql e 20261224000100_reembolso_itens.sql), que também cria o título A pagar;
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
   var BUCKET = 'comprovantes-cartao';
@@ -4092,8 +4091,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   var nuvem = {
     carregar: async function () {
       var fd = /^(financeiro|diretoria)$/.test(eu().perfil);
-      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes'), fd ? todos('cartao_leituras') : [], todos('reembolsos')]);
-      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3], leituras: r[4], reembolsos: r[5] };
+      var r = await Promise.all([todos('gastos_cartao'), fd ? todos('relatorios_cartao') : [], todos('cartoes_credito'), todos('cartao_alocacoes'), todos('reembolsos')]);
+      return { gastos: r[0], relatorios: r[1], cartoes: r[2], alocacoes: r[3], reembolsos: r[4] };
     },
     eventos: async function (id) {
       var r = await sb().from('cartao_eventos').select('*').eq('registro', id).order('id');
@@ -4108,12 +4107,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       var r = await sb().rpc('cartao_duplicados', { p_itens: itens, p_id: id || '' });
       if (r.error) throw falha(r.error); return r.data;
     },
-    /* pede ao servidor a leitura dos comprovantes; o resultado fica em cartao_leituras */
-    lerFoto: async function (id, deNovo) {
-      var r = await sb().functions.invoke('ler-comprovante', { body: { gasto: id, de_novo: !!deNovo } });
-      if (r.error) { var c = null; try { c = await r.error.context.json(); } catch (e) { } throw new Error((c && c.erro) || 'Não foi possível ler agora.'); }
-      return r.data;
-    },
     subir: async function (arq) {
       var s = await sb().auth.getSession(), u = s.data && s.data.session && s.data.session.user;
       if (!u) throw new Error('Sua sessão terminou. Entre de novo; o que você digitou fica guardado neste aparelho.');
@@ -4127,7 +4120,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     apagar: function (caminho) { return sb().storage.from(BUCKET).remove([caminho]); },
     ouvir: function (cb) {
       var c = sb().channel('gastos-cartao-' + novoId());
-      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes', 'cartao_leituras', 'reembolsos'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
+      ['gastos_cartao', 'relatorios_cartao', 'cartoes_credito', 'cartao_alocacoes', 'reembolsos'].forEach(function (t) { c.on('postgres_changes', { event: '*', schema: 'public', table: t }, cb); });
       c.subscribe(); return function () { sb().removeChannel(c); };
     }
   };
@@ -4329,7 +4322,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     carregar: async function () {
       var s = await estado(), u = eu(), fd = /^(financeiro|diretoria)$/.test(u.perfil);
       var gs = s.gastos.filter(function (g) { return veGasto(u, g); });
-      return copia({ gastos: gs, reembolsos: s.reembolsos.filter(function (b) { return veGasto(u, b); }), relatorios: fd ? s.relatorios : [], leituras: fd ? s.leituras || [] : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
+      return copia({ gastos: gs, reembolsos: s.reembolsos.filter(function (b) { return veGasto(u, b); }), relatorios: fd ? s.relatorios : [], alocacoes: s.alocacoes.filter(function (a) { return fd || a.usuario === u.u; }),
         cartoes: s.cartoes.filter(function (c) { return fd || s.alocacoes.some(function (a) { return a.cartao === c.id && a.usuario === u.u; }) || gs.some(function (g) { return g.cartao === c.id; }); }) });
     },
     eventos: async function (id) {
@@ -4346,7 +4339,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       });
       return out;
     },
-    lerFoto: async function () { throw new Error('A leitura por IA só funciona no sistema oficial.'); },
     subir: async function (arq) { var k = eu().u + '/' + arq.id; await por('arquivos', k, arq.blob); return k; },
     arquivo: async function (caminho) {
       var s = await estado(), u = eu(), meu = caminho.split('/')[0] === u.u;
@@ -4374,7 +4366,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
    da Direção e Reembolso (todos os perfis) com a conferência no Financeiro. O reembolso usa o mesmo formulário, a mesma lista e a mesma conferência do gasto. Grava e lê só por window.zzGcDados. As regras valem no banco; aqui elas só organizam a tela. */
 (function () {
   var D = window.zzGcDados;
-  var mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [], leituras: [], reembolsos: [] }, dono = null, pronto = false, erroCarga = '', carregando = null, parar = null, redesenhar = false;
+  var mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [], reembolsos: [] }, dono = null, pronto = false, erroCarga = '', carregando = null, parar = null, redesenhar = false;
   var filtroMeus = { GC: 'abertos', RB: 'abertos' }, aba = 'conferencia', filtroRel = 'abertos';
   var F0 = { de: '', ate: '', usuario: '', cartao: '', obra: '', categoria: '', situacao: 'conferencia' }, filtros = { GC: Object.assign({}, F0), RB: Object.assign({}, F0) };
   var urls = {};
@@ -4461,7 +4453,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
 
   /* ---------- carga ---------- */
-  function zerar() { mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [], leituras: [], reembolsos: [] }; pronto = false; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k].url); }); urls = {}; filtros = { GC: Object.assign({}, F0), RB: Object.assign({}, F0) }; filtroMeus = { GC: 'abertos', RB: 'abertos' }; filtroRel = 'abertos'; if (parar) { try { parar(); } catch (e) { } parar = null; } }
+  function zerar() { mem = { gastos: [], relatorios: [], cartoes: [], alocacoes: [], reembolsos: [] }; pronto = false; Object.keys(urls).forEach(function (k) { URL.revokeObjectURL(urls[k].url); }); urls = {}; filtros = { GC: Object.assign({}, F0), RB: Object.assign({}, F0) }; filtroMeus = { GC: 'abertos', RB: 'abertos' }; filtroRel = 'abertos'; if (parar) { try { parar(); } catch (e) { } parar = null; } }
   function pinta() { if (!eu()) return; A().qe(); if (/gastos_cartao$|reembolso$|^fin_conf_cartao$|^fin_cartoes$|^aprovacoes$/.test(A().tela())) A().F(); }
   function ocupado() {
     var m = el('modalRoot'), f = document.activeElement;
@@ -4481,7 +4473,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   /* alguém mudou algo em outro computador */
   var tFora = null;
-  function mudouFora() { clearTimeout(tFora); tFora = setTimeout(function () { carregar().then(function () { redesenhar = true; pintaLeitura(); }, function () { }); }, 400); }
+  function mudouFora() { clearTimeout(tFora); tFora = setTimeout(function () { carregar().then(function () { redesenhar = true; }, function () { }); }, 400); }
   setInterval(function () { if (redesenhar && eu() && !ocupado()) { redesenhar = false; pinta(); } }, 1000);
   /* chamado pelo menu a cada tela: carrega uma vez por usuário */
   function garantir() { var u = eu(); if (u && (dono !== u.u || (!pronto && !carregando && !erroCarga))) carregar().then(pinta, pinta); }
@@ -4898,7 +4890,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           /* fotos retiradas de um rascunho nunca enviado saem do armazenamento; depois do envio ficam guardadas */
           if (g && !g.enviado_em) g.comprovantes.forEach(function (x) { if (!comps.some(function (y) { return y.caminho === x.caminho; })) Promise.resolve(D.apagar(x.caminho)).catch(function () { }); });
           try { while (carregando) await carregando; await carregar(); } catch (e) { }
-          if (enviar) D.lerFoto(r.id).catch(function () { }); /* sem leitura o envio vale igual; o Financeiro pode pedir de novo */
           fim(enviar ? '<b>' + r.id + ' enviado ao Financeiro.</b>' : '<b>' + r.id + ' salvo como rascunho.</b>');
         };
         el('gcRasc').onclick = function () { salvar(false); }; el('gcEnviar').onclick = function () { salvar(true); };
@@ -4933,30 +4924,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       if (o && f.length) o.insertAdjacentHTML('beforeend', '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade:</b> mesma data e mesmo valor de ' + lista1(f.map(txtFora)) + '. É só um alerta.</div>');
     }, function () { });
   }
-  /* ---------- leitura do comprovante por IA: só alerta, quem decide é a pessoa ---------- */
-  function leitura(g) { var l = mem.leituras.find(function (x) { return x.id === g.id; }); return l && l.caminhos.join('|') === g.comprovantes.map(function (c) { return c.caminho; }).join('|') ? l : null; }
-  function diferencas(g) {
-    var l = leitura(g), d = []; if (!l || l.situacao !== 'pronta') return d;
-    if (l.valor != null && Number(l.valor) !== Number(g.valor)) d.push(['Valor', moeda(g.valor), moeda(l.valor)]);
-    if (itensDe(g).length < 2 && l.data && l.data !== g.data) d.push(['Data', br(g.data), br(l.data)]);
-    return d;
-  }
-  function listaLeitura(g) { return diferencas(g).map(function (d) { return '<div class="gc-sub gc-dup">' + d[0] + ' diferente da foto</div>'; }).join(''); }
-  function blocoLeitura(g, erro) {
-    var l = leitura(g), nota = function (c, h) { return '<div class="note ' + c + '" style="margin-bottom:12px">' + h + '</div>'; }, bt = ' <button type="button" class="btn btn-light btn-sm" data-gc-reler="' + g.id + '">Ler de novo</button>';
-    if (erro || (l && l.situacao === 'falhou')) return nota('i', '<b>Leitura automática da foto não feita:</b> ' + esc(erro || l.erro) + ' Confira pela foto.' + bt);
-    if (!l || l.situacao === 'lendo') return nota('i', 'Lendo o comprovante…');
-    var d = diferencas(g), um = itensDe(g).length < 2, lido = [l.valor != null && moeda(l.valor) + (um ? '' : ' no total'), um && l.data && br(l.data), um && l.estabelecimento && esc(l.estabelecimento)].filter(Boolean).join(' · ');
-    if (d.length) return nota('w', '<b>Diferente da foto:</b> ' + d.map(function (x) { return x[0].toLowerCase() + ' digitad' + (x[0] === 'Data' ? 'a' : 'o') + ' ' + x[1] + ', na foto ' + x[2]; }).join('; ') + '. A leitura é automática e pode errar; confira na foto.');
-    if (l.valor == null) return nota('i', '<b>Não foi possível ler o valor na foto.</b> Confira pela foto.' + (lido ? ' Lido: ' + lido + '.' : ''));
-    return nota('i', 'Leitura automática da foto: ' + lido + '. O valor' + (um && l.data ? ' e a data conferem' : ' confere') + ' com o digitado.');
-  }
-  function pintaLeitura(erro) { var e = el('gcLeitura'), g = e && gasto(e.dataset.gasto); if (g) e.innerHTML = blocoLeitura(g, erro); }
-  async function lerFoto(id, deNovo) {
-    var e = el('gcLeitura'), erro = ''; if (e) e.innerHTML = '<div class="note i" style="margin-bottom:12px">Lendo o comprovante…</div>';
-    try { await D.lerFoto(id, deNovo); while (carregando) await carregando; await carregar(); redesenhar = true; } catch (x) { erro = x.message; }
-    e = el('gcLeitura'); if (e && e.dataset.gasto === id) pintaLeitura(erro);
-  }
   function verGasto(id) {
     var g = gasto(id); if (!g) return;
     var rb = ree(g), K = TIPO[tipo(g)], meu = g.usuario === eu().u, conf = podeFin() && !meu && g.situacao === 'conferencia', solto = !rb && podeFin() && !meu && g.situacao === 'aprovado';
@@ -4964,7 +4931,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var c0 = g.comprovantes[0], its = itensDe(g), varios = its.length > 1, de = 0;
     janela({
       title: g.id + (varios ? ' · ' + its.length + ' itens' : !rb && g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
-      body: avisoDup(g) + (podeFin() && g.enviado_em && c0 && (conf || leitura(g)) ? '<div id="gcLeitura" data-gasto="' + g.id + '">' + blocoLeitura(g) + '</div>' : '') + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
+      body: avisoDup(g) + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
         (podeFin() && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este ' + K.um + ' foi lançado por você. Outra pessoa do Financeiro ou da Direção precisa conferir.</div>' : '') +
         (varios ? '<div><div>' : '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>') +
         '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div>' + (varios ? '<div class="sec"><h4>' + its.length + ' itens</h4>' + its.map(function (x, i) {
@@ -4977,7 +4944,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + (edita ? '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" data-gc-editar="' + g.id + '">' + (g.situacao === 'devolvido' ? 'Corrigir' : 'Editar') + '</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
     });
     dupDeOutros(g);
-    if (conf && c0 && !leitura(g)) lerFoto(g.id);
   }
   async function decidir(dec, id, b, depois) {
     var g = gasto(id); if (!g) return; var K = TIPO[tipo(g)];
@@ -5017,7 +4983,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       sel('gcFSit', 'Situação', Object.keys(S).filter(function (k) { return k !== 'rascunho'; }).map(function (k) { return [k, S[k][0]]; }), f.situacao, 'Todas') +
       '<div class="erp-fb-meta"><span class="erp-fb-cnt">' + vis.length + ' registro(s) · ' + moeda(soma(vis)) + '</span><button type="button" class="erp-freset" data-gc-limpar="1"' + (JSON.stringify(f) === JSON.stringify(F0) ? ' disabled' : '') + '>' + A().M.x() + ' Limpar filtros</button></div></div></div>' +
       '<div class="card">' + tabela(['Número', 'Data', 'Colaborador', rb ? 'O que foi comprado' : 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], vis.map(function (g) {
-        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
+        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
       }), f.situacao === 'conferencia' ? 'Nenhum ' + K.um + ' aguardando conferência.' : 'Nenhum ' + K.um + ' com estes filtros.') + '</div>' + legenda(S, 'Legenda de situação dos ' + K.um + 's');
   }
   function abaRelatorios() {
@@ -5268,7 +5234,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* ---------- cliques e filtros ---------- */
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('button'); if (!b || !A() || !eu()) return; var s = b.dataset, p;
-    if (s.gcNovo) abrirForm('', s.gcNovo); else if (s.gcTit) A().tit(s.gcTit); else if (s.gcEditar) abrirForm(s.gcEditar); else if (s.gcVer) verGasto(s.gcVer); else if (s.gcReler) lerFoto(s.gcReler, true);
+    if (s.gcNovo) abrirForm('', s.gcNovo); else if (s.gcTit) A().tit(s.gcTit); else if (s.gcEditar) abrirForm(s.gcEditar); else if (s.gcVer) verGasto(s.gcVer);
     else if (s.gcExcluir) { var g = gasto(s.gcExcluir); if (g) perguntar({ titulo: 'Excluir rascunho', kick: g.id, texto: 'O rascunho será apagado. O número ' + g.id + ' não será usado de novo.', botao: 'Excluir', classe: 'btn-danger', acao: TIPO[tipo(g)].acao + '_excluir', dados: { id: g.id }, depois: function () { D.limparPendente(g.id).catch(function () { }); g.comprovantes.forEach(function (c) { Promise.resolve(D.apagar(c.caminho)).catch(function () { }); }); fim('<b>Rascunho excluído.</b>'); } }); }
     else if (s.gcF) { filtroMeus[tipoTela()] = s.gcF; A().F(); } else if (s.gcFr) { filtroRel = s.gcFr; A().F(); } else if (s.gcAba) { aba = s.gcAba; A().F(); }
     else if (s.gcLimpar) { filtros[tipoTela()] = Object.assign({}, F0); A().F(); } else if (s.gcRecarregar) { erroCarga = ''; carregar().then(pinta, pinta); }

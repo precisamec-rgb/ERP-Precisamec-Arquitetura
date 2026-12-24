@@ -33,8 +33,6 @@
       var b = await cupom({ estabelecimento: l[3], data: iso(dia(n)), categoria: l[4], total: i === 8 ? 185.3 : l[1], fin: c.final }), k = p.u + '/exemplo-' + (i + 1); await guardar(k, b);
       s.gastos.push({ id: id, chave: 'exemplo-' + i, dono: p.u, usuario: p.u, nome: p.nome, perfil: p.perfil, valor: l[1], justificativa: l[6], data: iso(dia(n)), cartao: c.id, estabelecimento: l[3], categoria: l[4], obra: l[5] < 0 ? null : obras[l[5]] || null, sem_obra: l[5] < 0 || !obras[l[5]], comprovantes: [{ id: 'exemplo-' + (i + 1), nome: 'comprovante-exemplo-' + (i + 1) + '.jpg', tipo: 'image/jpeg', tamanho: b.size, caminho: k }],
         situacao: l[7], desde: quando(rel === 'RGC-0001' ? 33 : rel ? 9 : conf ? nd : n), motivo: l[9] || '', criado_em: quando(n), enviado_em: ras ? null : quando(n), conferido_nome: conf ? 'Eduardo Lima' : null, conferido_em: conf ? quando(nd) : null, relatorio: rel, relatorio_com: l[8] === 2 ? 'direcao' : null });
-      /* leitura de exemplo: no GC-0009 a foto mostra outro valor */
-      if (!ras) (s.leituras = s.leituras || []).push({ id: id, caminhos: [k], situacao: 'pronta', valor: l[7] === 'devolvido' ? null : i === 8 ? 185.3 : l[1], data: iso(dia(n)), estabelecimento: l[3], erro: '' });
       ev(id, n, 'Gasto criado', eu); if (!ras) ev(id, n, 'Enviado ao Financeiro', eu); if (conf) ev(id, nd, l[7] === 'devolvido' ? 'Devolvido para correção' : l[7] === 'reprovado' ? 'Reprovado pelo Financeiro' : 'Conferido e aprovado pelo Financeiro', f, l[9]); if (rel) ev(id, l[8] === 1 ? 34 : 9, 'Incluído no relatório ' + rel, f);
       if (l[8] === 1) ev(id, 33, 'Encerrado: relatório RGC-0001 aprovado pela Direção', 'Alisson Rosario (Direção)');
     }
