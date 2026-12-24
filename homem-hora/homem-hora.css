@@ -4,7 +4,7 @@
 .hh-tipo b{display:block;font-size:17px;margin-bottom:6px}.hh-tipo span{font-size:13.5px;line-height:1.45;color:#5b6672}
 .hh-adic{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px;align-items:end}
 .hh-adic .field,.hh-ln .field,.hh-cab .field,.hh-topo .field{margin:0}
-#hhKm .note{margin-bottom:10px}table.hh-fil td input{width:100%;min-width:90px;border:1px solid #cfd6dd;border-radius:8px;padding:8px 10px;background:#fff;font:inherit}table.hh-fil td input[type=number]{text-align:right}table.hh-fil td:first-child input{min-width:190px}table.hh-fil th.r,table.hh-fil td.r{text-align:right}
+#hhKm .note{margin-bottom:10px}
 table.hh-eq+.btn{margin-top:10px}
 .hh-topo{display:flex;gap:12px;padding:14px 16px}.hh-topo .field:first-child{flex:1;min-width:0}.hh-topo select{width:100%}
 .hh-cab{display:grid;grid-template-columns:170px 1fr 130px auto;gap:12px;align-items:end}.hh-fer{margin:0 0 10px!important;white-space:nowrap}
