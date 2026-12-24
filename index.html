@@ -4004,6 +4004,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 .gc-corpo[hidden],.gc-linha[hidden],.gc-mais .btn[hidden]{display:none!important}
 .gc-compra.fechado{padding:10px 12px;margin-bottom:8px;background:#fbfcfd}.gc-linha{display:flex;align-items:center;gap:12px;font-size:13.5px}.gc-linha .gc-mini{width:46px;height:46px;flex:none;cursor:default}
 .gc-conc{width:100%;min-height:44px;margin-top:14px;justify-content:center;font-weight:700}
+.gc-conc,.gc-conc:focus{background:#15803d!important;border-color:#15803d!important;color:#fff!important}.gc-conc:hover{background:#116932!important;border-color:#116932!important}
 @media (min-width:1100px){#view table.gc-t .gc-ac{flex-wrap:nowrap}#view table.gc-t .gc-ac .btn{white-space:nowrap}}
 @media (max-width:760px){
   .gc-novo{width:100%;min-height:48px;justify-content:center;font-size:15px!important}
@@ -4710,7 +4711,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>', rb ? 'full' : '') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
     };
     /* no reembolso só um item fica aberto; os outros aparecem como linha da lista (gc-linha) e o formulário deles fica escondido */
-    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn btn-light gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
     janela({
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : rb ? 'Editar ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
