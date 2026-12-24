@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coloca a tela Gastos no Cartão no index.html. Pode rodar de novo a cada mudança nos arquivos desta pasta.
+"""Coloca as telas Gastos cartão corporativo e Reembolso no index.html. Pode rodar de novo a cada mudança nos arquivos desta pasta.
 
 Uso: python3 gastos-cartao/aplicar_no_html.py [arquivo.html]  (sempre a partir do index.html da main)
 Muda pontos pequenos do código do ERP (menu, Aprovações) e embute os arquivos desta pasta + pdf-lib.
@@ -26,6 +26,17 @@ GANCHOS = [
     ('fin_cartoes:()=>M.card(18),', 'fin_cartoes:()=>M.card(18),fin_conf_cartao:()=>M.card(18),'),
     ('R.fin_gastos_cartao=()=>zzGcTelaFin(),', 'R.fin_gastos_cartao=()=>zzGcTelaMeus(),R.fin_conf_cartao=()=>zzGcTelaFin(),'),
     ('R.gastos_cartao=()=>zzGcTelaMeus(`encarregado`),R.sup_gastos_cartao=()=>zzGcTelaMeus(`supervisor`),', 'R.gastos_cartao=()=>zzGcTelaMeus(),R.sup_gastos_cartao=()=>zzGcTelaMeus(),'),
+    # Reembolso: módulo com uma tela só, para todos os perfis, e a conferência no Financeiro
+    ('telas:[`suprimentos`]}].sort(', 'telas:[`suprimentos`]},{id:`reembolso`,nome:`Reembolso`,icon:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`,telas:[`reembolso`]}].sort('),
+    (',_={inicio:{nome:`Início`,mod:``},', ',zzRee=Object.keys(f).forEach(e=>f[e].mods.push(`reembolso`)),_={inicio:{nome:`Início`,mod:``},reembolso:{nome:`Reembolso`,mod:`reembolso`},fin_conf_reembolso:{nome:`Conferência reembolso`,mod:`financeiro`},'),
+    ('`fin_obras`,`fin_cartoes`,', '`fin_obras`,`fin_conf_reembolso`,`fin_cartoes`,'),
+    ('fin_conf_cartao:()=>M.card(18),', 'fin_conf_cartao:()=>M.card(18),reembolso:()=>M.card(18),fin_conf_reembolso:()=>M.card(18),'),
+    ('R.fin_conf_cartao=()=>zzGcTelaFin(),', 'R.fin_conf_cartao=()=>zzGcTelaFin(),R.reembolso=()=>zzGcTelaReembolso(),R.fin_conf_reembolso=()=>zzGcTelaConfReembolso(),'),
+    # tit abre o título; reeTitulo cria o título do reembolso só na cópia de teste (no sistema oficial quem cria é o banco)
+    ('colCriar:zzColCriar,', 'colCriar:zzColCriar,tit:Ui,reeTitulo:e=>{let r=O(`TIT`,`TIT`);return w.titulos.unshift(Object.assign({id:r,tipo:`A pagar`,documento:``,proposta:``,compra:``,obs:``,status:`Em aberto`,origem:`reembolso`,criado:s,por:T.nome},e)),j(r,`Título criado pela aprovação do reembolso `+e.reembolso+` de `+e.parte),D(),r},'),
+    # título do reembolso: mostra o vínculo e não deixa mudar o valor aprovado
+    ('t.compra?`Compra `+(zzTitOc(t)?', 't.reembolso?`Reembolso <button type="button" class="btn btn-light btn-sm" data-gc-ver="`+l(t.reembolso)+`">`+l(t.reembolso)+`</button>`:``,t.compra?`Compra `+(zzTitOc(t)?'),
+    ('t.origem===`avanco`?` readonly title="O valor vem do avanço da obra"`', 't.origem===`reembolso`?` readonly title="O valor vem do reembolso aprovado"`:t.origem===`avanco`?` readonly title="O valor vem do avanço da obra"`'),
     # contador de pendências no menu (e no sino da Direção)
     ('t=w.aprovacoes.filter(e=>e.status===`Pendente`).length;document.getElementById(`nav`)', 't=w.aprovacoes.filter(e=>e.status===`Pendente`).length+zzGcConta(`aprovacoes`);document.getElementById(`nav`)'),
     ('let n=e===`aprovacoes`&&t?`<span class="n">`+t+`</span>`:``;', 'let q=e===`aprovacoes`?t:e===`colaboradores`?zzRhConta():zzGcConta(e),n=q?`<span class="n">`+q+`</span>`:``;'),

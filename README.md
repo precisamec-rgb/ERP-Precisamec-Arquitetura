@@ -66,6 +66,12 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrati
 - Banco: migrações `20261222000100_gastos_cartao.sql` , `20261222000200_cartoes_direcao.sql` e `20261223000100_cartao_financeiro_lanca.sql`, que precisam estar aplicadas **antes** de publicar o HTML. O navegador só lê essas tabelas; toda gravação passa por `cartao_acao()`, que confere perfil, dono e situação e escreve o histórico. Comprovantes no bucket privado `comprovantes-cartao`.
 - Cópia de teste com dados fictícios, fora do banco: `python3 gastos-cartao/gerar-copia-de-teste.py saida.html`.
 
+## Reembolso (todos os perfis)
+
+- *Reembolso* (`reembolso`, módulo próprio liberado a todos os perfis): a pessoa lança o que pagou do próprio bolso, com foto, arquivo ou imagem colada. Cada um vê só os próprios; a Direção vê os de todos. Numeração `RB-0001`, gerada no banco.
+- *Financeiro > Conferência reembolso* (`fin_conf_reembolso`): Financeiro e Direção aprovam, devolvem ou reprovam; ninguém confere o próprio. Ao aprovar, informam até quando pagar, a forma e a categoria, e o título A pagar nasce na mesma gravação, `Em aberto`, com `origem: 'reembolso'` e `reembolso: 'RB-…'`. A situação "Pago" vem do título.
+- Mesmo código dos gastos no cartão (`gastos-cartao/`), mesmos comprovantes e histórico. Banco: migração `20261223000400_reembolsos.sql` (tabela `reembolsos`, função `reembolso_acao()`), que precisa estar aplicada **antes** de publicar o HTML.
+
 ## Supabase (banco de dados e login)
 
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
