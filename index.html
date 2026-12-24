@@ -4711,7 +4711,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>', rb ? 'full' : '') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
     };
     /* no reembolso só um item fica aberto; os outros aparecem como linha da lista (gc-linha) e o formulário deles fica escondido */
-    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item e ir para o próximo</button></div></section>'; };
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-linha" hidden></div><div class="gc-corpo"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div><button type="button" class="btn gc-conc" data-gc-concluir="1">Concluir item</button></div></section>'; };
     janela({
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : rb ? 'Editar ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
@@ -4818,7 +4818,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
               '<b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b><div class="gc-ac"><button type="button" class="btn btn-light btn-sm" data-gc-abre-item="1">Editar</button>' + (varios ? '<button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover</button>' : '') + '</div>';
             if (l.dataset.h !== h) { l.dataset.h = h; l.innerHTML = h; hidratar(l); }
           });
-          el('gcMais').hidden = !!ativo;
           el('gcTotal').innerHTML = cheios.length > 1 ? cheios.length + ' itens · Total <b>' + moeda(soma(cheios.map(lerItem))) + '</b>' : '';
         };
         var tirar = function (it) { itens.splice(itens.indexOf(it), 1); secao(it).remove(); if (ativo === it) ativo = null; };
@@ -4831,20 +4830,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           rolar(secao(it), true); if (!toque) el('gcValor' + it.k).focus({ preventScroll: true });
         };
         if (rb) {
-          el('gcMais').onclick = function () { if (!enviando) novo(); };
+          /* leva o item aberto para a lista; se faltar algo, avisa e mantém aberto */
+          var concluir = function (it) {
+            if (lendo) { mostrarErro('gcErro', 'Aguarde a foto terminar de carregar.'); return false; }
+            el('gcErro').innerHTML = ''; var c = secao(it), f = faltas(it), futura = lerItem(it).data > D.hoje();
+            if (futura) f.push(['gcData']);
+            c.querySelectorAll('.gc-falta').forEach(function (x) { x.classList.remove('gc-falta'); });
+            f.forEach(function (y) { c.querySelector('[data-gc-campo="' + y[0] + it.k + '"]').classList.add('gc-falta'); });
+            if (f.length) { avisar(futura ? 'A data da compra não pode ser futura.' : 'Para concluir o item, falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '.'); rolar(c.querySelector('.gc-falta'), true); return false; }
+            ativo = null; numerar(); guardar(); rolar(c); return true;
+          };
+          el('gcMais').onclick = function () { if (!enviando && (!ativo || vazio(ativo) || concluir(ativo))) novo(); };
           el('gcItens').addEventListener('click', function (e) {
             var b = e.target.closest('button'), c = b && b.closest('[data-gc-item]'); if (!c || enviando) return;
             var it = itens.find(function (x) { return x.k === c.dataset.gcItem; });
             if (b.dataset.gcAbreItem) { abrirItem(it); rolar(secao(it), true); }
-            else if (b.dataset.gcConcluir) {
-              if (lendo) return mostrarErro('gcErro', 'Aguarde a foto terminar de carregar.');
-              el('gcErro').innerHTML = ''; var f = faltas(it), futura = lerItem(it).data > D.hoje();
-              if (futura) f.push(['gcData']);
-              c.querySelectorAll('.gc-falta').forEach(function (x) { x.classList.remove('gc-falta'); });
-              f.forEach(function (y) { c.querySelector('[data-gc-campo="' + y[0] + it.k + '"]').classList.add('gc-falta'); });
-              if (f.length) { avisar(futura ? 'A data da compra não pode ser futura.' : 'Para concluir o item, falta: ' + f.map(function (y) { return y[1]; }).join(', ') + '.'); return rolar(c.querySelector('.gc-falta'), true); }
-              novo();
-            } else if (b.dataset.gcTiraItem && itens.length > 1) {
+            else if (b.dataset.gcConcluir) concluir(it);
+            else if (b.dataset.gcTiraItem && itens.length > 1) {
               /* item já preenchido pede um segundo toque */
               if (!vazio(it) && !b.dataset.certeza) { var rot = b.textContent; b.dataset.certeza = '1'; b.textContent = 'Toque de novo para remover'; setTimeout(function () { delete b.dataset.certeza; b.textContent = rot; }, 4000); return; }
               tirar(it); numerar(); verDup(); guardar();
