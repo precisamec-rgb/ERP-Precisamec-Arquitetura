@@ -58,6 +58,7 @@ GANCHOS = [
     ('function Kn(e){return e&&', 'function Kn(e){return zzHh(e)?zzHhCusto1(e):e&&'),
     ('function mgR(e){let b=mgBase(e);return b.baseMr>0?B(b.lucro/b.baseMr*100):0}', 'function mgR(e){let b=mgBase(e);return zzHhMg(e,b.baseMr>0?B(b.lucro/b.baseMr*100):0)}'),
     ('f=bd+AD.baseMr?(d+AD.lucro)/(bd+AD.baseMr)*100:0,', 'f=zzHhMg(t,bd+AD.baseMr?(d+AD.lucro)/(bd+AD.baseMr)*100:0),'),
+    ('h=m?m.map(e=>`<tr><td>`+l(e.bloco)+`</td><td>`+l(e.desc)+`', 'h=m?m.map(e=>`<tr><td>`+l(e.bloco)+`</td><td>`+l(e.desc===`Alimentação mensal`?`Ticket alimentação`:e.desc)+`'),
     ('function pr(e){return B(fr(e)', 'function pr(e){return zzHh(e)?zzHhPreco1(e):B(fr(e)'),
     ('function zzErBase(e){', 'function zzErBase(e){if(zzHh(e)){let v=zzHhPreco1(e);return[{tipo:`Serviço`,desc:`Hora normal (média das funções)`,qtd:1,unit:v,valor:v,investimento:!1}]}'),
     ('u=e=>B(e.reduce((e,t)=>e+mr(t),0)),f=s.length?', 'u=e=>B(e.reduce((e,t)=>e+(zzHh(t)?0:mr(t)),0)),f=s.length?'),
