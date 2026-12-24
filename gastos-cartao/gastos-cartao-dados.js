@@ -181,6 +181,14 @@
       g = achar('reembolsos', d.id); nega(!g || !g.enviado_em, 'Reembolso não encontrado.'); mudou(g);
       nega(g.usuario === u.u, 'Ninguém pode conferir um reembolso lançado por si mesmo.');
       nega(g.situacao !== 'conferencia', 'Este reembolso não está aguardando conferência.');
+      if (d.marcas) {
+        nega(d.marcas.length !== g.itens.length, 'Este reembolso mudou enquanto a tela estava aberta. Confira de novo.');
+        d.marcas.forEach(function (m, i) { nega(m && !m.ok && !txt(m.motivo), 'Justifique por que o item ' + (i + 1) + ' não está conforme.'); });
+        nega(d.decisao === 'aprovar' && d.marcas.some(function (m) { return m && !m.ok; }), 'Há item não conforme.');
+        nega(d.decisao === 'aprovar' && d.marcas.indexOf(null) >= 0, 'Marque todos os itens antes de aprovar.');
+        nega(d.decisao !== 'aprovar' && !txt(d.motivo), 'Informe o motivo.');
+        g.itens.forEach(function (x, i) { var m = d.marcas[i]; delete x.conferencia; if (m) x.conferencia = { ok: !!m.ok, motivo: m.ok ? '' : txt(m.motivo, 500) }; });
+      }
       if (d.decisao === 'aprovar') {
         nega(!d.vencimento, 'Informe até quando pagar.'); nega(d.vencimento < hoje(), 'A data para pagar não pode ser anterior a hoje.');
         nega(FORMAS.indexOf(d.forma) < 0, 'Escolha a forma de pagamento.'); nega(!d.categoria, 'Escolha a categoria do título.');
@@ -189,8 +197,8 @@
         log(g.id, 'Conferido e aprovado; título ' + tit + ' criado para pagar até ' + d.vencimento.split('-').reverse().join('/')); return { id: g.id, titulo: tit };
       }
       nega(!/^(devolver|reprovar)$/.test(d.decisao), 'Decisão inválida.'); nega(!motivo, 'Informe o motivo.');
-      Object.assign(g, { situacao: d.decisao === 'devolver' ? 'devolvido' : 'reprovado', desde: agora, motivo: motivo, conferido_nome: u.nome, conferido_em: agora });
-      log(g.id, d.decisao === 'devolver' ? 'Devolvido para correção' : 'Reprovado na conferência', motivo); return { id: g.id };
+      Object.assign(g, { situacao: 'devolvido', desde: agora, motivo: motivo, conferido_nome: u.nome, conferido_em: agora });
+      log(g.id, 'Reprovado na conferência; voltou para correção', motivo); return { id: g.id };
     }
     if (acao === 'relatorio_salvar') {
       nega(!fin, 'Só o Financeiro e a Direção montam relatórios.');
