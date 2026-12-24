@@ -70,7 +70,9 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrati
 
 - *Reembolso* (`reembolso`, módulo próprio liberado a todos os perfis): a pessoa lança o que pagou do próprio bolso, com foto, arquivo ou imagem colada. Cada um vê só os próprios; a Direção vê os de todos. Numeração `RB-0001`, gerada no banco.
 - *Financeiro > Conferência reembolso* (`fin_conf_reembolso`): Financeiro e Direção aprovam, devolvem ou reprovam; ninguém confere o próprio. Ao aprovar, informam até quando pagar, a forma e a categoria, e o título A pagar nasce na mesma gravação, `Em aberto`, com `origem: 'reembolso'` e `reembolso: 'RB-…'`. A situação "Pago" vem do título.
-- Mesmo código dos gastos no cartão (`gastos-cartao/`), mesmos comprovantes e histórico. Banco: migração `20261223000400_reembolsos.sql` (tabela `reembolsos`, função `reembolso_acao()`), que precisa estar aplicada **antes** de publicar o HTML.
+- Mesmo código dos gastos no cartão (`gastos-cartao/`), mesmos comprovantes e histórico. Banco: migração `20261223000400_reembolsos.sql` (tabela `reembolsos`, função `reembolso_acao()`) e `20261224000100_reembolso_itens.sql`, que precisam estar aplicadas **antes** de publicar o HTML.
+- Cada solicitação aceita várias compras (`itens`, até 40), cada uma com seus comprovantes, valor, data, descrição, estabelecimento e categoria. Obra, chave Pix (obrigatória) e justificativa valem para a solicitação toda. As colunas antigas da tabela são o resumo, calculado no banco; o título sai com o total.
+- Duplicidade (cartão e reembolso): mesma data e mesmo valor geram alerta para quem lança, para o Financeiro e no relatório da Direção. Não bloqueia. `cartao_duplicados()` responde a quem lança sem revelar número nem nome do lançamento de outra pessoa.
 
 ## Supabase (banco de dados e login)
 
