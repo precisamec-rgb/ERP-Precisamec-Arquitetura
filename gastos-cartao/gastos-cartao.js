@@ -869,7 +869,10 @@
 
   /* ---------- cliques e filtros ---------- */
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest && ev.target.closest('button'); if (!b || !A() || !eu()) return; var s = b.dataset, p;
+    if (!ev.target.closest || !A() || !eu()) return; var b = ev.target.closest('button');
+    /* reembolso: clicar em qualquer ponto da linha abre o mesmo que o botão Ver ou Conferir (menos ao selecionar texto) */
+    if (!b) { var ln = ev.target.closest('#view table.gc-t tbody tr'); b = ln && !String(window.getSelection()) && ln.querySelector('[data-gc-ver^="RB-"]'); }
+    if (!b) return; var s = b.dataset, p;
     if (s.gcNovo) abrirForm('', s.gcNovo); else if (s.gcTit) A().tit(s.gcTit); else if (s.gcEditar) abrirForm(s.gcEditar); else if (s.gcVer) verGasto(s.gcVer);
     else if (s.gcExcluir) { var g = gasto(s.gcExcluir); if (g) perguntar({ titulo: 'Excluir rascunho', kick: g.id, texto: 'O rascunho será apagado. O número ' + g.id + ' não será usado de novo.', botao: 'Excluir', classe: 'btn-danger', acao: TIPO[tipo(g)].acao + '_excluir', dados: { id: g.id }, depois: function () { D.limparPendente(g.id).catch(function () { }); g.comprovantes.forEach(function (c) { Promise.resolve(D.apagar(c.caminho)).catch(function () { }); }); fim('<b>Rascunho excluído.</b>'); } }); }
     else if (s.gcF) { filtroMeus[tipoTela()] = s.gcF; A().F(); } else if (s.gcFr) { filtroRel = s.gcFr; A().F(); } else if (s.gcAba) { aba = s.gcAba; A().F(); }
