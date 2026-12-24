@@ -1,7 +1,7 @@
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão e os reembolsos. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
      confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
-     Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql), que também cria o título A pagar.
+     Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql e 20261224000100_reembolso_itens.sql), que também cria o título A pagar.
      A leitura do comprovante por IA é feita no servidor (supabase/functions/ler-comprovante);
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
@@ -58,6 +58,11 @@
     },
     acao: async function (acao, dados) {
       var r = await sb().rpc(/^reembolso_/.test(acao) ? 'reembolso_acao' : 'cartao_acao', { p_acao: acao, p_dados: dados });
+      if (r.error) throw falha(r.error); return r.data;
+    },
+    /* itens [{valor,data}] que já existem em outro lançamento enviado: [{i, tipo, id}]; id vazio = é de outra pessoa */
+    duplicados: async function (itens, id) {
+      var r = await sb().rpc('cartao_duplicados', { p_itens: itens, p_id: id || '' });
       if (r.error) throw falha(r.error); return r.data;
     },
     /* pede ao servidor a leitura dos comprovantes; o resultado fica em cartao_leituras */
@@ -148,12 +153,23 @@
       nega(d.id && !g, 'Reembolso não encontrado.');
       if (g && !d.id && d.enviar && g.situacao === 'conferencia') return { id: g.id };
       nega(g && !/^(rascunho|devolvido)$/.test(g.situacao), 'Este reembolso já foi enviado e não pode ser editado.');
-      var m = { valor: Number(d.valor) > 0 ? Math.round(Number(d.valor) * 100) / 100 : null, descricao: txt(d.descricao, 300), justificativa: txt(d.justificativa, 2000), data: d.data || null, estabelecimento: txt(d.estabelecimento), categoria: d.categoria || '', sem_obra: !!d.sem_obra, obra: d.sem_obra ? null : d.obra || null, pix: txt(d.pix, 120), comprovantes: d.comprovantes || [] };
-      nega(m.data && m.data > hoje(), 'A data da compra não pode ser futura.');
-      nega(m.categoria && CATEGORIAS.indexOf(m.categoria) < 0, 'Categoria inválida.');
+      var lista = d.itens && d.itens.length ? d.itens : [d], fal = []; nega(lista.length > 40, 'São no máximo 40 itens por reembolso.');
+      var its = lista.map(function (x, i) {
+        var y = { valor: Number(x.valor) > 0 ? Math.round(Number(x.valor) * 100) / 100 : null, data: x.data || null, descricao: txt(x.descricao, 300), estabelecimento: txt(x.estabelecimento), categoria: x.categoria || '', comprovantes: x.comprovantes || [] };
+        nega(y.data && y.data > hoje(), 'A data da compra não pode ser futura.');
+        nega(y.categoria && CATEGORIAS.indexOf(y.categoria) < 0, 'Categoria inválida.');
+        [[!y.comprovantes.length, 'comprovante'], [!y.valor, 'valor'], [!y.data, 'data da compra'], [!y.descricao, 'o que foi comprado'], [!y.estabelecimento, 'estabelecimento'], [!y.categoria, 'categoria']].forEach(function (f) { if (f[0]) fal.push(f[1] + (lista.length > 1 ? ' (item ' + (i + 1) + ')' : '')); });
+        return y;
+      });
+      var unico = function (c) { return its.map(function (x) { return x[c]; }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }); };
+      var cs = unico('categoria'), nomes = its.map(function (x) { return x.descricao; }).filter(Boolean);
+      /* o resumo da solicitação sai sempre dos itens */
+      var m = { itens: its, valor: its.reduce(function (t, x) { return t + Math.round((x.valor || 0) * 100); }, 0) / 100 || null, data: unico('data').sort().pop() || null, descricao: (nomes[0] || '') + (nomes[0] && its.length > 1 ? ' e mais ' + (its.length - 1) + (its.length > 2 ? ' itens' : ' item') : ''),
+        estabelecimento: txt(unico('estabelecimento').join(', ')), categoria: cs.length > 1 ? 'Várias categorias' : cs[0] || '', comprovantes: its.reduce(function (l, x) { return l.concat(x.comprovantes); }, []), justificativa: txt(d.justificativa, 2000), sem_obra: !!d.sem_obra, obra: d.sem_obra ? null : d.obra || null, pix: txt(d.pix, 120) };
+      nega(m.comprovantes.length > 40, 'São no máximo 40 comprovantes por reembolso.');
       if (d.enviar) {
-        var fal = [[!m.comprovantes.length, 'comprovante'], [!m.valor, 'valor'], [!m.data, 'data da compra'], [!m.descricao, 'o que foi comprado'], [!m.estabelecimento, 'estabelecimento'], [!m.categoria, 'categoria'], [!m.obra && !m.sem_obra, 'obra'], [!m.justificativa, 'justificativa']].filter(function (x) { return x[0]; });
-        nega(fal.length, 'Falta preencher: ' + fal.map(function (x) { return x[1]; }).join(', ') + '.');
+        [[!m.obra && !m.sem_obra, 'obra'], [!m.pix, 'chave Pix'], [!m.justificativa, 'justificativa']].forEach(function (f) { if (f[0]) fal.push(f[1]); });
+        nega(fal.length, 'Falta preencher: ' + fal.join(', ') + '.');
       }
       var nasceu = !g;
       if (nasceu) { g = { id: numero('RB', 4), chave: d.chave, dono: u.u, usuario: u.u, nome: u.nome, perfil: u.perfil, situacao: 'rascunho', desde: agora, motivo: '', criado_em: agora, enviado_em: null, conferido_nome: null, conferido_em: null, titulo: null }; bs.push(g); log(g.id, 'Reembolso criado'); }
@@ -279,6 +295,14 @@
       return s.eventos.filter(function (e) { return e.registro === id; });
     },
     acao: async function (acao, dados) { var s = await estado(), r = regras(s, eu(), acao, copia(dados)); await por('estado', 'dados', s); return r; },
+    duplicados: async function (itens, id) {
+      var s = await estado(), u = eu(), out = [];
+      s.gastos.concat(s.reembolsos).forEach(function (g) {
+        if (g.id === id || !g.enviado_em || g.situacao === 'reprovado') return;
+        itens.forEach(function (x, i) { if (x.valor && x.data && (g.itens || [g]).some(function (y) { return y.data === x.data && Number(y.valor) === Number(x.valor); })) out.push({ i: i, tipo: g.id.slice(0, 2), id: veGasto(u, g) ? g.id : null }); });
+      });
+      return out;
+    },
     lerFoto: async function () { throw new Error('A leitura por IA só funciona no sistema oficial.'); },
     subir: async function (arq) { var k = eu().u + '/' + arq.id; await por('arquivos', k, arq.blob); return k; },
     arquivo: async function (caminho) {
