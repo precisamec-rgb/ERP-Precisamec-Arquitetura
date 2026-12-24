@@ -53,7 +53,6 @@
 .gc-compra{margin-bottom:12px;padding:14px;border:1px solid #d5dae1;border-radius:12px}.gc-compra.ativo{border-color:var(--mc,#0f766e)}
 .gc-ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin-bottom:6px}.gc-ctop h4{margin:0;font-size:15px}.gc-ctop .btn[hidden]{display:none!important}
 .gc-mais{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;font-size:14.5px}.gc-mais .btn{min-height:44px}
-[data-mod=reembolso],body[data-pm-mod=reembolso]{--mc:#0f766e}
 @media (min-width:1100px){#view table.gc-t .gc-ac{flex-wrap:nowrap}#view table.gc-t .gc-ac .btn{white-space:nowrap}}
 @media (max-width:760px){
   .gc-novo{width:100%;min-height:48px;justify-content:center;font-size:15px!important}
