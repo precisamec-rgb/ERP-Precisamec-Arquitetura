@@ -29,6 +29,9 @@
   function tipoTela() { return /reembolso$/.test(A().tela()) ? 'RB' : 'GC'; }
   function lista(t) { return t === 'RB' ? mem.reembolsos : mem.gastos; }
   function gasto(id) { return lista(tipo(id)).find(function (g) { return g.id === id; }); }
+  /* o reembolso tem um item por compra, cada um com seus comprovantes; o gasto no cartão é sempre uma compra só */
+  function itensDe(g) { return ree(g) && g.itens && g.itens.length ? g.itens : [g]; }
+  function periodo(g) { var d = itensDe(g).map(function (x) { return x.data; }).filter(Boolean).sort(), a = d[0], b = d[d.length - 1]; return a === b ? br(a) : br(a) + ' a ' + br(b); }
   function meus(t) { var u = eu(); return lista(t).filter(function (g) { return g.usuario === u.u; }); }
   /* depois de aprovado, o andamento do reembolso é o do título a pagar */
   function titulo(x) { return x.titulo ? (db().titulos || []).find(function (t) { return t.id === x.titulo; }) : null; }
@@ -123,7 +126,13 @@
   }
   function mostrarErro(onde, msg) {
     var e = onde && el(onde); if (!e) { avisar(esc(msg)); return; }
-    e.innerHTML = '<div class="note d" role="alert">' + esc(msg) + '</div>'; e.scrollIntoView({ block: 'nearest' });
+    e.innerHTML = '<div class="note d" role="alert">' + esc(msg) + '</div>'; rolar(e);
+  }
+  /* rola só a área de conteúdo: scrollIntoView empurrava também a janela inteira e escondia o cabeçalho */
+  function rolar(e, topo) {
+    var c = e.parentElement; while (c && !(/auto|scroll/.test(getComputedStyle(c).overflowY) && c.scrollHeight > c.clientHeight)) c = c.parentElement;
+    if (!c) return; var a = e.getBoundingClientRect(), b = c.getBoundingClientRect();
+    if (topo || a.top < b.top || a.height > b.height) c.scrollTop += a.top - b.top - 12; else if (a.bottom > b.bottom) c.scrollTop += a.bottom - b.bottom + 12;
   }
   function fim(msg) { A().H(true); pinta(); avisar(msg); }
 
@@ -152,7 +161,7 @@
     var r = relatorio(e._gc), gs = doRel(r);
     return '<div class="ap-card"><div class="ap-top"><div><div class="k">Relatório de gastos no cartão · Financeiro</div><h4>' + esc(r.id) + '</h4></div>' + selo(r, true) + '</div>' +
       '<div class="ap-meta"><div>Enviado por <b>' + esc(r.enviado_nome) + '</b></div><div>' + quando(r.enviado_em) + '</div><div><b>' + moeda(soma(gs)) + '</b></div></div>' +
-      '<div class="ap-why">Período ' + br(r.inicio) + ' a ' + br(r.fim) + ' · ' + plural(gs.length, 'gasto', 'gastos') + (r.observacoes ? ' · ' + esc(r.observacoes) : '') + (r.situacao === 'devolvido' ? ' · Motivo da devolução: ' + esc(r.motivo) : '') + '</div>' +
+      '<div class="ap-why">Período ' + br(r.inicio) + ' a ' + br(r.fim) + ' · ' + plural(gs.length, 'gasto', 'gastos') + (r.observacoes ? ' · ' + esc(r.observacoes) : '') + (r.situacao === 'devolvido' ? ' · Motivo da devolução: ' + esc(r.motivo) : '') + '</div>' + (r.situacao === 'direcao' && dupRel(gs).length ? '<div class="gc-sub gc-dup">Possível duplicidade em ' + dupRel(gs).map(function (g) { return g.id; }).join(', ') + '</div>' : '') +
       '<div class="ap-acts"><button class="btn btn-light btn-sm" data-gc-rel="' + esc(r.id) + '">Ver registro</button>' + (r.situacao === 'direcao'
         ? '<button class="btn btn-ok btn-sm" data-gc-rok="' + esc(r.id) + '">' + A().M.check() + ' Aprovar relatório</button><button class="btn btn-danger btn-sm" data-gc-rdev="' + esc(r.id) + '">' + A().M.x() + ' Devolver ao Financeiro</button>' : '') + '</div></div>';
   };
@@ -174,8 +183,9 @@
   }
   function historico(id) { return '<div class="sec"><h4>Histórico</h4><div data-gc-hist="' + esc(id) + '" class="xs muted">Carregando…</div></div>'; }
   function dado(l, v, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><label>' + l + '</label><div class="val">' + v + '</div></div>'; }
-  function miniaturas(g) {
-    return '<div class="gc-minis">' + g.comprovantes.map(function (c, i) {
+  function miniaturas(g, comps, de) {
+    return '<div class="gc-minis">' + (comps || g.comprovantes).map(function (c, i) {
+      i += de || 0;
       return '<button type="button" class="gc-mini" data-gc-zoom="' + esc(g.id) + '|' + i + '" data-gc-arq="' + esc(c.caminho) + '" aria-label="Ampliar comprovante ' + (i + 1) + ' de ' + esc(g.id) + '">' + (c.tipo === 'application/pdf' ? '<b>PDF</b>' : '') + '</button>';
     }).join('') + '</div>';
   }
@@ -260,7 +270,7 @@
     var conf = de('conferencia'), dev = de('devolvido'), vis = de(filtro), pagar = rb ? de('aprovado') : [];
     var linhas = vis.map(function (g) {
       var bt = g.usuario !== eu().u ? '' : g.situacao === 'devolvido' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Corrigir</button>' : g.situacao === 'rascunho' ? '<button class="btn btn-primary btn-sm" data-gc-editar="' + g.id + '">Continuar</button>' + (g.enviado_em ? '' : '<button class="btn btn-light btn-sm" data-gc-excluir="' + g.id + '">Excluir</button>') : '';
-      var l = ['<b>' + g.id + '</b>', br(g.data), (rb ? esc(g.descricao || '—') + (g.estabelecimento ? '<div class="gc-sub">' + esc(g.estabelecimento) + '</div>' : '') : esc(g.estabelecimento || '—')) + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>', selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
+      var l = ['<b>' + g.id + '</b>', periodo(g), (rb ? esc(g.descricao || '—') + (g.estabelecimento ? '<div class="gc-sub">' + esc(g.estabelecimento) + '</div>' : '') : esc(g.estabelecimento || '—')) + (comNome ? '<div class="gc-sub">' + esc(g.nome) + '</div>' : '') + (g.motivo && /^(devolvido|reprovado)$/.test(g.situacao) ? '<div class="gc-sub gc-mot">Motivo: ' + esc(g.motivo) + '</div>' : ''), esc(nomeObra(g)), '<b class="gc-val">' + (g.valor ? moeda(g.valor) : '—') + '</b>' + marcaDup(g), selo(g), '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-ver="' + g.id + '">Ver</button>' + bt + '</div>'];
       return l;
     });
     return '<div class="kpis">' + A().I(rb ? 'Pedido no mês' : 'Lançado no mês', moeda(soma(doMes)), 'compras deste mês já enviadas', '') + A().I('Aguardando conferência', moeda(soma(conf)), plural(conf.length, TIPO[tp].um + ' com o Financeiro', TIPO[tp].um + 's com o Financeiro'), conf.length ? 'k-o' : '') + (rb ? A().I(comNome ? 'A pagar' : 'A receber', moeda(soma(pagar)), pagar.length ? 'aprovado, aguardando pagamento' : 'nada aguardando pagamento', '') : '') + A().I('Devolvidos', dev.length, dev.length ? 'corrija e reenvie' : 'nada para corrigir', dev.length ? 'k-r' : '') + '</div>' +
@@ -306,101 +316,176 @@
     if (guardado && g && guardado.desde !== g.desde) guardado = null;
     var comigo = mem.cartoes.filter(function (c) { return c.responsavel === eu().u && c.ativo; });
     var antigos = mem.cartoes.filter(function (c) { return comigo.indexOf(c) < 0 && mem.alocacoes.some(function (a) { return a.cartao === c.id && a.usuario === eu().u; }); });
-    var v = guardado ? guardado.campos : g ? { valor: g.valor || 0, justificativa: g.justificativa, data: g.data || '', cartao: g.cartao || '', descricao: g.descricao || '', pix: g.pix || '', estabelecimento: g.estabelecimento, categoria: g.categoria, obra: g.sem_obra ? '__SEM__' : g.obra || '' }
-      : { valor: 0, justificativa: '', data: D.hoje(), cartao: comigo.length ? comigo[0].id : '', descricao: '', pix: rb ? (meus('RB').sort(recente).reverse().find(function (x) { return x.pix; }) || { pix: '' }).pix : '', estabelecimento: '', categoria: '', obra: '' };
-    var comps = (guardado ? guardado.comps : g ? g.comprovantes : []).map(function (c) { return c.blob ? Object.assign({}, c, { url: URL.createObjectURL(c.blob) }) : c; });
-    var chave = (guardado && guardado.chave) || D.novoId(), trocar = -1, enviando = false, vivo = true, mexeu = !!guardado, lendo = 0;
+    var v = guardado ? guardado.campos : g ? { justificativa: g.justificativa, cartao: g.cartao || '', pix: g.pix || '', obra: g.sem_obra ? '__SEM__' : g.obra || '' }
+      : { justificativa: '', cartao: comigo.length ? comigo[0].id : '', pix: rb ? (meus('RB').sort(recente).reverse().find(function (x) { return x.pix; }) || { pix: '' }).pix : '', obra: '' };
+    /* cada compra do formulário; k diferencia os campos de cada uma na tela (a primeira não tem sufixo) */
+    var nk = 0, novoItem = function (x) { x = x || { valor: 0, data: D.hoje(), descricao: '', estabelecimento: '', categoria: '', comps: [] }; return { k: nk++ ? '_' + nk : '', v: x, comps: x.comps.map(function (c) { return c.blob ? Object.assign({}, c, { url: URL.createObjectURL(c.blob) }) : c; }) }; };
+    var itens = (guardado ? guardado.itens || [Object.assign({}, guardado.campos, { comps: guardado.comps })] : g ? itensDe(g).map(function (x) { return { valor: x.valor || 0, data: x.data || '', descricao: x.descricao || '', estabelecimento: x.estabelecimento || '', categoria: x.categoria || '', comps: x.comprovantes }; }) : [undefined]).map(novoItem), ativo = itens[0];
+    var chave = (guardado && guardado.chave) || D.novoId(), enviando = false, vivo = true, mexeu = !!guardado, lendo = 0;
     var toque = window.matchMedia && matchMedia('(pointer:coarse)').matches;
     var op = function (lista, sel, vazio) { return '<option value="">' + vazio + '</option>' + lista.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); };
     var campo = function (idc, rot, html, cls) { return '<div class="field' + (cls ? ' ' + cls : '') + '" data-gc-campo="' + idc + '"><label for="' + idc + '">' + rot + ' <span class="req">*</span></label>' + html + '</div>'; };
+    var blocoFotos = function (k) {
+      return '<div data-gc-campo="gcFotos' + k + '" class="field"><label>Foto do comprovante <span class="req">*</span></label><div id="gcFotos' + k + '" class="gc-fotos"></div><div class="gc-fbt">' +
+        (toque ? '<label class="btn btn-primary">Tirar foto<input type="file" accept="image/*" capture="environment" id="gcCam' + k + '" hidden></label>' : '') +
+        '<label class="btn ' + (toque ? 'btn-light' : 'btn-primary') + '">' + (toque ? 'Galeria ou PDF' : 'Anexar arquivo') + '<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple id="gcArq' + k + '" hidden></label><button type="button" class="btn btn-light" id="gcColar' + k + '">Colar imagem</button></div><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" id="gcTroca' + k + '" hidden><div class="hint">JPG, PNG ou PDF. ' + (rb ? 'Cupom e comprovante da maquininha da mesma compra vão juntos.' : 'Pode incluir mais de um.') + (toque ? '' : ' Também dá para copiar o print ou o arquivo e apertar Ctrl+V nesta janela.') + '</div></div>';
+    };
+    var camposItem = function (it) {
+      var k = it.k, x = it.v;
+      return campo('gcValor' + k, 'Valor (R$)', '<input id="gcValor' + k + '" inputmode="numeric" autocomplete="off" placeholder="0,00" value="' + (x.valor ? moeda(x.valor).slice(3) : '') + '">') +
+        campo('gcData' + k, 'Data da compra', '<input id="gcData' + k + '" type="date" max="' + D.hoje() + '" value="' + esc(x.data) + '">') +
+        (rb ? campo('gcDesc' + k, 'O que foi comprado', '<input id="gcDesc' + k + '" autocomplete="off" maxlength="300" placeholder="Ex.: 2 discos de corte e 1 par de luvas" value="' + esc(x.descricao) + '">', 'full') : '') +
+        campo('gcEstab' + k, 'Estabelecimento', '<input id="gcEstab' + k + '" autocomplete="off" maxlength="200" placeholder="Ex.: Posto Central" value="' + esc(x.estabelecimento) + '">') +
+        campo('gcCat' + k, 'Categoria', '<select id="gcCat' + k + '">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), x.categoria, 'Escolha a categoria') + '</select>') + '<div class="full gc-dupf" id="gcDup' + k + '" role="status"></div>';
+    };
+    var cartaoItem = function (it) { return '<section class="gc-compra" data-gc-item="' + it.k + '"><div class="gc-ctop"><h4></h4><button type="button" class="btn btn-light btn-sm" data-gc-tira-item="1">Remover item</button></div>' + blocoFotos(it.k) + '<div class="fg gc-fg">' + camposItem(it) + '</div></section>'; };
     janela({
       title: g ? (g.situacao === 'devolvido' ? 'Corrigir ' : 'Continuar ') + K.um + ' ' + g.id : K.novo, kick: K.tela, sub: g ? rotulo(g) : 'O número ' + tp + ' é gerado ao salvar', wide: 'w gc-form',
       body: (g && g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>O Financeiro devolveu:</b> ' + esc(g.motivo) + '</div>' : '') +
         (guardado ? '<div class="note i gc-recup"><span>Recuperamos o que você tinha digitado e ainda não estava salvo.</span><button type="button" class="btn btn-light btn-sm" id="gcZerar">Descartar e recomeçar</button></div>' : '') +
         (rb || comigo.length || antigos.length ? '' : '<div class="note w" style="margin-bottom:12px">Nenhum cartão está com você no sistema. ' + (podeFin() ? 'Registre a entrega em Financeiro, Cadastro de cartões.' : 'Peça ao Financeiro para registrar a entrega do cartão.') + ' Enquanto isso, salve como rascunho.</div>') +
-        '<div data-gc-campo="gcFotos" class="field"><label>Foto do comprovante <span class="req">*</span></label><div id="gcFotos" class="gc-fotos"></div><div class="gc-fbt">' +
-        (toque ? '<label class="btn btn-primary">Tirar foto<input type="file" accept="image/*" capture="environment" id="gcCam" hidden></label>' : '') +
-        '<label class="btn ' + (toque ? 'btn-light' : 'btn-primary') + '">' + (toque ? 'Galeria ou PDF' : 'Anexar arquivo') + '<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple id="gcArq" hidden></label><button type="button" class="btn btn-light" id="gcColar">Colar imagem</button></div><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" id="gcTroca" hidden><div class="hint">JPG, PNG ou PDF. Pode incluir mais de um.' + (toque ? '' : ' Também dá para copiar o print ou o arquivo e apertar Ctrl+V nesta janela.') + '</div></div>' +
-        '<div class="fg gc-fg">' + campo('gcValor', 'Valor (R$)', '<input id="gcValor" inputmode="numeric" autocomplete="off" placeholder="0,00" value="' + (v.valor ? moeda(v.valor).slice(3) : '') + '">') +
-        campo('gcData', 'Data da compra', '<input id="gcData" type="date" max="' + D.hoje() + '" value="' + esc(v.data) + '">') +
-        (rb ? campo('gcDesc', 'O que foi comprado', '<input id="gcDesc" autocomplete="off" maxlength="300" placeholder="Ex.: 2 discos de corte e 1 par de luvas" value="' + esc(v.descricao) + '">', 'full') : '') +
-        campo('gcEstab', 'Estabelecimento', '<input id="gcEstab" autocomplete="off" maxlength="200" placeholder="Ex.: Posto Central" value="' + esc(v.estabelecimento) + '">') +
-        campo('gcCat', 'Categoria', '<select id="gcCat">' + op(D.CATEGORIAS.map(function (c) { return [c, c]; }), v.categoria, 'Escolha a categoria') + '</select>') +
+        (rb ? '<div id="gcItens">' + itens.map(cartaoItem).join('') + '</div><div class="gc-mais"><button type="button" class="btn btn-light" id="gcMais">+ Adicionar item</button><div id="gcTotal"></div></div><div class="fg gc-fg">' : blocoFotos('') + '<div class="fg gc-fg">' + camposItem(itens[0])) +
         (rb ? '' : campo('gcCartao', 'Cartão utilizado', '<select id="gcCartao">' + op(comigo.map(function (c) { return [c.id, nomeCartao(c.id)]; }).concat(antigos.map(function (c) { return [c.id, nomeCartao(c.id) + ' (já devolvido)']; })), v.cartao, 'Escolha o cartão') + '</select>')) +
         '<div class="field" data-gc-campo="gcObra"><label for="gcObraBtn">Obra <span class="req">*</span></label><div><button type="button" class="zz-obra-btn" id="gcObraBtn" data-obrabusca="1" aria-haspopup="listbox"><span></span></button><select hidden id="gcObra">' + obrasOp(v.obra) + '</select></div></div>' +
-        (rb ? '<div class="field"><label for="gcPix">Chave Pix para receber</label><input id="gcPix" autocomplete="off" maxlength="120" placeholder="Opcional" value="' + esc(v.pix) + '"></div>' : '') +
+        (rb ? campo('gcPix', 'Chave Pix para receber', '<input id="gcPix" autocomplete="off" maxlength="120" placeholder="CPF, celular, e-mail ou chave aleatória" value="' + esc(v.pix) + '">') : '') +
         campo('gcJust', 'Justificativa', '<textarea id="gcJust" rows="3" maxlength="2000" placeholder="Para que foi a compra">' + esc(v.justificativa) + '</textarea>', 'full') + '</div><div id="gcErro"></div>',
       foot: '<button class="btn btn-light" id="gcRasc">Salvar como rascunho</button><button class="btn btn-primary" id="gcEnviar">Enviar ao Financeiro</button>',
       after: function () {
-        var raiz = el('gcValor').closest('.modal');
-        var ler = function () { return { valor: lerMoeda(el('gcValor').value), justificativa: el('gcJust').value, data: el('gcData').value, cartao: rb ? '' : el('gcCartao').value, descricao: rb ? el('gcDesc').value : '', pix: rb ? el('gcPix').value : '', estabelecimento: el('gcEstab').value, categoria: el('gcCat').value, obra: el('gcObra').value }; };
+        var raiz = el('gcJust').closest('.modal');
+        var ler = function () { return { justificativa: el('gcJust').value, cartao: rb ? '' : el('gcCartao').value, pix: rb ? el('gcPix').value : '', obra: el('gcObra').value }; };
+        var lerItem = function (it) { var k = it.k; return { valor: lerMoeda(el('gcValor' + k).value), data: el('gcData' + k).value, descricao: rb ? el('gcDesc' + k).value : '', estabelecimento: el('gcEstab' + k).value, categoria: el('gcCat' + k).value }; };
+        var quantos = function () { return itens.reduce(function (n, it) { return n + it.comps.length; }, 0); };
         var guardar = function () {
           /* cópia no aparelho a cada mudança: não se perde com F5, queda de internet ou se o celular fechar o navegador ao abrir a câmera */
           if (!raiz.isConnected && !vivo) return Promise.resolve(); mexeu = true;
-          return D.guardarPendente(idP, { campos: ler(), chave: chave, desde: g && g.desde, comps: comps.map(function (c) { var x = Object.assign({}, c); delete x.url; return x; }) })
+          return D.guardarPendente(idP, { campos: ler(), chave: chave, desde: g && g.desde, itens: itens.map(function (it) { return Object.assign(lerItem(it), { comps: it.comps.map(function (c) { var x = Object.assign({}, c); delete x.url; return x; }) }); }) })
             .catch(function () { if (!semCopia) { semCopia = true; mostrarErro('gcErro', 'Este aparelho está sem espaço para guardar uma cópia do que você digitou. Não feche esta janela antes de salvar.'); } });
         };
         var t = null, depois = function () { clearTimeout(t); t = setTimeout(function () { if (vivo) guardar(); }, 300); };
         var limpaCampo = function (e) { var c = e.target.closest('[data-gc-campo]'); if (c) c.classList.remove('gc-falta'); };
-        var fotos = function () {
-          el('gcFotos').innerHTML = comps.map(function (c, i) {
+        var fotos = function (it) {
+          el('gcFotos' + it.k).innerHTML = it.comps.map(function (c, i) {
             return '<div class="gc-foto"><button type="button" class="gc-mini" data-foto="' + i + '" aria-label="Ampliar ' + esc(c.nome) + '"' + (c.blob ? '' : ' data-gc-arq="' + esc(c.caminho) + '"') + '>' + (c.tipo === 'application/pdf' ? '<b>PDF</b>' : c.blob ? '<img src="' + c.url + '" alt="">' : '') + '</button><div class="gc-fn">' + esc(c.nome) + '</div><div class="gc-fa"><button type="button" class="btn btn-light btn-sm" data-foto-trocar="' + i + '">Trocar</button><button type="button" class="btn btn-light btn-sm" data-foto-tirar="' + i + '">Remover</button></div></div>';
-          }).join(''); hidratar(el('gcFotos'));
+          }).join(''); hidratar(el('gcFotos' + it.k));
         };
         var escolhidos = function (inp) { var l = [].slice.call(inp.files || []); inp.value = ''; return l; };
-        var receber = async function (arqs, onde) {
+        var receber = async function (it, arqs, onde) {
+          var comps = it.comps;
           if (!arqs.length || enviando) return;
           el('gcErro').innerHTML = ''; lendo++;
           for (var k = 0; k < arqs.length; k++) {
-            try { if (onde < 0 && comps.length >= 20) throw new Error('São no máximo 20 comprovantes por ' + K.um + '.'); var c = await preparar(arqs[k]); if (!raiz.isConnected) { lendo--; return; } if (onde >= 0) comps[onde] = c; else comps.push(c); } catch (e) { mostrarErro('gcErro', e.message); }
+            try { if (onde < 0 && quantos() >= (rb ? 40 : 20)) throw new Error('São no máximo ' + (rb ? 40 : 20) + ' comprovantes por ' + K.um + '.'); var c = await preparar(arqs[k]); if (!raiz.isConnected) { lendo--; return; } if (onde >= 0) comps[onde] = c; else comps.push(c); } catch (e) { mostrarErro('gcErro', e.message); }
           }
-          lendo--; raiz.querySelector('[data-gc-campo=gcFotos]').classList.remove('gc-falta'); fotos(); guardar();
+          lendo--; if (itens.indexOf(it) < 0) return; el('gcFotos' + it.k).closest('.field').classList.remove('gc-falta'); fotos(it); guardar();
         };
-        [el('gcCam'), el('gcArq')].forEach(function (i) { if (i) i.onchange = function () { receber(escolhidos(i), -1); }; });
-        el('gcTroca').onchange = function () { receber(escolhidos(this), trocar); };
         /* colar: Ctrl+V na janela (print ou arquivo copiado) ou o botão */
         var colado = function (f) { return new File([f], 'imagem-colada-' + D.hoje() + '-' + String(Date.now()).slice(-6) + (f.type === 'image/jpeg' ? '.jpg' : '.png'), { type: f.type }); };
         var colar = function (e) {
           if (!raiz.isConnected) return document.removeEventListener('paste', colar);
           var arqs = [].slice.call((e.clipboardData && e.clipboardData.items) || []).filter(function (i) { return i.kind === 'file'; }).map(function (i) { return i.getAsFile(); }).filter(Boolean);
           if (!arqs.length || (e.target.closest && e.target.closest('textarea,input') && e.clipboardData.getData('text/plain'))) return;
-          e.preventDefault(); receber(arqs.map(function (f) { return /^image\.\w+$/i.test(f.name) ? colado(f) : f; }), -1);
+          e.preventDefault(); receber(ativo, arqs.map(function (f) { return /^image\.\w+$/i.test(f.name) ? colado(f) : f; }), -1);
         };
         document.addEventListener('paste', colar);
-        el('gcColar').onclick = async function () {
+        var colarBotao = async function (it) {
           var its; el('gcErro').innerHTML = '';
           if (!navigator.clipboard || !navigator.clipboard.read) return mostrarErro('gcErro', 'Este navegador não deixa o botão ler a imagem copiada. ' + (toque ? 'Escolha a foto pelo botão Galeria ou PDF.' : 'Use Ctrl+V.'));
           try { its = await navigator.clipboard.read(); } catch (e) { return mostrarErro('gcErro', 'O navegador não liberou a leitura da imagem copiada. ' + (toque ? 'Permita colar quando ele perguntar, ou escolha a foto pelo botão Galeria ou PDF.' : 'Use Ctrl+V.')); }
-          for (var k = 0; k < its.length; k++) { var tp1 = its[k].types.find(function (x) { return /^image\/(png|jpeg)$/.test(x); }); if (tp1) return receber([colado(await its[k].getType(tp1))], -1); }
+          for (var k = 0; k < its.length; k++) { var tp1 = its[k].types.find(function (x) { return /^image\/(png|jpeg)$/.test(x); }); if (tp1) return receber(it, [colado(await its[k].getType(tp1))], -1); }
           mostrarErro('gcErro', 'Não há imagem copiada. Copie o print ou a foto e tente de novo.' + (toque ? '' : ' Para arquivo copiado do computador, use Ctrl+V.'));
         };
-        el('gcFotos').onclick = function (e) {
-          var b = e.target.closest('button'); if (!b || enviando) return;
-          if (b.dataset.foto) ampliar(comps, +b.dataset.foto);
-          else if (b.dataset.fotoTrocar) { trocar = +b.dataset.fotoTrocar; el('gcTroca').click(); }
-          else { comps.splice(+b.dataset.fotoTirar, 1); fotos(); guardar(); }
+        /* duplicidade: avisa enquanto a pessoa digita e de novo ao enviar */
+        var tDup = null, voltaDup = 0, aceito = '';
+        var checarDup = async function () {
+          var minha = ++voltaDup, its = itens.slice(), xs = its.map(lerItem), rep = repetidos(xs), achou = [];
+          try { achou = await D.duplicados(xs.map(function (x) { return { valor: x.valor || null, data: x.data || null }; }), g ? g.id : ''); } catch (e) { }
+          if (minha !== voltaDup || !raiz.isConnected) return null;
+          var txts = its.map(function (it, i) {
+            var p = lista1(achou.filter(function (h) { return h.i === i; }).map(txtFora).concat(rep.filter(function (q) { return q[1] === i + 1; }).map(function (q) { return 'item ' + q[0]; }))), o = el('gcDup' + it.k);
+            if (o) o.innerHTML = p ? '<div class="note w"><b>Possível duplicidade:</b> mesma data e mesmo valor em: ' + p + '.</div>' : '';
+            return p && xs[i].data + '|' + xs[i].valor + '|' + p;
+          }).filter(Boolean);
+          if (txts.join() !== aceito) { aceito = ''; el('gcEnviar').textContent = 'Enviar ao Financeiro'; }
+          return txts;
         };
-        el('gcValor').oninput = function () { var n = lerMoeda(this.value); this.value = n ? moeda(n).slice(3) : ''; };
+        var verDup = function () { clearTimeout(tDup); tDup = setTimeout(function () { if (!enviando) checarDup(); }, 500); };
+        /* liga os botões e campos de uma compra */
+        var ligar = function (it) {
+          var k = it.k, trocar = -1;
+          [el('gcCam' + k), el('gcArq' + k)].forEach(function (i) { if (i) i.onchange = function () { receber(it, escolhidos(i), -1); }; });
+          el('gcTroca' + k).onchange = function () { receber(it, escolhidos(this), trocar); };
+          el('gcColar' + k).onclick = function () { colarBotao(it); };
+          el('gcFotos' + k).onclick = function (e) {
+            var b = e.target.closest('button'); if (!b || enviando) return;
+            if (b.dataset.foto) ampliar(it.comps, +b.dataset.foto);
+            else if (b.dataset.fotoTrocar) { trocar = +b.dataset.fotoTrocar; el('gcTroca' + k).click(); }
+            else { it.comps.splice(+b.dataset.fotoTirar, 1); fotos(it); guardar(); }
+          };
+          el('gcValor' + k).oninput = function () { var n = lerMoeda(this.value); this.value = n ? moeda(n).slice(3) : ''; numerar(); };
+          ['gcValor', 'gcData'].forEach(function (i) { el(i + k).addEventListener('input', verDup); });
+          fotos(it);
+        };
+        /* números, total e item que recebe o Ctrl+V: o último em que a pessoa mexeu */
+        var numerar = function () {
+          if (!rb) return; var varios = itens.length > 1;
+          itens.forEach(function (it, i) { var c = raiz.querySelector('[data-gc-item="' + it.k + '"]'); c.querySelector('h4').textContent = 'Item ' + (i + 1); c.querySelector('[data-gc-tira-item]').hidden = !varios; c.classList.toggle('ativo', varios && it === ativo); });
+          el('gcTotal').innerHTML = varios ? itens.length + ' itens · Total <b>' + moeda(soma(itens.map(lerItem))) + '</b>' : '';
+        };
+        if (rb) {
+          var focar = function (e) { var c = e.target.closest('[data-gc-item]'), it = c && itens.find(function (x) { return x.k === c.dataset.gcItem; }); if (it && it !== ativo) { ativo = it; numerar(); } };
+          el('gcItens').addEventListener('focusin', focar); el('gcItens').addEventListener('pointerdown', focar);
+          el('gcMais').onclick = function () {
+            if (enviando) return; if (itens.length >= 40) return mostrarErro('gcErro', 'São no máximo 40 itens por reembolso.');
+            ativo = novoItem(); itens.push(ativo); el('gcItens').insertAdjacentHTML('beforeend', cartaoItem(ativo)); ligar(ativo); numerar(); guardar();
+            rolar(raiz.querySelector('[data-gc-item="' + ativo.k + '"]'), true);
+          };
+          el('gcItens').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-gc-tira-item]'); if (!b || enviando || itens.length < 2) return;
+            var c = b.closest('[data-gc-item]'), it = itens.find(function (x) { return x.k === c.dataset.gcItem; }), x = lerItem(it);
+            /* item já preenchido pede um segundo toque */
+            if ((it.comps.length || x.valor || x.descricao.trim()) && !b.dataset.certeza) { b.dataset.certeza = '1'; b.textContent = 'Toque de novo para remover'; setTimeout(function () { delete b.dataset.certeza; b.textContent = 'Remover item'; }, 4000); return; }
+            itens.splice(itens.indexOf(it), 1); c.remove(); if (ativo === it) ativo = itens[itens.length - 1]; numerar(); verDup(); guardar();
+          });
+        }
+        itens.forEach(ligar); numerar(); verDup();
         var obraTxt = function () { var o = el('gcObra').selectedOptions[0]; el('gcObraBtn').querySelector('span').textContent = o ? o.textContent : 'Escolha a obra'; };
         el('gcObra').addEventListener('change', obraTxt); obraTxt();
         raiz.addEventListener('input', function (e) { limpaCampo(e); depois(); }); raiz.addEventListener('change', function (e) { if (e.target.type === 'file') return; limpaCampo(e); depois(); });
         if (el('gcZerar')) el('gcZerar').onclick = async function () { vivo = false; clearTimeout(t); await D.limparPendente(idP).catch(function () { }); abrirForm(id, tp); };
         var salvar = async function (enviar) {
           if (enviando) return; if (lendo) return mostrarErro('gcErro', 'Aguarde a foto terminar de carregar.');
-          var c = ler(), falta = [];
+          var c = ler(), xs = itens.map(lerItem), falta = [];
+          var marca = function (idc) { raiz.querySelector('[data-gc-campo="' + idc + '"]').classList.add('gc-falta'); };
           el('gcErro').innerHTML = ''; raiz.querySelectorAll('.gc-falta').forEach(function (x) { x.classList.remove('gc-falta'); });
-          if (c.data && c.data > D.hoje()) { raiz.querySelector('[data-gc-campo=gcData]').classList.add('gc-falta'); return mostrarErro('gcErro', 'A data da compra não pode ser futura.'); }
+          var futura = xs.findIndex(function (x) { return x.data && x.data > D.hoje(); });
+          if (futura >= 0) { marca('gcData' + itens[futura].k); return mostrarErro('gcErro', 'A data da compra não pode ser futura.'); }
           if (enviar) {
-            [['gcFotos', 'foto do comprovante', !comps.length], ['gcValor', 'valor', !c.valor], ['gcData', 'data da compra', !c.data], ['gcDesc', 'o que foi comprado', rb && !c.descricao.trim()], ['gcEstab', 'estabelecimento', !c.estabelecimento.trim()], ['gcCat', 'categoria', !c.categoria], ['gcCartao', 'cartão utilizado', !rb && !c.cartao], ['gcObra', 'obra', !c.obra], ['gcJust', 'justificativa', !c.justificativa.trim()]]
-              .forEach(function (f) { if (f[2]) { falta.push(f[1]); raiz.querySelector('[data-gc-campo=' + f[0] + ']').classList.add('gc-falta'); } });
-            if (falta.length) { mostrarErro('gcErro', 'Falta preencher: ' + falta.join(', ') + '.'); return raiz.querySelector('.gc-falta').scrollIntoView({ block: 'center' }); }
+            var ver = function (f, k, n) { if (f[2]) { falta.push(f[1] + n); marca(f[0] + k); } };
+            xs.forEach(function (x, i) {
+              [['gcFotos', 'foto do comprovante', !itens[i].comps.length], ['gcValor', 'valor', !x.valor], ['gcData', 'data da compra', !x.data], ['gcDesc', 'o que foi comprado', rb && !x.descricao.trim()], ['gcEstab', 'estabelecimento', !x.estabelecimento.trim()], ['gcCat', 'categoria', !x.categoria]]
+                .forEach(function (f) { ver(f, itens[i].k, xs.length > 1 ? ' (item ' + (i + 1) + ')' : ''); });
+            });
+            [['gcCartao', 'cartão utilizado', !rb && !c.cartao], ['gcObra', 'obra', !c.obra], ['gcPix', 'chave Pix', rb && !c.pix.trim()], ['gcJust', 'justificativa', !c.justificativa.trim()]].forEach(function (f) { ver(f, '', ''); });
+            if (falta.length) { mostrarErro('gcErro', 'Falta preencher: ' + falta.join(', ') + '.'); return rolar(raiz.querySelector('.gc-falta'), true); }
+          }
+          if (enviar) {
+            enviando = true; clearTimeout(tDup); var dup = await checarDup(); enviando = false; if (!raiz.isConnected) return;
+            if (dup && dup.length && dup.join() !== aceito) {
+              aceito = dup.join(); el('gcEnviar').textContent = 'Enviar mesmo assim';
+              el('gcErro').innerHTML = '<div class="note w" role="alert"><b>Possível duplicidade.</b> Já existe lançamento com a mesma data e o mesmo valor. Confira antes de enviar; se for outra compra, toque em Enviar mesmo assim.</div>';
+              return rolar(el('gcErro'));
+            }
           }
           enviando = true; clearTimeout(t); var bts = [el('gcRasc'), el('gcEnviar')], b = enviar ? bts[1] : bts[0], rot = b.textContent; bts.forEach(function (x) { x.disabled = true; }); b.textContent = enviar ? 'Enviando…' : 'Salvando…';
           var volta = function (m) { enviando = false; if (!raiz.isConnected) return avisar(esc(m)); bts.forEach(function (x) { x.disabled = false; }); b.textContent = rot; mostrarErro('gcErro', 'Não foi salvo: ' + m + ' O que você digitou continua aqui. Tente de novo.'); };
           await guardar();
+          var comps = itens.reduce(function (l, it) { return l.concat(it.comps); }, []);
           try { for (var k = 0; k < comps.length; k++) if (!comps[k].caminho) comps[k].caminho = await D.subir(comps[k]); } catch (e) { return volta(e.message); }
-          var r; try { r = await D.acao(K.acao + '_salvar', { id: g ? g.id : '', chave: chave, enviar: enviar, valor: c.valor || '', justificativa: c.justificativa, data: c.data, cartao: c.cartao, descricao: c.descricao, pix: c.pix, estabelecimento: c.estabelecimento, categoria: c.categoria, sem_obra: c.obra === '__SEM__', obra: c.obra === '__SEM__' ? '' : c.obra,
-            comprovantes: comps.map(function (x) { return { id: x.id, nome: x.nome, tipo: x.tipo, tamanho: x.tamanho, caminho: x.caminho }; }) }); } catch (e) { return volta(e.message); }
+          var anexos = function (l) { return l.map(function (x) { return { id: x.id, nome: x.nome, tipo: x.tipo, tamanho: x.tamanho, caminho: x.caminho }; }); };
+          var dados = { id: g ? g.id : '', chave: chave, enviar: enviar, justificativa: c.justificativa, sem_obra: c.obra === '__SEM__', obra: c.obra === '__SEM__' ? '' : c.obra };
+          var compras = xs.map(function (x, i) { return Object.assign(x, { valor: x.valor || '', comprovantes: anexos(itens[i].comps) }); });
+          Object.assign(dados, rb ? { pix: c.pix, itens: compras } : Object.assign({ cartao: c.cartao }, compras[0]));
+          var r; try { r = await D.acao(K.acao + '_salvar', dados); } catch (e) { return volta(e.message); }
           vivo = false; await D.limparPendente(idP).catch(function () { });
           /* fotos retiradas de um rascunho nunca enviado saem do armazenamento; depois do envio ficam guardadas */
           if (g && !g.enviado_em) g.comprovantes.forEach(function (x) { if (!comps.some(function (y) { return y.caminho === x.caminho; })) Promise.resolve(D.apagar(x.caminho)).catch(function () { }); });
@@ -409,28 +494,43 @@
           fim(enviar ? '<b>' + r.id + ' enviado ao Financeiro.</b>' : '<b>' + r.id + ' salvo como rascunho.</b>');
         };
         el('gcRasc').onclick = function () { salvar(false); }; el('gcEnviar').onclick = function () { salvar(true); };
-        fotos();
       }
     });
   }
 
   /* ---------- gasto aberto ---------- */
+  /* mesma data e mesmo valor em qualquer gasto no cartão ou reembolso já enviado e não reprovado. É só alerta: não bloqueia nada */
   function duplicados(g) {
-    if (!ree(g)) return duplicadosCartao(g);
-    var igual = function (x) { return x.id !== g.id && x.data === g.data && Number(x.valor) === Number(g.valor) && x.enviado_em && x.situacao !== 'reprovado'; };
-    return mem.reembolsos.filter(function (x) { return igual(x) && x.usuario === g.usuario; }).concat(mem.gastos.filter(igual));
+    if (g.situacao === 'reprovado') return [];
+    return mem.gastos.concat(mem.reembolsos).filter(function (x) { return x.id !== g.id && x.enviado_em && x.situacao !== 'reprovado' && itensDe(x).some(function (a) { return a.valor && a.data && itensDe(g).some(function (b) { return a.data === b.data && Number(a.valor) === Number(b.valor); }); }); });
   }
-  function duplicadosCartao(g) { return mem.gastos.filter(function (x) { return x.id !== g.id && x.cartao && x.cartao === g.cartao && x.data === g.data && Number(x.valor) === Number(g.valor) && x.enviado_em && x.situacao !== 'reprovado'; }); }
+  /* dentro da mesma solicitação */
+  function repetidos(its) { var v = {}, l = []; its.forEach(function (x, i) { if (!x.valor || !x.data) return; var k = x.data + '|' + Number(x.valor); if (v[k]) l.push([v[k], i + 1]); else v[k] = i + 1; }); return l; }
+  function txtRepetidos(l) { return l.map(function (p) { return 'os itens ' + p[0] + ' e ' + p[1] + ' têm a mesma data e o mesmo valor'; }).join('; '); }
+  function nomeDup(d) { return d.map(function (x) { return x.id + ' (' + [x.estabelecimento, x.nome].filter(Boolean).map(esc).join(', ') + ')'; }).join(', '); }
+  function marcaDup(g) { return duplicados(g).length || repetidos(itensDe(g)).length ? '<div class="gc-sub gc-dup">Possível duplicidade</div>' : ''; }
+  /* o que o banco achou nos lançamentos de outras pessoas, sem dizer de quem é */
+  function txtFora(h) { return h.id ? h.id : 'um ' + (h.tipo === 'RB' ? 'reembolso' : 'gasto no cartão') + ' de outra pessoa'; }
+  function lista1(l) { return l.filter(function (x, i) { return l.indexOf(x) === i; }).join(', '); }
   function avisoDup(g) {
-    if (!podeFin()) return ''; var d = duplicados(g);
-    return d.length ? '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade:</b> ' + (ree(g) ? 'mesma data e valor de ' : 'mesmo cartão, data e valor de ') + d.map(function (x) { return x.id + ' (' + esc(x.estabelecimento) + ', ' + esc(x.nome) + ')'; }).join(' e ') + '. É só um alerta.</div>' : '';
+    var d = duplicados(g), q = repetidos(itensDe(g)), p = [];
+    if (q.length) p.push(txtRepetidos(q)); if (d.length) p.push('mesma data e mesmo valor de ' + nomeDup(d));
+    return '<div id="gcDupVer">' + (p.length ? '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade:</b> ' + p.join('; ') + '. É só um alerta.</div>' : '') + '</div>';
+  }
+  /* quem lança só enxerga os próprios; o banco responde se há igual de outra pessoa */
+  function dupDeOutros(g) {
+    if (podeFin() || g.situacao === 'reprovado') return;
+    D.duplicados(itensDe(g).map(function (x) { return { valor: x.valor, data: x.data }; }), g.id).then(function (l) {
+      var o = el('gcDupVer'), f = l.filter(function (h) { return !h.id; });
+      if (o && f.length) o.insertAdjacentHTML('beforeend', '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade:</b> mesma data e mesmo valor de ' + lista1(f.map(txtFora)) + '. É só um alerta.</div>');
+    }, function () { });
   }
   /* ---------- leitura do comprovante por IA: só alerta, quem decide é a pessoa ---------- */
   function leitura(g) { var l = mem.leituras.find(function (x) { return x.id === g.id; }); return l && l.caminhos.join('|') === g.comprovantes.map(function (c) { return c.caminho; }).join('|') ? l : null; }
   function diferencas(g) {
     var l = leitura(g), d = []; if (!l || l.situacao !== 'pronta') return d;
     if (l.valor != null && Number(l.valor) !== Number(g.valor)) d.push(['Valor', moeda(g.valor), moeda(l.valor)]);
-    if (l.data && l.data !== g.data) d.push(['Data', br(g.data), br(l.data)]);
+    if (itensDe(g).length < 2 && l.data && l.data !== g.data) d.push(['Data', br(g.data), br(l.data)]);
     return d;
   }
   function listaLeitura(g) { return diferencas(g).map(function (d) { return '<div class="gc-sub gc-dup">' + d[0] + ' diferente da foto</div>'; }).join(''); }
@@ -438,10 +538,10 @@
     var l = leitura(g), nota = function (c, h) { return '<div class="note ' + c + '" style="margin-bottom:12px">' + h + '</div>'; }, bt = ' <button type="button" class="btn btn-light btn-sm" data-gc-reler="' + g.id + '">Ler de novo</button>';
     if (erro || (l && l.situacao === 'falhou')) return nota('i', '<b>Leitura automática da foto não feita:</b> ' + esc(erro || l.erro) + ' Confira pela foto.' + bt);
     if (!l || l.situacao === 'lendo') return nota('i', 'Lendo o comprovante…');
-    var d = diferencas(g), lido = [l.valor != null && moeda(l.valor), l.data && br(l.data), l.estabelecimento && esc(l.estabelecimento)].filter(Boolean).join(' · ');
+    var d = diferencas(g), um = itensDe(g).length < 2, lido = [l.valor != null && moeda(l.valor) + (um ? '' : ' no total'), um && l.data && br(l.data), um && l.estabelecimento && esc(l.estabelecimento)].filter(Boolean).join(' · ');
     if (d.length) return nota('w', '<b>Diferente da foto:</b> ' + d.map(function (x) { return x[0].toLowerCase() + ' digitad' + (x[0] === 'Data' ? 'a' : 'o') + ' ' + x[1] + ', na foto ' + x[2]; }).join('; ') + '. A leitura é automática e pode errar; confira na foto.');
     if (l.valor == null) return nota('i', '<b>Não foi possível ler o valor na foto.</b> Confira pela foto.' + (lido ? ' Lido: ' + lido + '.' : ''));
-    return nota('i', 'Leitura automática da foto: ' + lido + '. O valor' + (l.data ? ' e a data conferem' : ' confere') + ' com o digitado.');
+    return nota('i', 'Leitura automática da foto: ' + lido + '. O valor' + (um && l.data ? ' e a data conferem' : ' confere') + ' com o digitado.');
   }
   function pintaLeitura(erro) { var e = el('gcLeitura'), g = e && gasto(e.dataset.gasto); if (g) e.innerHTML = blocoLeitura(g, erro); }
   async function lerFoto(id, deNovo) {
@@ -452,18 +552,22 @@
   function verGasto(id) {
     var g = gasto(id); if (!g) return;
     var rb = ree(g), K = TIPO[tipo(g)], meu = g.usuario === eu().u, conf = podeFin() && !meu && g.situacao === 'conferencia', solto = !rb && podeFin() && !meu && g.situacao === 'aprovado';
-    var c0 = g.comprovantes[0];
+    var c0 = g.comprovantes[0], its = itensDe(g), varios = its.length > 1, de = 0;
     janela({
-      title: g.id + (g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
+      title: g.id + (varios ? ' · ' + its.length + ' itens' : g.estabelecimento ? ' · ' + g.estabelecimento : ''), kick: K.tela, sub: 'Lançado por ' + g.nome, wide: 'xw',
       body: avisoDup(g) + (podeFin() && g.enviado_em && c0 && (conf || leitura(g)) ? '<div id="gcLeitura" data-gasto="' + g.id + '">' + blocoLeitura(g) + '</div>' : '') + (g.motivo ? '<div class="note d" style="margin-bottom:12px"><b>Motivo:</b> ' + esc(g.motivo) + '</div>' : '') +
         (podeFin() && meu && g.situacao === 'conferencia' ? '<div class="note w" style="margin-bottom:12px">Este ' + K.um + ' foi lançado por você. Outra pessoa do Financeiro ou da Direção precisa conferir.</div>' : '') +
-        '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>' +
-        '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div><div class="dl">' +
-        (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + dado('Estabelecimento', esc(g.estabelecimento || '—')) + (rb ? dado('Chave Pix', esc(g.pix || '—')) : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
+        (varios ? '<div><div>' : '<div class="gc-dupla"><div class="gc-lado">' + (c0 ? '<button type="button" class="gc-grande" data-gc-zoom="' + g.id + '|0"' + (c0.tipo === 'application/pdf' ? '>' + 'Comprovante em PDF<br><b>Clique para abrir</b>' : ' data-gc-arq="' + esc(c0.caminho) + '">') + '</button>' + (g.comprovantes.length > 1 ? miniaturas(g) : '') + '<div class="xs muted">Clique no comprovante para ampliar</div>' : '<div class="empty">Sem comprovante</div>') + '</div><div>') +
+        '<div class="gc-topo"><div class="gc-total">' + (g.valor ? moeda(g.valor) : 'Sem valor') + '</div>' + selo(g) + '</div>' + (varios ? '<div class="sec"><h4>' + its.length + ' itens</h4>' + its.map(function (x, i) {
+          var m = miniaturas(g, x.comprovantes, de); de += x.comprovantes.length;
+          return '<div class="gc-item rel">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.estabelecimento || '—') + ' · ' + esc(x.categoria || '—') + '</small></div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b></div>';
+        }).join('') + '<div class="xs muted">Clique no comprovante para ampliar</div></div>' : '') + '<div class="dl">' +
+        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + dado('Estabelecimento', esc(g.estabelecimento || '—'))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', esc(nomeObra(g)), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
         dado('Lançado por', esc(g.nome)) + dado('Enviado em', quando(g.enviado_em)) + dado('Conferido por', esc(g.conferido_nome || '—')) + (rb ? dado('Título a pagar', !g.titulo ? '—' : podeFin() && titulo(g) ? '<button type="button" class="btn btn-light btn-sm" data-gc-tit="' + esc(g.titulo) + '">Abrir ' + esc(g.titulo) + '</button>' : esc(g.titulo)) : dado('Relatório', esc(g.relatorio || '—'))) + '</div>' + historico(g.id) + '</div></div>',
       foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button><button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '">Aprovar</button>'
         : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + '<button class="btn btn-primary" data-close="1">Fechar</button>'
     });
+    dupDeOutros(g);
     if (conf && c0 && !leitura(g)) lerFoto(g.id);
   }
   async function decidir(dec, id, b, depois) {
@@ -480,10 +584,11 @@
   var CATS = ['Mão de obra direta', 'Material aplicado', 'Ferramenta e consumo', 'Locação e terceiro', 'Veículos', 'EPI', 'Estrutura'];
   var CAT_TITULO = { 'Combustível': 'Veículos', 'Manutenção de veículo': 'Veículos', 'Pedágio/Estacionamento': 'Veículos', 'Material': 'Material aplicado', 'Ferramenta': 'Ferramenta e consumo' };
   function aprovarReembolso(g) {
+    var its = itensDe(g);
     var op = function (l, v) { return l.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
-    perguntar({ titulo: 'Aprovar e gerar título a pagar', kick: g.id + ' · ' + moeda(g.valor), texto: 'O título a pagar de <b>' + moeda(g.valor) + '</b> para <b>' + esc(g.nome) + '</b> é criado agora, já em aberto na tela Títulos.' + (g.pix ? ' Chave Pix: <b>' + esc(g.pix) + '</b>.' : ''),
+    perguntar({ titulo: 'Aprovar e gerar título a pagar', kick: g.id + ' · ' + moeda(g.valor), texto: 'O título a pagar de <b>' + moeda(g.valor) + '</b> para <b>' + esc(g.nome) + '</b> é criado agora, já em aberto na tela Títulos.' + (g.pix ? ' Chave Pix: <b>' + esc(g.pix) + '</b>.' : '') + (marcaDup(g) ? '<br><br><b class="gc-dup">Atenção:</b> há possível duplicidade neste reembolso.' : ''),
       extra: '<div class="fg gc-fg"><div class="field"><label for="gcPVenc">Pagar até <span class="req">*</span></label><input type="date" id="gcPVenc" min="' + D.hoje() + '"></div><div class="field"><label for="gcPForma">Forma de pagamento <span class="req">*</span></label><select id="gcPForma">' + op(D.FORMAS, 'PIX') + '</select></div>' +
-        '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, CAT_TITULO[g.categoria]) + '</select></div></div>',
+        '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, its.every(function (x) { return CAT_TITULO[x.categoria] === CAT_TITULO[its[0].categoria]; }) ? CAT_TITULO[its[0].categoria] : '') + '</select></div></div>',
       botao: 'Aprovar e gerar título', classe: 'btn-ok', acao: 'reembolso_conferir', dados: { id: g.id, decisao: 'aprovar', desde: g.desde },
       mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value }; },
       depois: function (r) { fim('<b>' + g.id + ' aprovado.</b> Título ' + r.titulo + ' criado em Títulos.'); } });
@@ -493,7 +598,7 @@
   function sel(id, rot, lista, atual, todos) { return '<div class="erp-fgroup"><label for="' + id + '">' + rot + '</label><select id="' + id + '" class="' + (atual ? 'is-active' : '') + '"><option value="">' + todos + '</option>' + lista.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === atual ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>'; }
   function unicos(l, chave, nome) { var m = {}; l.forEach(function (g) { var k = chave(g); if (k) m[k] = nome(g); }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return alfa(a[1], b[1]); }); }
   function chaveObra(g) { return g.sem_obra ? '__SEM__' : g.obra; }
-  function passa(g, f) { return (!f.de || g.data >= f.de) && (!f.ate || g.data <= f.ate) && (!f.usuario || g.usuario === f.usuario) && (!f.cartao || g.cartao === f.cartao) && (!f.obra || chaveObra(g) === f.obra) && (!f.categoria || g.categoria === f.categoria) && (!f.situacao || sit(g) === f.situacao); }
+  function passa(g, f) { return itensDe(g).some(function (x) { return (!f.de || x.data >= f.de) && (!f.ate || x.data <= f.ate) && (!f.categoria || x.categoria === f.categoria); }) && (!f.usuario || g.usuario === f.usuario) && (!f.cartao || g.cartao === f.cartao) && (!f.obra || chaveObra(g) === f.obra) && (!f.situacao || sit(g) === f.situacao); }
   function abaConferencia(tp) {
     var rb = tp === 'RB', S = rb ? SITB : SIT, K = TIPO[tp], base = lista(tp).filter(function (g) { return g.enviado_em; }).sort(recente), f = filtros[tp], vis = base.filter(function (g) { return passa(g, f); });
     var data = function (id, rot, v) { return '<div class="erp-fgroup"><label for="' + id + '">' + rot + '</label><input type="date" id="' + id + '" value="' + v + '"></div>'; };
@@ -503,7 +608,7 @@
       sel('gcFSit', 'Situação', Object.keys(S).filter(function (k) { return k !== 'rascunho'; }).map(function (k) { return [k, S[k][0]]; }), f.situacao, 'Todas') +
       '<div class="erp-fb-meta"><span class="erp-fb-cnt">' + vis.length + ' registro(s) · ' + moeda(soma(vis)) + '</span><button type="button" class="erp-freset" data-gc-limpar="1"' + (JSON.stringify(f) === JSON.stringify(F0) ? ' disabled' : '') + '>' + A().M.x() + ' Limpar filtros</button></div></div></div>' +
       '<div class="card">' + tabela(['Número', 'Data', 'Colaborador', rb ? 'O que foi comprado' : 'Estabelecimento', 'Obra', 'Valor', 'Situação', ''], vis.map(function (g) {
-        return ['<b>' + g.id + '</b>', br(g.data), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + (rb ? esc(g.estabelecimento) + ' · ' : '') + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + (duplicados(g).length ? '<div class="gc-sub gc-dup">Possível duplicidade</div>' : '') + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
+        return ['<b>' + g.id + '</b>', periodo(g), esc(g.nome) + (rb ? '' : '<div class="gc-sub">' + esc(nomeCartao(g.cartao)) + '</div>'), esc(rb ? g.descricao : g.estabelecimento) + '<div class="gc-sub">' + (rb ? esc(g.estabelecimento) + ' · ' : '') + esc(g.categoria) + '</div>', esc(nomeObra(g)), '<b class="gc-val">' + moeda(g.valor) + '</b>' + marcaDup(g) + listaLeitura(g), selo(g), '<div class="gc-ac"><button class="btn ' + (g.situacao === 'conferencia' && podeFin() ? 'btn-primary' : 'btn-light') + ' btn-sm" data-gc-ver="' + g.id + '">' + (g.situacao === 'conferencia' && podeFin() ? 'Conferir' : 'Ver') + '</button></div>'];
       }), f.situacao === 'conferencia' ? 'Nenhum ' + K.um + ' aguardando conferência.' : 'Nenhum ' + K.um + ' com estes filtros.') + '</div>' + legenda(S, 'Legenda de situação dos ' + K.um + 's');
   }
   function abaRelatorios() {
@@ -568,7 +673,7 @@
           if (!marc || (mudou && !r)) marc = ids.slice(); else marc = marc.filter(function (x) { return ids.indexOf(x) >= 0; });
           el('gcRLista').innerHTML = visiveis.length ? '<label class="gc-todos"><input type="checkbox" id="gcRTodos"> Marcar todos</label>' + visiveis.map(function (g) {
             var q = r && r.em_questao.indexOf(g.id) >= 0, dentro = r && r.situacao === 'devolvido' && g.relatorio === r.id;
-            return '<div class="gc-item' + (q ? ' questao' : '') + '"><label><input type="checkbox" data-gc-inc="' + g.id + '"' + (marc.indexOf(g.id) >= 0 ? ' checked' : '') + '><span class="gc-it"><b>' + g.id + ' · ' + esc(g.estabelecimento) + '</b><small>' + br(g.data) + ' · ' + esc(g.nome) + ' · ' + esc(g.categoria) + ' · ' + esc(nomeObra(g)) + '</small>' + (q ? '<small class="gc-mot">Marcado pela Direção</small>' : '') + '</span></label><b class="gc-val">' + moeda(g.valor) + '</b><div class="gc-ac"><button type="button" class="btn btn-light btn-sm" data-gc-zoom="' + g.id + '|0">Comprovante</button>' + (dentro ? '<button type="button" class="btn btn-light btn-sm" data-gc-rdec="devolver|' + g.id + '">Devolver a quem lançou</button><button type="button" class="btn btn-light btn-sm" data-gc-rdec="reprovar|' + g.id + '">Reprovar</button>' : '') + '</div></div>';
+            return '<div class="gc-item' + (q ? ' questao' : '') + '"><label><input type="checkbox" data-gc-inc="' + g.id + '"' + (marc.indexOf(g.id) >= 0 ? ' checked' : '') + '><span class="gc-it"><b>' + g.id + ' · ' + esc(g.estabelecimento) + '</b><small>' + br(g.data) + ' · ' + esc(g.nome) + ' · ' + esc(g.categoria) + ' · ' + esc(nomeObra(g)) + '</small>' + (q ? '<small class="gc-mot">Marcado pela Direção</small>' : '') + (marcaDup(g) ? '<small class="gc-dup">Possível duplicidade com ' + nomeDup(duplicados(g)) + '</small>' : '') + '</span></label><b class="gc-val">' + moeda(g.valor) + '</b><div class="gc-ac"><button type="button" class="btn btn-light btn-sm" data-gc-zoom="' + g.id + '|0">Comprovante</button>' + (dentro ? '<button type="button" class="btn btn-light btn-sm" data-gc-rdec="devolver|' + g.id + '">Devolver a quem lançou</button><button type="button" class="btn btn-light btn-sm" data-gc-rdec="reprovar|' + g.id + '">Reprovar</button>' : '') + '</div></div>';
           }).join('') + '<div class="gc-soma" id="gcRSoma"></div>' : '<div class="empty">Nenhum gasto aprovado e livre neste período e filtros.</div>'; somar();
         };
         var somar = function () { var l = visiveis.filter(function (g) { return marc.indexOf(g.id) >= 0; }); if (el('gcRSoma')) { el('gcRSoma').innerHTML = plural(l.length, 'gasto marcado', 'gastos marcados') + ' · <b>' + moeda(soma(l)) + '</b>'; el('gcRTodos').checked = l.length === visiveis.length; } };
@@ -593,17 +698,19 @@
   /* ---------- relatório aberto (prévia, consulta e decisão da Direção) ---------- */
   function totais(gs, chave) { var m = {}; gs.forEach(function (g) { var k = chave(g); (m[k] = m[k] || []).push(g); }); return Object.keys(m).map(function (k) { return [k, soma(m[k]), m[k].length]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function quadros(gs) { return [['Por colaborador', totais(gs, function (g) { return g.nome; })], ['Por cartão', totais(gs, function (g) { return nomeCartao(g.cartao); })], ['Por categoria', totais(gs, function (g) { return g.categoria; })], ['Por obra', totais(gs, nomeObra)]]; }
+  function dupRel(gs) { return gs.filter(function (g) { return duplicados(g).length; }); }
+  function avisoDupRel(gs) { var d = dupRel(gs); return d.length ? '<div class="note w" style="margin-bottom:12px"><b>Possível duplicidade</b> (mesma data e mesmo valor): ' + d.map(function (g) { return g.id + ' igual a ' + nomeDup(duplicados(g)); }).join('; ') + '. É só um alerta.</div>' : ''; }
   function verRelatorio(id) {
     var r = relatorio(id); if (!r) return;
     var gs = doRel(r), fin = podeFin(), ed = fin && /^(rascunho|devolvido)$/.test(r.situacao), dir = meuPerfil('diretoria') && r.situacao === 'direcao';
     janela({
       title: r.id, kick: 'Relatório de gastos no cartão', sub: 'Compras de ' + br(r.inicio) + ' a ' + br(r.fim), wide: 'xw',
-      body: (r.situacao === 'devolvido' ? '<div class="note d" style="margin-bottom:12px"><b>Devolvido pela Direção (' + esc(r.decidido_nome) + '):</b> ' + esc(r.motivo) + '</div>' : '') +
+      body: (r.situacao === 'devolvido' ? '<div class="note d" style="margin-bottom:12px"><b>Devolvido pela Direção (' + esc(r.decidido_nome) + '):</b> ' + esc(r.motivo) + '</div>' : '') + avisoDupRel(gs) +
         '<div class="gc-topo"><div><div class="gc-total">' + moeda(soma(gs)) + '</div><div class="xs muted">' + plural(gs.length, 'gasto', 'gastos') + '</div></div>' + selo(r, true) + '</div><div class="dl">' +
         dado('Responsável no Financeiro', esc(r.enviado_nome || r.criado_nome)) + dado('Enviado à Direção', quando(r.enviado_em)) + (r.situacao === 'aprovado' ? dado('Aprovado por', esc(r.decidido_nome)) + dado('Aprovado em', quando(r.decidido_em)) : '') + (r.observacoes ? dado('Observações para a Direção', esc(r.observacoes).replace(/\n/g, '<br>'), 'full') : '') + '</div>' +
         '<div class="gc-quadros">' + quadros(gs).map(function (q) { return '<div class="gc-quadro"><h4>' + q[0] + '</h4>' + q[1].map(function (l) { return '<div><span>' + esc(l[0]) + '</span><b>' + moeda(l[1]) + '</b></div>'; }).join('') + '</div>'; }).join('') + '</div>' +
         '<div class="sec"><h4>Gastos</h4>' + gs.map(function (g) {
-          return '<div class="gc-item rel' + (r.em_questao.indexOf(g.id) >= 0 ? ' questao' : '') + '">' + miniaturas(g) + '<div class="gc-it"><b>' + g.id + ' · ' + esc(g.estabelecimento) + '</b><small>' + br(g.data) + ' · ' + esc(g.categoria) + ' · ' + esc(nomeObra(g)) + ' · ' + esc(nomeCartao(g.cartao)) + '</small><div class="gc-just">' + esc(g.justificativa) + '</div><small>Lançado por <b>' + esc(g.nome) + '</b> · Conferido por <b>' + esc(g.conferido_nome) + '</b> em ' + quando(g.conferido_em) + '</small>' + (r.em_questao.indexOf(g.id) >= 0 ? '<small class="gc-mot">Marcado pela Direção</small>' : '') + '</div><b class="gc-val">' + moeda(g.valor) + '</b></div>';
+          return '<div class="gc-item rel' + (r.em_questao.indexOf(g.id) >= 0 ? ' questao' : '') + '">' + miniaturas(g) + '<div class="gc-it"><b>' + g.id + ' · ' + esc(g.estabelecimento) + '</b><small>' + br(g.data) + ' · ' + esc(g.categoria) + ' · ' + esc(nomeObra(g)) + ' · ' + esc(nomeCartao(g.cartao)) + '</small><div class="gc-just">' + esc(g.justificativa) + '</div><small>Lançado por <b>' + esc(g.nome) + '</b> · Conferido por <b>' + esc(g.conferido_nome) + '</b> em ' + quando(g.conferido_em) + '</small>' + (r.em_questao.indexOf(g.id) >= 0 ? '<small class="gc-mot">Marcado pela Direção</small>' : '') + marcaDup(g) + '</div><b class="gc-val">' + moeda(g.valor) + '</b></div>';
         }).join('') + '</div>' + historico(r.id) + '<div id="gcErro"></div>',
       foot: '<button class="btn btn-light" data-gc-pdf="' + r.id + '">Gerar PDF</button>' + (ed ? '<button class="btn btn-light" data-gc-red="' + r.id + '">Alterar seleção</button><button class="btn btn-primary" data-gc-renv="' + r.id + '">Enviar para aprovação da Direção</button>' : dir ? '<button class="btn btn-danger" data-gc-rdev="' + r.id + '">Devolver ao Financeiro</button><button class="btn btn-ok" data-gc-rok="' + r.id + '">Aprovar relatório</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
     });
@@ -616,7 +723,7 @@
   }
   function aprovarRel(id) {
     var r = relatorio(id), gs = doRel(r);
-    perguntar({ titulo: 'Aprovar relatório', kick: id + ' · ' + moeda(soma(gs)), texto: 'O relatório e ' + plural(gs.length, 'gasto fica encerrado', 'gastos ficam encerrados') + ' e bloqueados para edição.', botao: 'Aprovar relatório', classe: 'btn-ok', acao: 'relatorio_decidir', dados: { id: id, decisao: 'aprovar', desde: r.desde }, depois: function () { fim('<b>' + id + ' aprovado.</b>'); } });
+    perguntar({ titulo: 'Aprovar relatório', kick: id + ' · ' + moeda(soma(gs)), texto: 'O relatório e ' + plural(gs.length, 'gasto fica encerrado', 'gastos ficam encerrados') + ' e bloqueados para edição.' + (dupRel(gs).length ? '<br><br><b class="gc-dup">Atenção:</b> possível duplicidade em ' + dupRel(gs).map(function (g) { return g.id; }).join(', ') + '.' : ''), botao: 'Aprovar relatório', classe: 'btn-ok', acao: 'relatorio_decidir', dados: { id: id, decisao: 'aprovar', desde: r.desde }, depois: function () { fim('<b>' + id + ' aprovado.</b>'); } });
   }
   function devolverRel(id) {
     var r = relatorio(id), gs = doRel(r);
