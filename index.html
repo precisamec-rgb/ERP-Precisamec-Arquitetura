@@ -4852,7 +4852,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 <!-- GASTOS-CARTAO:FIM -->
 <style id="comentarios-obra">
 .cmt-lista{min-height:210px;max-height:min(52vh,520px);overflow:auto;overscroll-behavior:contain;padding:2px 4px 2px 2px}
-.cmt-fio{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}
+.cmt-fio{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}
 .cmt{padding:13px 15px}
 .cmt-topo{display:flex;align-items:center;gap:10px;min-width:0}
 .cmt-av{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:700}
@@ -4872,7 +4872,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 .cmt-novo{animation:cmtNovo 2.4s ease-out}
 @keyframes cmtNovo{0%,40%{background:#fff7e0}}
 .cmt-compor{position:relative;margin-top:12px}
-.cmt-compor textarea{width:100%;min-height:74px;resize:vertical}
+.cmt-compor textarea{display:block;width:100%;box-sizing:border-box;min-height:74px;resize:vertical;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;line-height:1.5;outline:none}
+.cmt-compor textarea:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.25)}
 .cmt-pe{display:flex;align-items:center;gap:8px;margin-top:8px}
 .cmt-pe .xs{flex:1}
 .cmt-para{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin-bottom:6px}
