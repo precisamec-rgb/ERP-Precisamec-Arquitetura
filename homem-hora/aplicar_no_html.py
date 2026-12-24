@@ -81,6 +81,9 @@ GANCHOS = [
     ('{t:`Avanço físico`,k:`c-av`,f:e=>{let t=it(e)', '{t:`Avanço físico`,k:`c-av`,f:e=>{if(zzHhObra(e)&&it(e)<100)return`<span class="muted">por hora</span>`;let t=it(e)'),
     ('<label>Avanço físico</label><div class="val">`+zzPct(it(t))+`', '<label>Avanço físico</label><div class="val">`+(zzHhObra(t)&&it(t)<100?`por hora`:zzPct(it(t)))+`'),
     ('+(window.zzCustoGraf?', '+(window.zzCustoGraf&&!zzHhObra(t)?'),
+    # informações adicionais longas dividem entre as folhas do PDF, em vez de deixar meia folha em branco
+    ('ee+`<div class="pg-info">`+l(t.infoAdicionais).replace(/\\n/g,`<br>`)+`</div></section>`', 'ee+`<div class="pg-info pg-info-d">`+l(t.infoAdicionais).split(`\\n`).map(e=>`<div>`+(e.trim()?e:`<br>`)+`</div>`).join(``)+`</div></section>`'),
+    (".pg-srv-l,.pg-claus-b';", ".pg-srv-l,.pg-claus-b,.pg-info-d';"),
     # obra: a cobrança vem das horas, não do avanço
     ('function zzFatPlano(o,receita,av,sit){', 'function zzFatPlano(o,receita,av,sit){if(zzHhObra(o))return zzHhPlano(o,receita,av,sit);'),
     ('||rec<(Number(o.receita)||0)-.01)return``;', '||rec<zzHhAlvo(o)-.01)return``;'),
