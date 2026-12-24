@@ -109,6 +109,13 @@ Sem essa configuração, o HTML funciona como antes, só no navegador e com os a
 - A Direção já tem acesso (criado em 18/12/2026). Os dados que estavam no HTML (cadastros, propostas, obras e anexos) já foram migrados para o banco.
 - Novos acessos são criados pela tela *Usuários* da Direção (login = usuário, sem espaços).
 
+## Proposta Homem-Hora (HH)
+
+*Nova proposta* pergunta o tipo: **Preço Fechado** ou **Homem-Hora**. No HH, o salário informado para cada função vira valor por hora: (salário + encargos + despesas) ÷ horas do mês, com imposto e margem calculados sobre o preço. A tela *Apontamento HH* recebe as horas do dia por filial, e *Fechar o mês* gera uma medição por filial, que segue para nota fiscal e cobrança.
+
+- Código em `homem-hora/`. Depois de mudar, rode `python3 homem-hora/aplicar_no_html.py`.
+- As horas ficam na tabela `horas_hh` (`supabase/migrations/20261224000300_horas_hh.sql`), que precisa existir no banco **antes** de publicar o HTML.
+
 ## Próximos passos
 
 - Ajustes de layout (em andamento)
