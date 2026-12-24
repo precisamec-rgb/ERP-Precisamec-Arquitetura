@@ -56,6 +56,8 @@ GANCHOS = [
     ('<div class="field"><label>Quantidade veículos de viagem</label>', '<div class="field"`+(zzHh(G)?` hidden`:``)+`><label>Quantidade veículos de viagem</label>'),
     ('function Ia(){let e=G.estrutura', 'function Ia(b){if(zzHh(G)&&!b)return zzHhAdm();let e=G.estrutura'),
     ('function Kn(e){return e&&', 'function Kn(e){return zzHh(e)?zzHhCusto1(e):e&&'),
+    ('function mgR(e){let b=mgBase(e);return b.baseMr>0?B(b.lucro/b.baseMr*100):0}', 'function mgR(e){let b=mgBase(e);return zzHhMg(e,b.baseMr>0?B(b.lucro/b.baseMr*100):0)}'),
+    ('f=bd+AD.baseMr?(d+AD.lucro)/(bd+AD.baseMr)*100:0,', 'f=zzHhMg(t,bd+AD.baseMr?(d+AD.lucro)/(bd+AD.baseMr)*100:0),'),
     ('function pr(e){return B(fr(e)', 'function pr(e){return zzHh(e)?zzHhPreco1(e):B(fr(e)'),
     ('function zzErBase(e){', 'function zzErBase(e){if(zzHh(e)){let v=zzHhPreco1(e);return[{tipo:`Serviço`,desc:`Hora normal (média das funções)`,qtd:1,unit:v,valor:v,investimento:!1}]}'),
     ('u=e=>B(e.reduce((e,t)=>e+mr(t),0)),f=s.length?', 'u=e=>B(e.reduce((e,t)=>e+(zzHh(t)?0:mr(t)),0)),f=s.length?'),
