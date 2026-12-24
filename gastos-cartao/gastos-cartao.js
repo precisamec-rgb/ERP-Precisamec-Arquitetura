@@ -568,10 +568,12 @@
   function naoConformes(g) { return marcas(g).map(function (m, i) { return m && !m.ok ? i : -1; }).filter(function (i) { return i >= 0; }); }
   function marcar(id, i, ok) {
     var g = gasto(id), l = g && marcas(g), c = document.querySelector('[data-gc-marca-item="' + i + '"]'); if (!c) return;
-    l[i] = l[i] && l[i].ok === ok ? null : { ok: ok, motivo: l[i] ? l[i].motivo : '' }; c.innerHTML = campoMarca(g, i); c.closest('.gc-item').classList.toggle('questao', !!l[i] && !l[i].ok); el('gcMarcados').textContent = contaMarcas(g);
+    l[i] = l[i] && l[i].ok === ok ? null : { ok: ok, motivo: l[i] ? l[i].motivo : '' }; c.innerHTML = campoMarca(g, i); c.closest('.gc-item').classList.toggle('questao', !!l[i] && !l[i].ok); el('gcMarcados').textContent = contaMarcas(g); var ba = document.querySelector('#modalRoot [data-gc-dec^="aprovar|"]'); if (ba) ba.disabled = !podeAprovar(g);
     if (l[i] && !ok) c.querySelector('textarea').focus();
   }
-  function contaMarcas(g) { var l = marcas(g); return l.filter(Boolean).length + ' de ' + l.length + ' conferidos'; }
+  function contaMarcas(g) { var l = marcas(g); var n = naoConformes(g).length; return l.filter(Boolean).length + ' de ' + l.length + ' conferidos' + (n ? ' · ' + plural(n, 'não conforme', 'não conformes') : ''); }
+  /* com checklist, Aprovar só habilita quando todos os itens estão conformes */
+  function podeAprovar(g) { return !ree(g) || itensDe(g).length < 2 || marcas(g).every(function (m) { return m && m.ok; }); }
   function campoMarca(g, i) {
     var m = marcas(g)[i], bt = function (ok, rot) { return '<button type="button" role="checkbox" class="gc-ck' + (m && m.ok === ok ? ok ? ' sim' : ' nao' : '') + '" aria-checked="' + !!(m && m.ok === ok) + '" data-gc-marca="' + g.id + '|' + i + '|' + (ok ? 1 : 0) + '"><i>' + (m && m.ok === ok ? ok ? '✓' : '✕' : '') + '</i>' + rot + '</button>'; };
     return '<div class="gc-mbt">' + bt(true, 'Conforme') + bt(false, 'Não conforme') + '</div>' + (m && !m.ok ? '<div class="field"><label for="gcMarca' + i + '">Por que não está conforme <span class="req">*</span></label><textarea id="gcMarca' + i + '" data-gc-marca-mot="' + g.id + '|' + i + '" rows="2" maxlength="500" placeholder="Ex.: a foto não mostra o valor">' + esc(m.motivo) + '</textarea></div>' : '');
@@ -594,7 +596,7 @@
         }).join('') + '<div class="xs muted">Clique no comprovante para ampliar</div></div>' : '') + '<div class="dl">' +
         (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', obraHtml(g), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
         dado('Lançado por', esc(g.nome)) + dado('Enviado em', quando(g.enviado_em)) + dado('Conferido por', esc(g.conferido_nome || '—')) + (rb ? dado('Título a pagar', !g.titulo ? '—' : podeFin() && titulo(g) ? '<button type="button" class="btn btn-light btn-sm" data-gc-tit="' + esc(g.titulo) + '">Abrir ' + esc(g.titulo) + '</button>' : esc(g.titulo)) : dado('Relatório', esc(g.relatorio || '—'))) + '</div>' + historico(g.id) + '</div></div>',
-      foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button>' + (rb ? '' : '<button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>') + '<button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '">Aprovar</button>'
+      foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button>' + (rb ? '' : '<button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>') + '<button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '"' + (podeAprovar(g) ? '' : ' disabled') + ' title="' + (rb && varios ? 'Liberado quando todos os itens estiverem conformes' : '') + '">Aprovar</button>'
         : (solto ? '<button class="btn btn-light" data-gc-dec="reprovar|' + g.id + '">Reprovar</button><button class="btn btn-light" data-gc-dec="devolver|' + g.id + '">Devolver para correção</button>' : '') + (edita ? '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" data-gc-editar="' + g.id + '">' + (g.situacao === 'devolvido' ? 'Corrigir' : 'Editar') + '</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
     });
     dupDeOutros(g);
@@ -603,8 +605,7 @@
     var g = gasto(id); if (!g) return; var K = TIPO[tipo(g)], porItem = ree(g) && itensDe(g).length > 1, nao = porItem ? naoConformes(g) : [];
     var semMot = nao.find(function (i) { return !marcas(g)[i].motivo.trim(); });
     if (semMot !== undefined) { var cm = el('gcMarca' + semMot); if (cm) { cm.classList.add('gc-falta'); cm.focus(); } return avisar('Justifique por que o item ' + (semMot + 1) + ' não está conforme.'); }
-    if (dec === 'aprovar' && nao.length) return avisar('Há item não conforme. Use Reprovar para devolver a ' + esc(g.nome) + ', ou mude a marcação para aprovar.');
-    if (dec === 'aprovar' && porItem && marcas(g).indexOf(null) >= 0) { var pend = marcas(g).indexOf(null), cx = document.querySelector('[data-gc-marca-item="' + pend + '"]'); if (cx) rolar(cx); return avisar('Marque o item ' + (pend + 1) + ' como conforme ou não conforme antes de aprovar.'); }
+    if (dec === 'aprovar' && !podeAprovar(g)) return;
     if (dec === 'aprovar' && ree(g)) return aprovarReembolso(g);
     if (dec === 'aprovar') { if (await agir('gasto_conferir', { id: id, decisao: dec, desde: g.desde }, b)) fim('<b>' + id + ' aprovado.</b> Já pode entrar em um relatório.'); return; }
     var dev = dec === 'devolver', volta = dev || ree(g);
