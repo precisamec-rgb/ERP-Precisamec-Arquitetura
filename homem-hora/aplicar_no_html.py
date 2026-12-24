@@ -34,7 +34,9 @@ GANCHOS = [
     ('wa(`clausulas`,`10 · Cl', 'wa(`clausulas`,(zzHh(G)?8:10)+` · Cl'),
     ('wa(`info`,`11 · Inf', 'wa(`info`,(zzHh(G)?9:11)+` · Inf'),
     ('kick:`Comercial · precificação`,', 'kick:zzHh(G)?`Comercial · Homem-Hora`:`Comercial · precificação`,'),
-    ('Informe os km da viagem para ver o cálculo.`)+`</div>`}', 'Informe os km da viagem para ver o cálculo.`)+`</div>`+(zzHh(G)?zzHhCampoExtra():``)}'),
+    # o km não é estimado na proposta HH: os campos de transporte e viagem são só do Preço Fechado
+    ('<div class="fg"><div class="field"><label>Transporte — km ida e volta', '`+(zzHh(G)?zzHhCampoExtra():`<div class="fg"><div class="field"><label>Transporte — km ida e volta'),
+    ('Informe os km da viagem para ver o cálculo.`)+`</div>`}', 'Informe os km da viagem para ver o cálculo.`)+`</div>`)}'),
     ('function Y(){zzPrecoMargem();', 'function Y(){if(zzHh(G))return zzHhY();zzPrecoMargem();'),
     ('function Cs(e){let t=e.inicio,', 'function Cs(e){if(zzHh(e))return zzHhCs(e);let t=e.inicio,'),
     # salvar, abrir e pré-visualizar
@@ -52,8 +54,6 @@ GANCHOS = [
     ('</div></div></div><div class="sec"><h4>Composição de custo (interna)`', '</div></div></div>`+zzHhDetalhe(t)+`<div class="sec"><h4>Composição de custo (interna)`'),
     # HH não tem quantidade de pessoas nem valor total: preço médio por hora no lugar do preço da proposta
     ('+(e.hospedagem===`casa`?`<div class="fg"><div class="field"><label>Quantidade de casas', '+(e.hospedagem===`casa`&&!zzHh(G)?`<div class="fg"><div class="field"><label>Quantidade de casas'),
-    ('<div class="field"><label>Quantidade veículos de transporte</label>', '<div class="field"`+(zzHh(G)?` hidden`:``)+`><label>Quantidade veículos de transporte</label>'),
-    ('<div class="field"><label>Quantidade veículos de viagem</label>', '<div class="field"`+(zzHh(G)?` hidden`:``)+`><label>Quantidade veículos de viagem</label>'),
     ('function Ia(){let e=G.estrutura', 'function Ia(b){if(zzHh(G)&&!b)return zzHhAdm();let e=G.estrutura'),
     ('function Kn(e){return e&&', 'function Kn(e){return zzHh(e)?zzHhCusto1(e):e&&'),
     ('function mgR(e){let b=mgBase(e);return b.baseMr>0?B(b.lucro/b.baseMr*100):0}', 'function mgR(e){let b=mgBase(e);return zzHhMg(e,b.baseMr>0?B(b.lucro/b.baseMr*100):0)}'),
