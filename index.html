@@ -2522,7 +2522,10 @@ table.t.rh-t td.main,table.t.rh-t .rh-nq{white-space:nowrap}
 .rh-form .fg{margin:0}
 .rh-pe{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:12px}
 .rh-pe .hint{flex:1;min-width:200px;margin:0}
-.rh-priv{font-size:12.5px;color:#5b6675;margin:-4px 0 6px}
+.rh-priv{font-size:12.5px;color:#5b6675;margin:0 0 6px}
+.rh-ficha .ob-pn>.sec+.sec,.rh-novo>.sec+.sec{margin-top:18px}
+.rh-arq{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.rh-arq label.btn{margin:0;cursor:pointer}.rh-arq b{font-size:13px;overflow-wrap:anywhere}
 @media (max-width:760px){.rh-pe .btn{width:100%}}
 </style>
 <style id="programacao-semanal">
@@ -2968,7 +2971,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
             n = número do período aquisitivo a partir da admissão (0 = primeiro ano).
    Salário: tabela própria no Supabase (salarios), que só Direção, Recursos Humanos e Administrativo leem. Nunca vai para a
             coleção colaboradores nem para o histórico, que os outros perfis recebem.
-            Sem Supabase (cópia de teste), fica no sessionStorage. */
+            Sem Supabase (cópia de teste), fica no sessionStorage.
+   Atestados: tabela e bucket próprios (atestados), com a mesma regra. Por ser dado de saúde, nem o histórico
+            menciona o atestado. Sem Supabase, ficam só na memória. */
 (function () {
   var AVISO = 90, DIREITO = 30, AFAST = 'Férias / Afastado', SEDE = 'Sede / Disponível', K = 'erp-rh-salarios';
   var MOTIVOS = ['Admissão', 'Reajuste', 'Promoção', 'Dissídio', 'Outro'];
@@ -3051,17 +3056,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     lendo = true;
     try { var r = await buscar(); if (eu() && eu().u === u) { sal = r; pronto = true; erro = ''; } }
     catch (e) { erro = e.message; }
+    if (podeAte()) try { var t = await buscarAtestados(); if (eu() && eu().u === u) { ate = t; atePronto = true; ateErro = ''; } } catch (e) { ateErro = e.message; }
     lendo = false; lidoEm = Date.now();
     if (!eu() || eu().u !== u) return;
     if (A().tela() === 'colaboradores' && !document.querySelector('#modalRoot .modal,.zz-obra-pop')) A().F();
-    if (el('rhSal')) pintarSalario(el('rhSal').dataset.col);
+    if (el('rhSal')) { pintarSalario(el('rhSal').dataset.col); pintarAtestados(el('rhSal').dataset.col); }
   }
   function garantir() {
     var u = eu() && eu().u;
-    if (u !== dono) { dono = u; sal = []; pronto = false; erro = ''; lidoEm = 0; }
+    if (u !== dono) { dono = u; sal = []; pronto = false; erro = ''; lidoEm = 0; ate = []; atePronto = false; ateErro = ''; }
     if (Date.now() - lidoEm > 60000) carregar();
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#logoutBtn')) { dono = null; sal = []; pronto = false; } }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#logoutBtn')) { dono = null; sal = []; pronto = false; ate = []; atePronto = false; } }, true);
   async function gravarSalario(id, valor, desde, motivo) {
     var reg = { colaborador: id, valor: valor, desde: desde, motivo: motivo };
     if (sb()) {
@@ -3090,6 +3096,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var s = salario(c);
     return s.v ? '<span class="rh-nq">' + moeda(s.v) + '</span>' + (s.cargo ? '<div class="rh-sub">Pelo cargo</div>' : '') : '<span class="muted">A informar</span>';
   }
+
+  /* ---------- atestados ---------- */
+  var ate = [], atePronto = false, ateErro = '';
+  var TIPOS = ['Atestado médico', 'Atestado odontológico', 'Declaração de comparecimento', 'Acompanhamento de familiar', 'Outro'];
+  /* a mesma lista de private.pode_atestado(), no banco */
+  function podeAte() { return !!eu() && ['diretoria', 'administrativo', 'rh'].indexOf(eu().perfil) >= 0; }
+  async function buscarAtestados() {
+    if (!sb()) return ate;
+    for (var out = [], de = 0; ; de += 1000) {
+      var r = await sb().from('atestados').select('*').order('id').range(de, de + 999);
+      if (r.error) throw falha(r.error);
+      out = out.concat(r.data); if (r.data.length < 1000) return out;
+    }
+  }
+  async function gravarAtestado(reg, arq) {
+    reg.arquivo = arq.nome; reg.arquivo_tipo = arq.tipo;
+    reg.caminho = reg.colaborador + '/' + arq.id + (arq.tipo === 'application/pdf' ? '.pdf' : '.jpg');
+    if (sb()) {
+      var up = await sb().storage.from('atestados').upload(reg.caminho, arq.blob, { contentType: arq.tipo, upsert: false }); if (up.error) throw falha(up.error);
+      var r = await sb().from('atestados').insert(reg).select().single();
+      if (r.error) { sb().storage.from('atestados').remove([reg.caminho]).catch(function () { }); throw falha(r.error); }
+      reg = r.data;
+    } else { reg.id = arq.id; reg.criado_por = eu().nome; reg.criado_em = new Date().toISOString(); reg.blob = arq.blob; }
+    ate.push(reg);
+  }
+  async function excluirAtestado(a) {
+    if (sb()) {
+      var r = await sb().from('atestados').delete().eq('id', a.id); if (r.error) throw falha(r.error);
+      var f = await sb().storage.from('atestados').remove([a.caminho]); if (f.error) console.warn('[RH] arquivo do atestado não removido', f.error);
+    }
+    ate = ate.filter(function (x) { return x.id !== a.id; });
+    A().j(a.colaborador, 'Documento da ficha de RH excluído'); A().D();
+  }
+  function fimAte(a) { return soma(a.inicio, Math.max(0, a.dias - 1)); }
+  function atestadosDe(id) { return ate.filter(function (a) { return a.colaborador === id; }).sort(function (a, b) { return a.inicio !== b.inicio ? (a.inicio < b.inicio ? 1 : -1) : a.criado_em < b.criado_em ? 1 : -1; }); }
+  function atestadoHoje(id) { var h = hoje(); return atestadosDe(id).filter(function (a) { return a.dias && a.inicio <= h && fimAte(a) >= h; }).sort(function (a, b) { return fimAte(a) < fimAte(b) ? 1 : -1; })[0]; }
+  function diasAtestado(id) { var de = anos(hoje(), -1); return atestadosDe(id).reduce(function (n, a) { return n + (a.inicio > de ? a.dias : 0); }, 0); }
 
   /* ---------- tela ---------- */
   function selo(s) { return '<span class="rh-selo' + s.cls + '">' + s.st + '</span>'; }
@@ -3125,7 +3168,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       '<div class="card">' + (vis.length ? '<div class="tw"><table class="t rh-t"><thead><tr><th>Código</th><th>Colaborador</th><th>Função</th><th>Admissão</th><th>Férias</th><th>Salário</th><th>Telefone</th><th>Situação</th></tr></thead><tbody>' + vis.map(function (c) {
         var f = situacaoFerias(c), e = emFerias(c);
         return '<tr data-open="' + esc(c.id) + '" data-kind="colaboradores"><td class="main"><b>' + esc(c.id) + '</b></td><td><b>' + esc(c.nome) + '</b>' + (c.obs ? '<div class="xs muted">' + esc(c.obs) + '</div>' : '') + '</td><td>' + esc(c.funcao || '—') + '</td><td>' + br(c.admissao) + '</td>' +
-          '<td>' + selo(f) + '<div class="rh-sub">' + f.txt + '</div></td><td>' + celSalario(c) + '</td><td>' + esc(c.telefone || '—') + '</td><td>' + seloSit(c) + (e ? '<div class="rh-sub">Até ' + br(e.fim) + '</div>' : '') + '</td></tr>';
+          '<td>' + selo(f) + '<div class="rh-sub">' + f.txt + '</div></td><td>' + celSalario(c) + '</td><td>' + esc(c.telefone || '—') + '</td><td>' + seloSit(c) + (e ? '<div class="rh-sub">Até ' + br(e.fim) + '</div>' : '') + (atestadoHoje(c.id) ? '<div class="rh-sub">Atestado até ' + br(fimAte(atestadoHoje(c.id))) + '</div>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="empty"><b>Nenhum colaborador encontrado</b>Ajuste os filtros ou cadastre um novo colaborador.</div>') + '</div>' + legenda();
   };
   function legenda() {
@@ -3148,6 +3191,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
   function pintarFerias(id) {
     var cx = el('rhFer'), c = col(id); if (!cx || !c) return;
+    if (el('rhFerSt')) el('rhFerSt').textContent = situacaoFerias(c).st;
     var ab = abertos(c), ps = periodos(c), linhas = '';
     ps.slice().reverse().forEach(function (p) {
       var fs = lancadas(c).filter(function (f) { return f.n === p.n; }); if (!p.saldo && !fs.length) return;
@@ -3229,26 +3273,138 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     });
   }
 
+  /* só a lista; o formulário de registro não é redesenhado, para não perder o que está sendo preenchido */
+  function pintarAtestados(id) {
+    var n = el('rhAteNum'), k = el('rhAteDias'), cx = el('rhAte'); if (!cx) return;
+    var l = atestadosDe(id), h = hoje();
+    k.textContent = atePronto ? dias(diasAtestado(id)) : ateErro ? 'Indisponível' : 'Carregando…'; n.textContent = l.length; n.hidden = !l.length;
+    if (!atePronto) { cx.innerHTML = '<div class="xs muted">' + (ateErro ? 'Não foi possível carregar. ' + esc(ateErro) : 'Carregando…') + '</div>'; return; }
+    cx.innerHTML = l.length ? l.map(function (a) {
+      var f = fimAte(a);
+      return '<div class="rh-lin"><div><b>' + esc(a.tipo) + '</b> · ' + (a.dias ? br(a.inicio) + (a.dias > 1 ? ' a ' + br(f) : '') + ' (' + dias(a.dias) + ')' : br(a.inicio) + ' (algumas horas)') +
+        '<small>' + (a.profissional ? esc(a.profissional) + ' · ' : '') + 'por ' + esc(a.criado_por) + ' em ' + br(iso(new Date(a.criado_em))) + '</small>' + (a.obs ? '<small>' + esc(a.obs) + '</small>' : '') + '</div>' +
+        (a.dias && a.inicio <= h && f >= h ? '<span class="rh-selo alt">Em vigor</span>' : '') + '<button type="button" class="btn btn-light btn-sm" data-rh-atever="' + esc(a.id) + '">Ver documento</button><button type="button" class="btn btn-light btn-sm" data-rh-atedel="' + esc(a.id) + '">Excluir</button></div>';
+    }).join('') : '<div class="xs muted">Nenhum atestado registrado.</div>';
+    var achar = function (x) { return ate.find(function (a) { return a.id === x; }); };
+    cx.querySelectorAll('[data-rh-atever]').forEach(function (b) {
+      b.onclick = async function () {
+        var a = achar(b.dataset.rhAtever), blob = a && a.blob; if (!a) return; b.disabled = true;
+        try {
+          if (!blob) { var r = await sb().storage.from('atestados').download(a.caminho); if (r.error) throw falha(r.error); blob = r.data; }
+          window.zzGcArquivo.ampliar([{ nome: a.arquivo, tipo: a.arquivo_tipo, blob: blob, url: URL.createObjectURL(blob) }], 0);
+        } catch (e) { A().N('Não foi possível abrir o documento. ' + esc(e.message)); }
+        b.disabled = false;
+      };
+    });
+    cx.querySelectorAll('[data-rh-atedel]').forEach(function (b) {
+      b.onclick = async function () {
+        var a = achar(b.dataset.rhAtedel); if (!a) return;
+        if (!b.dataset.certo) { b.dataset.certo = '1'; b.textContent = 'Confirmar exclusão'; return; }
+        b.disabled = true;
+        try { await excluirAtestado(a); A().F(); pintarAtestados(id); pintarHistorico(id); A().N('Atestado excluído.'); }
+        catch (e) { b.disabled = false; A().N('Não foi possível excluir. ' + esc(e.message)); }
+      };
+    });
+  }
+  function formAtestado() {
+    var toque = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    return '<div class="rh-form"><div class="fg">' + campo('rhaTipo', 'Tipo', '<select id="rhaTipo">' + TIPOS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select>') +
+      campo('rhaIni', 'Início do afastamento' + REQ, '<input id="rhaIni" type="date" value="' + hoje() + '">') +
+      campo('rhaDias', 'Dias de afastamento' + REQ, '<input id="rhaDias" type="number" min="0" max="730" value="1"><div class="hint" id="rhaInfo"></div>') +
+      campo('rhaProf', 'Médico ou dentista e registro', '<input id="rhaProf" maxlength="200" autocomplete="off" placeholder="Nome e CRM ou CRO">') +
+      campo('rhaObs', 'Observação', '<input id="rhaObs" maxlength="1000" autocomplete="off">', ' full') +
+      '<div class="field full"><label>Documento' + REQ + '</label><div class="rh-arq">' + (toque ? '<label class="btn btn-light">Tirar foto<input type="file" accept="image/*" capture="environment" id="rhaCam" hidden></label>' : '') +
+      '<label class="btn btn-light">' + (toque ? 'Galeria ou PDF' : 'Anexar arquivo') + '<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" id="rhaArq" hidden></label><b id="rhaNome"></b></div><div class="hint">JPG, PNG ou PDF.' + (toque ? '' : ' Também dá para copiar a imagem e apertar Ctrl+V.') + '</div></div></div>' +
+      '<div class="rh-pe"><div class="hint"></div><button type="button" class="btn btn-primary" id="rhaSalvar">Registrar atestado</button></div></div>';
+  }
+  /* devolve uma função que diz se há documento escolhido e ainda não registrado */
+  function ligarAtestado(id) {
+    var arq = null, lendoArq = false, caixa = el('rhaSalvar').closest('.modal');
+    var info = function () {
+      var d = +el('rhaDias').value, i = el('rhaIni').value;
+      el('rhaInfo').textContent = d === 0 ? 'Só algumas horas, sem dia de afastamento.' : valida(i) && d > 0 && d % 1 === 0 ? 'Até ' + br(soma(i, d - 1)) + ', volta em ' + br(soma(i, d)) + '.' : 'Use 0 quando for só por algumas horas.';
+    };
+    var receber = async function (f) {
+      if (!f || lendoArq) return; lendoArq = true; el('rhaNome').textContent = 'Preparando…';
+      try { arq = await window.zzGcArquivo.preparar(f); } catch (e) { A().N(esc(e.message)); }
+      lendoArq = false; if (caixa.isConnected) el('rhaNome').textContent = arq ? arq.nome : '';
+    };
+    [el('rhaCam'), el('rhaArq')].forEach(function (i) { if (i) i.onchange = function () { var f = i.files[0]; i.value = ''; receber(f); }; });
+    var colar = function (e) {
+      if (!caixa.isConnected) return document.removeEventListener('paste', colar);
+      if (el('rhPn_atestados').hidden) return;
+      var f = [].slice.call((e.clipboardData && e.clipboardData.files) || [])[0];
+      if (!f || (e.target.closest && e.target.closest('input,textarea') && e.clipboardData.getData('text/plain'))) return;
+      e.preventDefault(); receber(f);
+    };
+    document.addEventListener('paste', colar);
+    ['rhaIni', 'rhaDias'].forEach(function (k) { el(k).oninput = info; }); info();
+    el('rhaSalvar').onclick = async function () {
+      var b = this, N = A().N, i = el('rhaIni').value, d = el('rhaDias').value === '' ? NaN : +el('rhaDias').value, t = el('rhaTipo').value;
+      if (!valida(i)) return N('Informe o início do afastamento.');
+      if (!(d >= 0 && d <= 730) || d % 1) return N('Informe os dias de afastamento em número inteiro. Use 0 quando for só por algumas horas.');
+      if (lendoArq) return N('Aguarde o documento terminar de carregar.');
+      if (!arq) return N('Anexe a foto ou o PDF do atestado.');
+      if (atestadosDe(id).some(function (a) { return a.inicio === i && a.dias === d && a.tipo === t; })) return N('Este atestado já está registrado, com o mesmo tipo, início e dias.');
+      b.disabled = true; b.textContent = 'Registrando…';
+      try {
+        await gravarAtestado({ colaborador: id, tipo: t, inicio: i, dias: d, profissional: el('rhaProf').value.trim(), obs: el('rhaObs').value.trim() }, arq);
+        arq = null; A().F(); N('<b>Atestado registrado.</b>');
+        if (caixa.isConnected) { el('rhaNome').textContent = ''; el('rhaProf').value = el('rhaObs').value = ''; el('rhaTipo').value = TIPOS[0]; el('rhaDias').value = 1; el('rhaIni').value = hoje(); info(); pintarAtestados(id); }
+      } catch (e) { N('Não foi possível registrar o atestado. ' + esc(e.message)); }
+      b.disabled = false; b.textContent = 'Registrar atestado';
+    };
+    return function () { return !!arq || lendoArq; };
+  }
+
   function campo(id, rot, html, cls) { return '<div class="field' + (cls || '') + '"><label for="' + id + '">' + rot + '</label>' + html + '</div>'; }
   var REQ = ' <span class="req">*</span>';
+  /* tempo de casa, em anos e meses completos */
+  function casa(c) {
+    if (!valida(c.admissao) || c.admissao > hoje()) return '—';
+    var a = data(c.admissao), h = data(hoje()), m = (h.getFullYear() - a.getFullYear()) * 12 + h.getMonth() - a.getMonth() - (h.getDate() < a.getDate() ? 1 : 0), x = Math.floor(m / 12); m %= 12;
+    return [x ? x + (x === 1 ? ' ano' : ' anos') : '', m ? m + (m === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e ') || 'Menos de 1 mês';
+  }
+  function secao(titulo, html) { return '<div class="sec"><h4>' + titulo + '</h4>' + html + '</div>'; }
+  var ABA = 'erp-rh-aba';
+  /* mesmo visual das abas da obra (style obra-abas). Assunto novo = aba própria, não solto no corpo */
+  function abasFicha(id, abas) {
+    var m = null; try { m = JSON.parse(sessionStorage.getItem(ABA) || 'null'); } catch (e) { }
+    var at = m && m.id === id && abas.some(function (a) { return a[0] === m.aba; }) ? m.aba : abas[0][0];
+    return '<div class="ob-abas" role="tablist">' + abas.map(function (a) { return '<button type="button" role="tab" id="rhAba_' + a[0] + '" aria-controls="rhPn_' + a[0] + '" aria-selected="' + (a[0] === at) + '" data-rh-aba="' + a[0] + '">' + a[1] + (a[0] === 'atestados' ? '<i id="rhAteNum" hidden></i>' : '') + '</button>'; }).join('') + '</div>' +
+      abas.map(function (a) { return '<div class="ob-pn" role="tabpanel" id="rhPn_' + a[0] + '" aria-labelledby="rhAba_' + a[0] + '"' + (a[0] === at ? '' : ' hidden') + '>' + a[2] + '</div>'; }).join('');
+  }
   window.zzRhFicha = function (id) {
     var c = col(id); if (!c) return; garantir();
-    var f = emFerias(c), sit = situacao(c);
+    var f = emFerias(c), sit = situacao(c), sf = situacaoFerias(c), verAte = podeAte();
+    var cadastro = secao('Identificação e contato', '<div class="fg">' + campo('colNome', 'Nome completo' + REQ, '<input id="colNome" value="' + esc(c.nome) + '">') + campo('colTel', 'Telefone', '<input id="colTel" value="' + esc(c.telefone) + '">') + '</div>') +
+      secao('Trabalho', '<div class="fg">' + campo('colFuncao', 'Função' + REQ, '<select id="colFuncao">' + opcoesFuncao(c.funcao) + '</select>') + campo('colAdm', 'Data de admissão', '<input id="colAdm" type="date" value="' + esc(c.admissao) + '">') +
+        campo('colSit', 'Situação', f ? '<select id="colSit" disabled><option>Em férias até ' + br(f.fim) + '</option></select>' : '<select id="colSit">' + ['Ativo', 'Afastado'].map(function (s) { return '<option' + (s === sit ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>') +
+        campo('colObs', 'Observações', '<textarea id="colObs" rows="2">' + esc(c.obs) + '</textarea>', ' full') + '</div>');
+    var ind = function (rot, val, k) { return '<div><label>' + rot + '</label><div class="val"' + (k ? ' id="' + k + '"' : '') + '>' + val + '</div></div>'; };
     A().V({
       title: c.nome, kick: 'Colaborador · ' + c.id, sub: c.funcao || '—', wide: 'w',
-      body: '<div class="fg">' + campo('colNome', 'Nome completo' + REQ, '<input id="colNome" value="' + esc(c.nome) + '">') + campo('colFuncao', 'Função' + REQ, '<select id="colFuncao">' + opcoesFuncao(c.funcao) + '</select>') +
-        campo('colAdm', 'Data de admissão', '<input id="colAdm" type="date" value="' + esc(c.admissao) + '">') +
-        campo('colSit', 'Situação', f ? '<select id="colSit" disabled><option>Em férias até ' + br(f.fim) + '</option></select>' : '<select id="colSit">' + ['Ativo', 'Afastado'].map(function (s) { return '<option' + (s === sit ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>') +
-        campo('colTel', 'Telefone', '<input id="colTel" value="' + esc(c.telefone) + '">') + campo('colObs', 'Observações', '<textarea id="colObs" rows="2">' + esc(c.obs) + '</textarea>', ' full') + '</div>' +
-        '<div class="sec"><h4>Férias</h4><div id="rhFer"></div></div>' +
-        '<div class="sec"><h4>Salário</h4><div class="rh-priv">Só Direção, Recursos Humanos e Administrativo veem o salário.</div><div id="rhSal" data-col="' + esc(c.id) + '"></div></div>' +
-        '<div class="sec"><h4>Histórico</h4><div id="rhHist">' + historico(c.id) + '</div></div>',
-      foot: '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" id="btnColSalvar">Salvar alterações</button>',
+      body: '<div class="rh-ficha"><div class="ob-ind">' + ind('Situação', sit) + ind('Tempo de casa', casa(c)) + ind('Férias', sf.st, 'rhFerSt') + (verAte ? ind('Atestados em 12 meses', '', 'rhAteDias') : ind('Admissão', br(c.admissao))) + '</div>' +
+        abasFicha(id, [['cadastro', 'Cadastro', cadastro], ['ferias', 'Férias', '<div id="rhFer"></div>']]
+          .concat(verAte ? [['atestados', 'Atestados', '<div class="rh-priv">Só Direção, Recursos Humanos e Administrativo veem os atestados.</div><div id="rhAte"></div>' + formAtestado()]] : [])
+          .concat([['salario', 'Salário', '<div class="rh-priv">Só Direção, Recursos Humanos e Administrativo veem o salário.</div><div id="rhSal" data-col="' + esc(c.id) + '"></div>'], ['historico', 'Histórico', '<div id="rhHist">' + historico(c.id) + '</div>']])) + '</div>',
+      foot: '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" id="btnColSalvar">Salvar cadastro</button>',
       after: function () {
-        pintarFerias(id); pintarSalario(id);
+        pintarFerias(id); pintarSalario(id); pintarAtestados(id);
+        var pendente = verAte ? ligarAtestado(id) : function () { return false; }, abas = [].slice.call(document.querySelectorAll('[data-rh-aba]')), mexeu = false;
+        /* o botão do rodapé é do Cadastro: nas outras abas só aparece se ficou algo sem salvar */
+        var rodape = function () { el('btnColSalvar').hidden = el('rhPn_cadastro').hidden && !mexeu; };
+        var ir = function (k) {
+          abas.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.rhAba === k); el('rhPn_' + b.dataset.rhAba).hidden = b.dataset.rhAba !== k; });
+          try { sessionStorage.setItem(ABA, JSON.stringify({ id: id, aba: k })); } catch (e) { }
+          abas[0].closest('.mb').scrollTop = 0; rodape();
+        };
+        abas.forEach(function (b) { b.onclick = function () { ir(b.dataset.rhAba); }; });
+        el('rhPn_cadastro').addEventListener('input', function () { mexeu = true; }); rodape();
         el('btnColSalvar').onclick = function () {
           c = col(id); var nome = el('colNome').value.trim(), s = el('colSit');
-          if (!c || !nome || !el('colFuncao').value) return A().N('Nome e função são obrigatórios.');
+          if (!c || !nome || !el('colFuncao').value) { ir('cadastro'); return A().N('Nome e função são obrigatórios.'); }
+          if (pendente()) { ir('atestados'); return A().N('Há um atestado escolhido e ainda não registrado. Clique em <b>Registrar atestado</b> antes de salvar o cadastro.'); }
           c.nome = nome; c.funcao = el('colFuncao').value; c.telefone = el('colTel').value.trim(); c.admissao = el('colAdm').value; c.obs = el('colObs').value.trim();
           var mudou = !s.disabled && s.value !== sit;
           if (mudou) { if (s.value === 'Afastado') c.situacao = AFAST; else voltarAtivo(c); delete c.feriasAuto; }
@@ -3261,11 +3417,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   window.zzRhNovo = function () {
     A().V({
       title: 'Novo colaborador', kick: 'Colaboradores · cadastro', sub: 'Dados de Recursos Humanos', wide: 'w',
-      body: '<div class="fg">' + campo('ncolNome', 'Nome completo' + REQ, '<input id="ncolNome" placeholder="Nome e sobrenome">') +
-        campo('ncolCargo', 'Função' + REQ, '<select id="ncolCargo"><option value="">Escolha a função</option>' + opcoesFuncao('') + '<option value="__outro__">Outra função...</option></select>') +
-        '<div class="field" id="ncolOutraCx" hidden><label for="ncolOutra">Qual função?' + REQ + '</label><input id="ncolOutra"></div>' +
-        campo('ncolAdm', 'Data de admissão', '<input id="ncolAdm" type="date" value="' + hoje() + '">') + campo('ncolSal', 'Salário (R$)', '<input id="ncolSal" type="text" inputmode="decimal" class="num-br" autocomplete="off" placeholder="0,00"><div class="hint">Só Direção, Recursos Humanos e Administrativo veem.</div>') +
-        campo('ncolTel', 'Telefone', '<input id="ncolTel" placeholder="(65) 99999-0000">') + campo('ncolObs', 'Observações', '<textarea id="ncolObs" rows="2"></textarea>', ' full') + '</div>',
+      body: '<div class="rh-novo">' + secao('Identificação e contato', '<div class="fg">' + campo('ncolNome', 'Nome completo' + REQ, '<input id="ncolNome" placeholder="Nome e sobrenome">') + campo('ncolTel', 'Telefone', '<input id="ncolTel" placeholder="(65) 99999-0000">') + '</div>') +
+        secao('Trabalho', '<div class="fg">' + campo('ncolCargo', 'Função' + REQ, '<select id="ncolCargo"><option value="">Escolha a função</option>' + opcoesFuncao('') + '<option value="__outro__">Outra função...</option></select>') +
+          '<div class="field" id="ncolOutraCx" hidden><label for="ncolOutra">Qual função?' + REQ + '</label><input id="ncolOutra"></div>' +
+          campo('ncolAdm', 'Data de admissão', '<input id="ncolAdm" type="date" value="' + hoje() + '">') + campo('ncolSal', 'Salário (R$)', '<input id="ncolSal" type="text" inputmode="decimal" class="num-br" autocomplete="off" placeholder="0,00"><div class="hint">Só Direção, Recursos Humanos e Administrativo veem.</div>') +
+          campo('ncolObs', 'Observações', '<textarea id="ncolObs" rows="2"></textarea>', ' full') + '</div>') + '</div>',
       foot: '<button class="btn btn-light" data-close="1">Cancelar</button><button class="btn btn-primary" id="btnNovoColSalvar">Cadastrar colaborador</button>',
       after: function () {
         var g = el('ncolCargo'), sugerido = '';
@@ -4637,7 +4793,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* comprovante em tela cheia: funciona por cima de qualquer janela */
   async function ampliar(lista, i) {
     var c = lista[i]; if (!c) return;
-    var z = el('gcZoom'); if (!z) { z = document.createElement('div'); z.id = 'gcZoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Comprovante'); document.body.appendChild(z); }
+    var z = el('gcZoom'); if (!z) { z = document.createElement('div'); z.id = 'gcZoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Documento'); document.body.appendChild(z); }
     z.innerHTML = '<div class="gc-zt"><span>' + esc(c.nome || 'Comprovante') + (lista.length > 1 ? ' · ' + (i + 1) + ' de ' + lista.length : '') + '</span>' +
       (lista.length > 1 ? '<button type="button" class="btn btn-light" data-z="ant"' + (i ? '' : ' disabled') + '>Anterior</button><button type="button" class="btn btn-light" data-z="prox"' + (i < lista.length - 1 ? '' : ' disabled') + '>Próximo</button>' : '') +
       '<button type="button" class="btn btn-light" data-z="fechar">Fechar</button></div><div class="gc-zc">Carregando…</div>';
@@ -4648,8 +4804,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     z.querySelector('[data-z=fechar]').focus();
     try {
       var a = c.blob ? { url: c.url } : await arquivo(c.caminho), corpo = z.querySelector('.gc-zc');
-      corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Comprovante em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="Comprovante" title="Clique para aumentar ou diminuir">';
-    } catch (e) { var q = z.querySelector('.gc-zc'); if (q) q.textContent = 'Não foi possível abrir o comprovante: ' + e.message; }
+      corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Documento em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="' + esc(c.nome || 'Comprovante') + '" title="Clique para aumentar ou diminuir">';
+    } catch (e) { var q = z.querySelector('.gc-zc'); if (q) q.textContent = 'Não foi possível abrir o arquivo: ' + e.message; }
   }
 
   /* pede motivo (obrigatório) ou só confirma, por cima da janela atual */
@@ -4727,6 +4883,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var b = pdf ? new Blob([await arq.arrayBuffer()], { type: 'application/pdf' }) : await reduzir(arq);
     return { id: D.novoId(), nome: arq.name, tipo: pdf ? 'application/pdf' : 'image/jpeg', tamanho: b.size, blob: b, url: URL.createObjectURL(b) };
   }
+  /* usados também em Recursos Humanos > Atestados */
+  window.zzGcArquivo = { preparar: preparar, ampliar: ampliar };
   function lerMoeda(t) { var n = String(t).replace(/\D/g, ''); return n ? Number(n) / 100 : 0; }
   function obrasOp(sel) {
     var fechada = function (o) { return /Encerrada|Cancelada/.test(o.status || ''); };
