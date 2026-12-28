@@ -759,7 +759,9 @@ let st=sit(av),FP=zzFatPlano(o,rec,av,st),FE=zzFatEscolha();if(FP.bloqueio){N(`O
 o.avanco=av,o.status=st;let m=[];av!==ant&&m.push(`avanço: `+zzPct(ant)+` → `+zzPct(av)),st!==sit0&&m.push(`situação: `+sit0+` → `+st),m.length&&j(o.id,`Avanço lançado por `+T.nome+` · `+m.join(` · `));let FM=zzFatAplicar(o,FP,FE);zzFatEntrega(o),D(),H(),ac(o.id),F(),N(`<b>`+l(o.id)+`</b> · avanço em `+zzPct(av)+`.`+FM)}}})}
 /* OBRA-ABAS: a janela da obra separa as informações por assunto. abas = [id, nome, quantidade, html]; pend = {id: nº de pendências}.
    A aba escolhida vale enquanto for a mesma obra (salvar algo ou F5 volta para ela). */
-function zzObAbas(id,abas,pend){let m=null;try{m=JSON.parse(sessionStorage.getItem(`erp-obra-aba`)||`null`)}catch{}let at=m&&m.obra===id&&abas.some(e=>e[0]===m.aba)?m.aba:abas[0][0];return`<div class="ob-abas" role="tablist" data-obra="`+l(id)+`">`+abas.map(([k,n,q])=>`<button type="button" role="tab" id="obAba_`+k+`" aria-controls="obPn_`+k+`" aria-selected="`+(k===at)+`" data-obraaba="`+k+`">`+n+(pend[k]?`<i class="ob-pd" title="Pendente de medição ou NF">`+pend[k]+` pendente`+(pend[k]>1?`s`:``)+`</i>`:q?`<i>`+q+`</i>`:``)+`</button>`).join(``)+`</div>`+abas.map(([k,,,h])=>`<div class="ob-pn" role="tabpanel" id="obPn_`+k+`" aria-labelledby="obAba_`+k+`"`+(k===at?``:` hidden`)+`>`+h+`</div>`).join(``)}
+/* ícone de cada aba, por id. Serve para a obra e para a ficha do colaborador; aba nova = incluir o desenho aqui */
+window.zzAbaIc=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`+({resumo:`<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>`,equipe:`<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/>`,itens:`<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>`,medicao:`<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9.5 7h5M9.5 11h5M9.5 15h3"/>`,custos:`<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h3l2.6 12.2h11L21 7H6"/>`,anexos:`<path d="M21 11.5l-8.8 8.8a5.6 5.6 0 0 1-8-8l8.9-8.8a3.8 3.8 0 0 1 5.3 5.3l-8.9 8.9a1.9 1.9 0 0 1-2.7-2.7l8.2-8.1"/>`,historico:`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/>`,cadastro:`<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10.5" r="2.2"/><path d="M5.8 16.5a3.4 3.4 0 0 1 6.4 0M15 9.5h3M15 13.5h3"/>`,ferias:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`,atestados:`<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11.5v6M9 14.5h6"/>`,salario:`<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>`}[k]||`<circle cx="12" cy="12" r="8"/>`)+`</svg>`;
+function zzObAbas(id,abas,pend){let m=null;try{m=JSON.parse(sessionStorage.getItem(`erp-obra-aba`)||`null`)}catch{}let at=m&&m.obra===id&&abas.some(e=>e[0]===m.aba)?m.aba:abas[0][0];return`<div class="ob-abas" role="tablist" data-obra="`+l(id)+`">`+abas.map(([k,n,q])=>`<button type="button" role="tab" id="obAba_`+k+`" aria-controls="obPn_`+k+`" aria-selected="`+(k===at)+`" data-obraaba="`+k+`">`+zzAbaIc(k)+`<span>`+n+`</span>`+(pend[k]?`<i class="ob-pd" title="Pendente de medição ou NF">`+pend[k]+`<u> pendente`+(pend[k]>1?`s`:``)+`</u></i>`:q?`<i>`+q+`</i>`:``)+`</button>`).join(``)+`</div>`+abas.map(([k,,,h])=>`<div class="ob-pn" role="tabpanel" id="obPn_`+k+`" aria-labelledby="obAba_`+k+`"`+(k===at?``:` hidden`)+`>`+h+`</div>`).join(``)}
 function zzObN(h){return Number((/\((\d+)\)<\/h4>/.exec(h)||[])[1])||0}
 function zzObVazio(t,x){return`<div class="sec"><h4>`+t+`</h4><div class="empty" style="padding:16px">`+x+`</div></div>`}
 document.addEventListener(`click`,e=>{let b=e.target.closest&&e.target.closest(`[data-obraaba]`);if(!b)return;let k=b.dataset.obraaba,g=b.parentNode;try{sessionStorage.setItem(`erp-obra-aba`,JSON.stringify({obra:g.dataset.obra,aba:k}))}catch{}g.querySelectorAll(`[data-obraaba]`).forEach(e=>e.setAttribute(`aria-selected`,e===b));g.parentNode.querySelectorAll(`:scope>.ob-pn`).forEach(e=>{e.hidden=e.id!==`obPn_`+k});g.closest(`.mb`).scrollTop=0});
@@ -2282,13 +2284,20 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
 #modalRoot .ob-ind label{display:block;font-size:11.5px;color:var(--muted,#667085);margin:0 0 2px}
 #modalRoot .ob-ind .val{font-size:17px;font-weight:650;line-height:1.3}
 #modalRoot .ob-ind .val .xs{font-weight:400}
-#modalRoot .ob-abas{position:sticky;top:-1px;z-index:6;display:flex;flex-wrap:wrap;gap:0 4px;background:#fff;border-bottom:1px solid var(--line,#e4e7ec);margin-bottom:14px}
-#modalRoot .ob-abas button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 11px;font:inherit;font-size:13px;font-weight:550;color:var(--muted,#667085);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-#modalRoot .ob-abas button:hover{color:var(--ink,#1f2937)}
-#modalRoot .ob-abas button:focus-visible{outline:2px solid var(--mc,#257de0);outline-offset:-2px;border-radius:6px}
-#modalRoot .ob-abas button[aria-selected=true]{color:var(--ink,#1f2937);font-weight:650;border-bottom-color:var(--mc,#1f2937)}
-#modalRoot .ob-abas i{font-style:normal;font-size:11px;font-weight:600;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:9px;background:var(--line2,#eef0f3);color:var(--muted,#667085)}
+/*menu de assuntos: cada item é um botão com ícone, para ficar claro que se clica*/
+#modalRoot .ob-abas{position:sticky;top:-1px;z-index:6;display:flex;gap:8px;background:#fff;padding:4px 0 12px;margin-bottom:4px}
+#modalRoot .ob-abas button{appearance:none;flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;align-content:start;gap:7px 6px;padding:10px 12px;border:1px solid #cfd6df;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.07);font:inherit;font-size:13px;font-weight:600;line-height:1.25;text-align:left;color:var(--ink,#1f2937);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+#modalRoot .ob-abas svg{display:block;color:var(--mc,#257de0)}
+#modalRoot .ob-abas span{grid-column:1/-1;grid-row:2}
+#modalRoot .ob-abas button:hover{border-color:var(--mc,#257de0);background:#f5f8fc;box-shadow:0 3px 8px rgba(16,24,40,.12)}
+#modalRoot .ob-abas button:focus-visible{outline:2px solid var(--mc,#257de0);outline-offset:2px}
+#modalRoot .ob-abas button[aria-selected=true]{background:#2e3a49;border-color:#2e3a49;color:#fff}
+#modalRoot .ob-abas button[aria-selected=true] svg{color:#fff}
+#modalRoot .ob-abas i{justify-self:end;font-style:normal;font-size:12px;font-weight:700;line-height:20px;min-width:20px;padding:0 6px;text-align:center;border-radius:10px;background:#e6ebf2;color:#2e3a49;white-space:nowrap}
+#modalRoot .ob-abas i[hidden]{display:none}
+#modalRoot .ob-abas i u{text-decoration:none}
 #modalRoot .ob-abas i.ob-pd{background:#fdeedd;color:#9a4a08}
+@media (max-width:1000px){#modalRoot .ob-abas i u{display:none}}
 #modalRoot .ob-pn[hidden]{display:none!important}
 #modalRoot .ob-pn>.sec:first-child,#modalRoot .ob-ac+.sec{margin-top:0}
 #modalRoot .ob-ac{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:10px}
@@ -2299,8 +2308,11 @@ html:has(#login:not(.hidden)),html:has(#login:not(.hidden)) body{background:#202
 @media (min-width:761px){#modalRoot .modal:has(.ob-abas)>.mb{flex-basis:640px}}
 @media (max-width:760px){#modalRoot .ob-ind{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#modalRoot .ob-ind .val{font-size:15px}
 #modalRoot .dl.obra-dl>div:nth-child(7){grid-column:1/-1}
-#modalRoot .ob-abas{position:static;gap:6px;padding:4px 0 12px}#modalRoot .ob-abas button{border:1px solid var(--line,#e4e7ec);border-radius:16px;margin:0;padding:6px 11px;font-size:12.5px}
-#modalRoot .ob-abas button[aria-selected=true]{background:var(--ink,#1f2937);border-color:var(--ink,#1f2937);color:#fff}}
+/*celular: grade de botões, 4 por linha (3 quando são 5 ou menos)*/
+#modalRoot .ob-abas{position:static;flex-wrap:wrap;gap:7px;padding:2px 0 12px}
+#modalRoot .ob-abas button{position:relative;flex:1 1 22%;display:flex;flex-direction:column;justify-content:flex-start;gap:5px;padding:10px 3px 8px;font-size:12px;text-align:center}
+#modalRoot .ob-abas:not(:has(>:nth-child(6))) button{flex-basis:30%}
+#modalRoot .ob-abas i{position:absolute;top:4px;right:4px;font-size:11px;line-height:17px;min-width:17px;padding:0 4px}}
 </style>
 <style id="obra-custo-grafico">
 .zz-cg{--cg-est:#257de0;--cg-real:#f47230;position:relative;margin-top:4px}
@@ -3401,7 +3413,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   function abasFicha(id, abas) {
     var m = null; try { m = JSON.parse(sessionStorage.getItem(ABA) || 'null'); } catch (e) { }
     var at = m && m.id === id && abas.some(function (a) { return a[0] === m.aba; }) ? m.aba : abas[0][0];
-    return '<div class="ob-abas" role="tablist">' + abas.map(function (a) { return '<button type="button" role="tab" id="rhAba_' + a[0] + '" aria-controls="rhPn_' + a[0] + '" aria-selected="' + (a[0] === at) + '" data-rh-aba="' + a[0] + '">' + a[1] + (a[0] === 'atestados' ? '<i id="rhAteNum" hidden></i>' : '') + '</button>'; }).join('') + '</div>' +
+    return '<div class="ob-abas" role="tablist">' + abas.map(function (a) { return '<button type="button" role="tab" id="rhAba_' + a[0] + '" aria-controls="rhPn_' + a[0] + '" aria-selected="' + (a[0] === at) + '" data-rh-aba="' + a[0] + '">' + window.zzAbaIc(a[0]) + '<span>' + a[1] + '</span>' + (a[0] === 'atestados' ? '<i id="rhAteNum" hidden></i>' : '') + '</button>'; }).join('') + '</div>' +
       abas.map(function (a) { return '<div class="ob-pn" role="tabpanel" id="rhPn_' + a[0] + '" aria-labelledby="rhAba_' + a[0] + '"' + (a[0] === at ? '' : ' hidden') + '>' + a[2] + '</div>'; }).join('');
   }
   window.zzRhFicha = function (id) {
