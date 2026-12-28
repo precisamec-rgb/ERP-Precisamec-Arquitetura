@@ -90,6 +90,12 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção, Administrativ
 - Cada solicitação aceita várias compras (`itens`, até 40), cada uma com seus comprovantes, valor, data, descrição, estabelecimento e categoria. Obra, chave Pix (obrigatória) e justificativa valem para a solicitação toda. As colunas antigas da tabela são o resumo, calculado no banco; o título sai com o total.
 - Duplicidade (cartão e reembolso): mesma data e mesmo valor geram alerta para quem lança, para o Financeiro e no relatório da Direção. Não bloqueia. `cartao_duplicados()` responde a quem lança sem revelar número nem nome do lançamento de outra pessoa.
 
+## Abrir e baixar anexos
+
+- *Abrir* mostra o arquivo por cima da tela e nunca baixa; baixar é só pelo botão *Baixar*. Todo anexo passa por `zzVerArq` (comentário ABRIR-ANEXO), que usa a mesma janela dos comprovantes (`ampliar`, em `gastos-cartao/gastos-cartao.js`).
+- O PDF usa o leitor do navegador. No celular, ou se o navegador estiver configurado para baixar PDF, as folhas são desenhadas pelo PDF.js 4.10.38 (Apache 2.0), carregado da pasta `pdfjs/` só nessa hora.
+- Word, Excel e DWG não abrem no navegador: aparece um aviso com o botão *Baixar*.
+
 ## Supabase (banco de dados e login)
 
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
