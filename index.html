@@ -3108,12 +3108,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var por = function (k) { return l.filter(OPS[k]); }, fora = por('Em férias').concat(por('Afastado'));
     var vis = l.filter(function (c) { return OPS[filtro](c) && (!funcao || c.funcao === funcao); });
     var funcoes = l.map(function (c) { return c.funcao; }).concat(funcao).filter(function (f, i, a) { return f && a.indexOf(f) === i; }).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
-    var pelo = l.filter(function (c) { return salario(c).cargo && salario(c).v; }).length, sem = l.filter(function (c) { return !salario(c).v; }).length;
-    var pe = [pelo && pelo + ' pelo valor do cargo', sem && sem + ' a informar'].filter(Boolean).join(' · ') || 'todos informados';
     return A().L('Colaboradores', 'Férias, salário e cadastro da equipe', '<button class="btn btn-primary" data-novocol="1">+ Novo colaborador</button>') +
       '<div class="kpis">' + I('Colaboradores', l.length, 'quadro cadastrado', '', detalhe(l)) + I('Férias a vencer', por('Vencimento próximo').length, 'nos próximos ' + AVISO + ' dias', '', detalhe(por('Vencimento próximo'))) +
-      I('Férias vencidas', por('Férias vencidas').length, 'passaram do limite', '', detalhe(por('Férias vencidas'))) + I('Em férias / afastados', fora.length, 'ausentes hoje', '', detalhe(fora)) +
-      I('Salários do mês', pronto ? moeda(l.reduce(function (t, c) { return t + salario(c).v; }, 0)) : '—', pronto ? pe : erro ? 'não foi possível carregar' : 'carregando', '', detalhe(l)) + '</div>' +
+      I('Férias vencidas', por('Férias vencidas').length, 'passaram do limite', '', detalhe(por('Férias vencidas'))) + I('Em férias / afastados', fora.length, 'ausentes hoje', '', detalhe(fora)) + '</div>' +
       (erro ? '<div class="note d" role="alert" style="margin-bottom:12px">Não foi possível carregar os salários. ' + esc(erro) + ' <button type="button" class="btn btn-light btn-sm" data-rh-recarregar="1">Tentar de novo</button></div>' : '') + alertas(l) +
       '<div class="erp-filterbar"><div class="erp-fb-top"><div class="erp-fb-groups"><div class="erp-fb-segwrap"><span class="erp-fb-lbl">Mostrar</span><div class="erp-seg">' +
       Object.keys(OPS).map(function (k) { return '<button type="button" class="erp-seg-btn' + (k === filtro ? ' active' : '') + '" data-rh-filtro="' + k + '">' + k + '<span class="cnt-n">' + por(k).length + '</span></button>'; }).join('') + '</div></div></div>' +
