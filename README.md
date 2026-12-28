@@ -23,16 +23,16 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Cada tela tem endereço próprio (`#/tela`, por exemplo `#/fin_painel`). Voltar e avançar do navegador funcionam entre telas.
 - Com a sessão válida, o F5 volta para a mesma tela e reabre o formulário que estava aberto, com o que já tinha sido digitado (fica só na aba, em `sessionStorage`).
 
-## Preço da proposta de Preço Fechado
+## Preço da proposta
 
 - Preço = custo × (1 + margem) ÷ (1 − imposto). A margem é um percentual do custo e o imposto incide sobre o valor total da nota. O faturamento direto entra no total sem margem e sem imposto.
 - A proposta nessa conta tem `regraPreco: "custo"`. Sem a marca vale a conta anterior, custo ÷ (1 − margem − imposto), para o preço de proposta já emitida, enviada ou aceita não mudar.
 - Rascunho nunca emitido nem enviado passa para a conta nova quando é aberto para editar; o preço só é gravado ao salvar.
-- As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora continua com margem e imposto sobre o preço.
+- As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
 
 ## Valor adicional na obra em andamento
 
-- *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta de origem (ver *Preço da proposta de Preço Fechado*).
+- *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta de origem (ver *Preço da proposta*).
 - Fica em `propostas.dados.adicionais` (ou em `obras.dados.adicionais`, se a obra não tem proposta). Soma no preço da proposta, no PDF (bloco "Adicional" em Serviços e preços) e em `obra.receita`; serviços, itens, sinal, desconto e margem originais não mudam.
 - *Editar* ajusta o adicional já lançado: a diferença vai para o preço da proposta, a receita e a cobrança ainda pendente, com o antes e o depois no histórico. Reduzir abaixo do já faturado é recusado.
 - Cancelar pede motivo, mantém o registro e é recusado se a receita ficar abaixo do que já foi faturado.
@@ -121,7 +121,7 @@ Sem essa configuração, o HTML funciona como antes, só no navegador e com os a
 
 ## Proposta Homem-Hora (HH)
 
-*Nova proposta* pergunta o tipo: **Preço Fechado** ou **Homem-Hora**. No HH, o salário informado para cada função vira valor por hora: (salário + encargos + despesas) ÷ horas do mês, com imposto e margem calculados sobre o preço. A proposta não tem quantidade de pessoas nem valor total: a lista, a margem e a alçada usam o preço médio de uma hora normal, e a receita da obra é a soma do que foi medido. A tela *Apontamento HH* recebe as horas do dia (e pergunta a unidade só quando o cliente tem mais de uma), e *Fechar o mês* gera uma medição por unidade atendida, que segue para nota fiscal e cobrança.
+*Nova proposta* pergunta o tipo: **Preço Fechado** ou **Homem-Hora**. No HH, o salário informado para cada função vira valor por hora: (salário + encargos + despesas) ÷ horas do mês, com a margem sobre o custo e o imposto sobre o total da nota. A proposta não tem quantidade de pessoas nem valor total: a lista, a margem e a alçada usam o preço médio de uma hora normal, e a receita da obra é a soma do que foi medido. A tela *Apontamento HH* recebe as horas do dia (e pergunta a unidade só quando o cliente tem mais de uma), e *Fechar o mês* gera uma medição por unidade atendida, que segue para nota fiscal e cobrança.
 
 - Código em `homem-hora/`. Depois de mudar, rode `python3 homem-hora/aplicar_no_html.py`.
 - As horas ficam na tabela `horas_hh` (`supabase/migrations/20261224000300_horas_hh.sql`), que precisa existir no banco **antes** de publicar o HTML.
