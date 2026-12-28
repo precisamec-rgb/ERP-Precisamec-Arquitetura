@@ -213,7 +213,7 @@
   /* comprovante em tela cheia: funciona por cima de qualquer janela */
   async function ampliar(lista, i) {
     var c = lista[i]; if (!c) return;
-    var z = el('gcZoom'); if (!z) { z = document.createElement('div'); z.id = 'gcZoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Comprovante'); document.body.appendChild(z); }
+    var z = el('gcZoom'); if (!z) { z = document.createElement('div'); z.id = 'gcZoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Documento'); document.body.appendChild(z); }
     z.innerHTML = '<div class="gc-zt"><span>' + esc(c.nome || 'Comprovante') + (lista.length > 1 ? ' · ' + (i + 1) + ' de ' + lista.length : '') + '</span>' +
       (lista.length > 1 ? '<button type="button" class="btn btn-light" data-z="ant"' + (i ? '' : ' disabled') + '>Anterior</button><button type="button" class="btn btn-light" data-z="prox"' + (i < lista.length - 1 ? '' : ' disabled') + '>Próximo</button>' : '') +
       '<button type="button" class="btn btn-light" data-z="fechar">Fechar</button></div><div class="gc-zc">Carregando…</div>';
@@ -224,8 +224,8 @@
     z.querySelector('[data-z=fechar]').focus();
     try {
       var a = c.blob ? { url: c.url } : await arquivo(c.caminho), corpo = z.querySelector('.gc-zc');
-      corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Comprovante em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="Comprovante" title="Clique para aumentar ou diminuir">';
-    } catch (e) { var q = z.querySelector('.gc-zc'); if (q) q.textContent = 'Não foi possível abrir o comprovante: ' + e.message; }
+      corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Documento em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="' + esc(c.nome || 'Comprovante') + '" title="Clique para aumentar ou diminuir">';
+    } catch (e) { var q = z.querySelector('.gc-zc'); if (q) q.textContent = 'Não foi possível abrir o arquivo: ' + e.message; }
   }
 
   /* pede motivo (obrigatório) ou só confirma, por cima da janela atual */
@@ -303,6 +303,8 @@
     var b = pdf ? new Blob([await arq.arrayBuffer()], { type: 'application/pdf' }) : await reduzir(arq);
     return { id: D.novoId(), nome: arq.name, tipo: pdf ? 'application/pdf' : 'image/jpeg', tamanho: b.size, blob: b, url: URL.createObjectURL(b) };
   }
+  /* usados também em Recursos Humanos > Atestados */
+  window.zzGcArquivo = { preparar: preparar, ampliar: ampliar };
   function lerMoeda(t) { var n = String(t).replace(/\D/g, ''); return n ? Number(n) / 100 : 0; }
   function obrasOp(sel) {
     var fechada = function (o) { return /Encerrada|Cancelada/.test(o.status || ''); };

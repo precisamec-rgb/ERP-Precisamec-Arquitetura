@@ -44,6 +44,8 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção, Administrativ
 
 - **Férias:** ficam em `colaborador.ferias`. O período aquisitivo é calculado pela admissão. O alerta aparece 90 dias antes do limite para tirar (`AVISO`, no script `recursos-humanos-js`). Quem está de férias passa sozinho para "Férias / Afastado" e volta no fim.
 - **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção, Recursos Humanos e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
+- **Ficha em abas:** Cadastro, Férias, Atestados, Salário e Histórico. O rodapé salva só o Cadastro; as outras abas gravam na hora.
+- **Atestados:** tabela e bucket privado `atestados` (migração `20261228000200_atestados.sql`, que precisa estar aplicada **antes** de publicar o HTML). O documento (foto ou PDF) é obrigatório. Quem pode ver está em `private.pode_atestado()`, no banco, e em `podeAte()`, no HTML. Por ser dado de saúde, não vai para `colaboradores`, `anexos` nem para o histórico.
 - **Perfil `rh`:** vê só este módulo e o *Reembolso*, que é de todos. Não abre a proposta pela SR nem vê o percentual do preço em Escalas. Precisa da migração `20261228000100_perfil_rh.sql` e da Edge Function `gerenciar-usuario` atualizada **antes** de publicar o HTML.
 
 ## Comentários da obra
