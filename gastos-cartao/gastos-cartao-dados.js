@@ -83,7 +83,7 @@
   };
 
   /* ---------- modo local: as mesmas regras do banco ---------- */
-  var PERFIL = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado' };
+  var PERFIL = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado', rh: 'Recursos Humanos' };
   var CATEGORIAS = ['Combustível', 'Alimentação', 'Hospedagem', 'Material', 'Ferramenta', 'Manutenção de veículo', 'Pedágio/Estacionamento', 'Outros'], FORMAS = ['PIX', 'Transferência', 'Dinheiro'];
   function hoje() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function txt(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); }

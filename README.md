@@ -40,10 +40,11 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
 ## Recursos Humanos
 
-Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrativo. A tela Colaboradores só trata de RH; a obra de cada pessoa fica na Programação semanal e no Alocar colaborador da obra.
+Módulo com Colaboradores, Recrutamento e Escalas, para Direção, Administrativo e o perfil **Recursos Humanos** (`rh`). A tela Colaboradores só trata de RH; a obra de cada pessoa fica na Programação semanal e no Alocar colaborador da obra.
 
 - **Férias:** ficam em `colaborador.ferias`. O período aquisitivo é calculado pela admissão. O alerta aparece 90 dias antes do limite para tirar (`AVISO`, no script `recursos-humanos-js`). Quem está de férias passa sozinho para "Férias / Afastado" e volta no fim.
-- **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
+- **Salário:** tabela `salarios` (migração `20261223000200_salarios.sql`, que precisa estar aplicada **antes** de publicar o HTML). Só Direção, Recursos Humanos e Administrativo leem e gravam. O valor nunca vai para `colaboradores` nem para o histórico, que os outros perfis recebem.
+- **Perfil `rh`:** vê só este módulo e o *Reembolso*, que é de todos. Não abre a proposta pela SR nem vê o percentual do preço em Escalas. Precisa da migração `20261228000100_perfil_rh.sql` e da Edge Function `gerenciar-usuario` atualizada **antes** de publicar o HTML.
 
 ## Comentários da obra
 
@@ -85,7 +86,7 @@ Módulo com Colaboradores, Recrutamento e Escalas, para Direção e Administrati
 Projeto: `yibgdhdixezxqvbmaurp`. Tudo o que foi criado no banco está em `supabase/migrations/`.
 
 - **Tabelas:** uma por coleção do ERP (`propostas`, `obras`, `clientes`, `solicitacoes_compra`, `ordens_compra`, `titulos` etc.), com `id` do registro e o registro inteiro em `dados` (jsonb). `logs` guarda o log de cada processo; `config` guarda contadores da numeração, premissas e atividades.
-- **Login:** Supabase Auth, com **usuário e senha** (ex.: `andriw.oliveira`). Internamente o usuário vira o e-mail `usuario@usuarios.precisamec.com.br`, que nunca recebe mensagens; quem digitar um e-mail completo também entra. A tabela `perfis` liga cada login ao perfil do ERP (diretoria, comercial, administrativo, financeiro, almoxarife, encarregado, supervisor).
+- **Login:** Supabase Auth, com **usuário e senha** (ex.: `andriw.oliveira`). Internamente o usuário vira o e-mail `usuario@usuarios.precisamec.com.br`, que nunca recebe mensagens; quem digitar um e-mail completo também entra. A tabela `perfis` liga cada login ao perfil do ERP (diretoria, comercial, administrativo, financeiro, almoxarife, encarregado, supervisor, rh).
 - **Segurança (RLS):** só usuário logado com perfil ativo lê ou grava. Só a Direção altera `perfis`.
 - **Cadastro de acessos:** a tela *Usuários* da Direção chama a Edge Function `gerenciar-usuario` (`supabase/functions/`), que cria o login com a chave secreta guardada só no servidor.
 - **Anexos:** bucket privado `anexos` no Storage.
