@@ -210,21 +210,50 @@
   }
   function janela(o) { A().V(Object.assign({}, o, { after: function () { hidratar(el('modalRoot')); if (o.after) o.after(); } })); }
 
-  /* comprovante em tela cheia: funciona por cima de qualquer janela */
+  /* Desktop mostra o PDF no leitor do próprio navegador. Celular e navegador configurado para baixar PDF não têm
+     leitor dentro da página (iPhone só mostra a 1ª folha): aí as folhas são desenhadas pelo PDF.js, da pasta pdfjs/. */
+  function leitorDoNavegador() { return navigator.pdfViewerEnabled === true && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+  async function desenharPdf(corpo, blob) {
+    var base = new URL('pdfjs/', document.baseURI).href, lib = await import(base + 'pdf.min.js');
+    lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+    var pdf = await lib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
+    if (!corpo.isConnected) { pdf.destroy(); return; }
+    corpo.innerHTML = '';
+    // só as folhas perto da tela ficam desenhadas, para não faltar memória no celular
+    var ver = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) folha(e.target); else e.target.innerHTML = ''; }); }, { root: corpo, rootMargin: '800px 0px' });
+    var folha = async function (d) {
+      if (d.firstChild) return;
+      var c = document.createElement('canvas'); d.appendChild(c);
+      var p = await pdf.getPage(+d.dataset.folha), v = p.getViewport({ scale: 1 });
+      v = p.getViewport({ scale: Math.min(d.clientWidth * Math.max(2, window.devicePixelRatio || 1), 2400) / v.width });
+      c.width = v.width; c.height = v.height;
+      await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+    };
+    for (var n = 1; n <= pdf.numPages; n++) {
+      var t = (await pdf.getPage(n)).getViewport({ scale: 1 }), d = document.createElement('div');
+      if (!corpo.isConnected) { ver.disconnect(); pdf.destroy(); return; }
+      d.className = 'gc-folha'; d.dataset.folha = n; d.style.aspectRatio = t.width + ' / ' + t.height;
+      d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Página ' + n + ' de ' + pdf.numPages);
+      corpo.appendChild(d); ver.observe(d);
+    }
+  }
+
+  /* comprovante em tela cheia: funciona por cima de qualquer janela. Com `baixar` (função), mostra o botão Baixar */
   async function ampliar(lista, i) {
     var c = lista[i]; if (!c) return;
     var z = el('gcZoom'); if (!z) { z = document.createElement('div'); z.id = 'gcZoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Documento'); document.body.appendChild(z); }
     z.innerHTML = '<div class="gc-zt"><span>' + esc(c.nome || 'Comprovante') + (lista.length > 1 ? ' · ' + (i + 1) + ' de ' + lista.length : '') + '</span>' +
       (lista.length > 1 ? '<button type="button" class="btn btn-light" data-z="ant"' + (i ? '' : ' disabled') + '>Anterior</button><button type="button" class="btn btn-light" data-z="prox"' + (i < lista.length - 1 ? '' : ' disabled') + '>Próximo</button>' : '') +
-      '<button type="button" class="btn btn-light" data-z="fechar">Fechar</button></div><div class="gc-zc">Carregando…</div>';
+      (c.baixar ? '<button type="button" class="btn btn-light" data-z="baixar">Baixar</button>' : '') + '<button type="button" class="btn btn-light" data-z="fechar">Fechar</button></div><div class="gc-zc">Carregando…</div>';
     var tecla = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
     var fechar = function () { z.remove(); document.removeEventListener('keydown', tecla, true); };
     if (z.__tecla) document.removeEventListener('keydown', z.__tecla, true); z.__tecla = tecla; document.addEventListener('keydown', tecla, true);
-    z.onclick = function (e) { var b = e.target.closest('[data-z]'); if (!b) { if (e.target.tagName === 'IMG') e.target.classList.toggle('grande'); return; } if (b.dataset.z === 'fechar') fechar(); else { document.removeEventListener('keydown', tecla, true); ampliar(lista, i + (b.dataset.z === 'ant' ? -1 : 1)); } };
+    z.onclick = function (e) { var b = e.target.closest('[data-z]'); if (!b) { if (e.target.tagName === 'IMG') e.target.classList.toggle('grande'); return; } if (b.dataset.z === 'fechar') fechar(); else if (b.dataset.z === 'baixar') c.baixar(); else { document.removeEventListener('keydown', tecla, true); ampliar(lista, i + (b.dataset.z === 'ant' ? -1 : 1)); } };
     z.querySelector('[data-z=fechar]').focus();
     try {
-      var a = c.blob ? { url: c.url } : await arquivo(c.caminho), corpo = z.querySelector('.gc-zc');
-      corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Documento em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="' + esc(c.nome || 'Comprovante') + '" title="Clique para aumentar ou diminuir">';
+      var a = c.blob ? c : await arquivo(c.caminho), corpo = z.querySelector('.gc-zc');
+      if (c.tipo === 'application/pdf' && !leitorDoNavegador()) await desenharPdf(corpo, a.blob);
+      else corpo.innerHTML = c.tipo === 'application/pdf' ? '<iframe src="' + a.url + '" title="Documento em PDF"></iframe><a class="btn btn-primary" href="' + a.url + '" target="_blank" rel="noopener">Abrir o PDF em outra aba</a>' : '<img src="' + a.url + '" alt="' + esc(c.nome || 'Comprovante') + '" title="Clique para aumentar ou diminuir">';
     } catch (e) { var q = z.querySelector('.gc-zc'); if (q) q.textContent = 'Não foi possível abrir o arquivo: ' + e.message; }
   }
 
