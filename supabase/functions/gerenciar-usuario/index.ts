@@ -3,7 +3,7 @@
 // Só quem tem perfil "diretoria" ativo pode chamar. A chave secreta fica só aqui no servidor.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PERFIS = ["diretoria", "comercial", "administrativo", "financeiro", "almoxarife", "encarregado", "supervisor"];
+const PERFIS = ["diretoria", "comercial", "administrativo", "financeiro", "almoxarife", "encarregado", "supervisor", "rh"];
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

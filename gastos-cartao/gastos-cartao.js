@@ -771,7 +771,7 @@
   /* Quem pode receber o cartão: colaboradores do cadastro e quem tem acesso ao sistema. A mesma pessoa aparece uma
      vez só, pelo acesso, porque é ele que permite lançar gastos. */
   function pessoas(menos) {
-    var P = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado' };
+    var P = { diretoria: 'Direção', financeiro: 'Financeiro', encarregado: 'Encarregado', supervisor: 'Supervisão', comercial: 'Comercial', administrativo: 'Administrativo', almoxarife: 'Almoxarifado', rh: 'Recursos Humanos' };
     var chave = function (n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }, visto = {};
     var us = (db().usuarios || []).filter(function (u) { return u.ativo !== false; }).map(function (u) { visto[chave(u.nome)] = 1; return [u.u, u.nome, 'acesso ' + (P[u.perfil] || u.perfil)]; });
     var cs = (db().colaboradores || []).filter(function (c) { return c.nome && !visto[chave(c.nome)]; }).map(function (c) { return [c.id, c.nome, c.funcao || 'Colaborador']; });
