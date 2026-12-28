@@ -135,3 +135,7 @@ Na Vercel, importe este repositório e deixe as opções assim:
 O `vercel.json` faz o navegador sempre buscar a versão mais nova do `index.html` e impede que o Google indexe o site. O `robots.txt` reforça isso.
 
 Com o Supabase ligado, todos os computadores veem os mesmos dados. A Vercel não precisa de variáveis de ambiente: a configuração pública já vai dentro do `index.html`.
+
+## Descrição do cargo (proposta e recrutamento)
+
+Cada linha da equipe tem *Descrição na proposta e no RH* (`equipe[].descricao`; no Homem-Hora, `hh.itens[].nome`). Vazia, vale o nome do cargo no cadastro. Sai no quadro Equipe e no histograma do PDF e vai para a SR (`itens[].descricao`), onde o RH pode ajustar. `cargo` e `funcao` continuam sendo o cargo do cadastro, usados no cálculo, no salário e no cadastro do colaborador contratado.
