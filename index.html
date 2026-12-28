@@ -2557,6 +2557,7 @@ table.t.rh-t td.main,table.t.rh-t .rh-nq{white-space:nowrap}
 .prg-sem .prg-nav{min-width:40px;height:40px;padding:0;font-size:20px;line-height:1;justify-content:center}
 .prg-selo{display:inline-block;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:#eef2f6;color:#2e3a49}
 .prg-selo.ok{background:#e3f6ea;color:#14713a}.prg-selo.alt{background:#fdf1dc;color:#8a5200}.prg-selo.ven{background:#fde4e1;color:#a3231a}
+.vei-ac{display:inline-flex;align-items:center;gap:8px}.vei-fim{margin:22px 0 10px;font-size:16px}
 .vei-doc,.vei-al{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .vei-doc{margin-top:4px;font-size:12.5px;font-weight:700;text-decoration:underline;color:#1d4f91}
 .vei-prox,.vei-venc{display:block;margin-bottom:12px}.vei-prox{background:#fdf1dc;border-color:#f0cf94;color:#6f4300}
@@ -3478,7 +3479,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
    Dados: w.programacoes  {id:'PRG-aaaammdd' (domingo), inicio, fim, obs, itens:[{obra, equipe:[COL], veiculos:[VEI], dias:[0..6], obs}],
                            versao, alterada, emitidaEm, emitidaPor}
           w.obras[].alocacoes  períodos lançados em Alocar colaborador, na obra
-          w.veiculos      {id:'VEI-001', nome, placa, ano, situacao, obs, docExercicio, docVence}; PDFs em w.anexos (campo veiculo)
+          w.veiculos      {id:'VEI-001', nome, placa, ano, situacao, obs, docExercicio, docVence, baixa:{data, motivo, detalhe, por, quando} se saiu da frota}; PDFs em w.anexos (campo veiculo)
    UMA FONTE SÓ para "em que obra a pessoa está": a programação da semana.
    Quem é cadastrado pela SR já com obra entra nela por zzPrgDefinir. O campo colaborador.obra é a obra de hoje:
    zzPrgAplicar copia da programação da semana atual. Semana ainda não programada segue esse campo. */
@@ -3767,7 +3768,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       if (!it.equipe.length) out.push(n + ': sem colaborador.');
       if (!it.veiculos.length && it.obra !== SEDE) out.push(n + ': sem veículo.');
       it.equipe.map(col).forEach(function (c) { if (c.situacao === 'Férias / Afastado') out.push(c.nome + ' está em Férias / Afastado e foi programado em ' + n + '.'); });
-      it.veiculos.map(vei).forEach(function (v) { if (v.situacao === MANUT || v.situacao === FORA) out.push(nomeVei(v) + ' está ' + v.situacao.toLowerCase() + ' e foi programado em ' + n + '.'); });
+      it.veiculos.map(vei).forEach(function (v) { if (v.baixa) { if (soma(p.inicio, Math.max.apply(null, it.dias)) >= v.baixa.data) out.push(nomeVei(v) + ' saiu da frota em ' + br(v.baixa.data) + ' (' + v.baixa.motivo.toLowerCase() + ') e está programado em ' + n + '.'); } else if (v.situacao === MANUT || v.situacao === FORA) out.push(nomeVei(v) + ' está ' + v.situacao.toLowerCase() + ' e foi programado em ' + n + '.'); });
       p.itens.slice(i + 1).forEach(function (b) {
         var ds = cruza(it.dias, b.dias); if (!ds.length) return;
         var o2 = obra(b.obra), onde = ' em duas obras nos mesmos dias (' + n + ' e ' + (o2.id ? o2.id + ' · ' : '') + o2.cliente + ').';
@@ -3846,7 +3847,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var sel = '<option value=""' + (it.obra ? '' : ' selected') + '>Escolha a obra</option>' + (usadas.indexOf(SEDE) < 0 ? '<option value="SEDE"' + (it.obra === SEDE ? ' selected' : '') + '>SEDE / OFICINA</option>' : '') +
       ops.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === it.obra ? ' selected' : '') + '>' + esc(rot(o.id)) + '</option>'; }).join('');
     var cols = (db().colaboradores || []).slice().sort(function (a, b) { return maiusc(a.nome, b.nome); });
-    var veis = veiculos().filter(function (v) { return v.situacao !== FORA || it.veiculos.indexOf(v.id) >= 0; }).sort(function (a, b) { return maiusc(a.nome, b.nome); });
+    var veis = veiculos().filter(function (v) { return (v.situacao !== FORA && !v.baixa) || it.veiculos.indexOf(v.id) >= 0; }).sort(function (a, b) { return maiusc(a.nome, b.nome); });
     api().V({
       title: idx < 0 ? 'Adicionar obra à semana' : 'Editar obra da semana', kick: 'Programação semanal', sub: br(ini) + ' a ' + br(soma(ini, 6)), wide: 'w',
       body: '<div class="field"><label>Obra <span class="req">*</span></label><div><button type="button" class="zz-obra-btn" id="prgObraBtn" data-obrabusca="1" aria-haspopup="listbox"><span>' + esc(rot(it.obra)) + '</span></button><select hidden id="prgObra">' + sel + '</select></div></div>' +
@@ -3857,7 +3858,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           return '<label data-txt="' + esc(sem(c.nome + ' ' + c.funcao)) + '"><input type="checkbox" id="prgC_' + esc(c.id) + '" data-prgcol="' + esc(c.id) + '"' + (it.equipe.indexOf(c.id) >= 0 ? ' checked' : '') + '><span class="prg-n">' + esc(c.nome) + '<small>' + esc(c.funcao || '') + '</small></span>' + (tag ? '<span class="prg-tag">' + esc(tag) + '</span>' : '') + '</label>';
         }).join('') + '<div class="prg-vazio" id="prgNada" hidden>Nenhum colaborador encontrado.</div></div></div>' +
         '<div class="field" style="margin-top:14px"><label>Veículos <span class="prg-cont" id="prgContV"></span></label><div class="prg-lista" id="prgVeis" style="margin-top:0">' +
-        (veis.map(function (v) { var j = onde(p, idx, 'veiculos', v.id); return linhaVei(v, it.veiculos.indexOf(v.id) >= 0, v.situacao === MANUT || v.situacao === FORA ? v.situacao : j ? 'Já em ' + j : ''); }).join('') || '<div class="prg-vazio">Nenhum veículo cadastrado. Cadastre o primeiro abaixo.</div>') + '</div>' +
+        (veis.map(function (v) { var j = onde(p, idx, 'veiculos', v.id); return linhaVei(v, it.veiculos.indexOf(v.id) >= 0, v.baixa ? 'Finalizado' : v.situacao === MANUT || v.situacao === FORA ? v.situacao : j ? 'Já em ' + j : ''); }).join('') || '<div class="prg-vazio">Nenhum veículo cadastrado. Cadastre o primeiro abaixo.</div>') + '</div>' +
         '<div class="prg-novo"><input id="prgVNome" placeholder="Novo veículo, ex.: Hilux branca" autocomplete="off"><input id="prgVPlaca" placeholder="Placa" autocomplete="off" maxlength="10"><button type="button" class="btn btn-light" id="prgVAdd">Cadastrar</button></div></div>' +
         '<div class="field" style="margin-top:14px"><label for="prgObsItem">Observação</label><textarea id="prgObsItem" rows="2" placeholder="Ex.: saída domingo às 14h">' + esc(it.obs) + '</textarea></div>',
       foot: '<button class="btn btn-light" data-close="1">Cancelar</button><button class="btn btn-primary" id="prgSalvar">Salvar</button>',
@@ -3900,7 +3901,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   function validarVeiculo(d, id) {
     d.nome = String(d.nome || '').trim(); d.placa = placaOk(d.placa);
     if (!d.nome) { api().N('Informe o nome do veículo.'); return false; }
-    if (d.placa && veiculos().some(function (v) { return v.id !== id && chavePlaca(v.placa) === chavePlaca(d.placa); })) { api().N('Já existe um veículo com esta placa.'); return false; }
+    var igual = d.placa && veiculos().find(function (v) { return v.id !== id && chavePlaca(v.placa) === chavePlaca(d.placa); });
+    if (igual) { api().N(igual.baixa ? 'Esta placa é de um veículo finalizado. Use Ver baixa e Reativar.' : 'Já existe um veículo com esta placa.'); return false; }
     return true;
   }
   /* Documento (CRLV): o licenciamento do exercício vale até o prazo do ano seguinte, que segue o final da placa.
@@ -3934,7 +3936,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     return v;
   }
   window.zzVeiTela = function () {
-    var A = api(), p = ler(semana()), vs = veiculos().slice().sort(function (a, b) { return maiusc(a.nome, b.nome); }), M = A.M;
+    var A = api(), p = ler(semana()), todos = veiculos().slice().sort(function (a, b) { return maiusc(a.nome, b.nome); }), M = A.M;
+    var vs = todos.filter(function (v) { return !v.baixa; }), fins = todos.filter(function (v) { return v.baixa; }).sort(function (a, b) { return a.baixa.data < b.baixa.data ? 1 : a.baixa.data > b.baixa.data ? -1 : 0; });
+    var btDoc = function (v, arq) { return '<button type="button" class="vei-doc" data-vei-doc="' + esc(arq.id) + '" aria-label="Abrir documento de ' + esc(nomeVei(v)) + '">Abrir documento' + (v.docExercicio ? ' ' + esc(v.docExercicio) : '') + '</button>'; };
+    var btEd = function (v) { return '<button type="button" class="ibtn" data-prg-vei="' + esc(v.id) + '" title="Editar" aria-label="Editar ' + esc(v.nome) + '">' + M.edit() + '</button>'; };
     var obras = function (v) { return p.itens.filter(function (i) { return i.veiculos.indexOf(v.id) >= 0; }); };
     var emObra = vs.filter(function (v) { return obras(v).length; }).length, conta = function (t) { return vs.filter(function (v) { return (v.situacao || 'Disponível') === t; }).length; };
     var linhas = vs.map(function (v) {
@@ -3942,17 +3947,57 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       return '<tr><td class="main"><b>' + esc(v.nome) + '</b><div class="prg-esc">' + esc(v.id) + (v.ano ? ' · ' + esc(v.ano) : '') + '</div></td><td>' + esc(v.placa || '—') + '</td>' +
         '<td>' + (os.map(function (i) { var o = obra(i.obra); return '<div>' + esc([o.id, o.cliente, o.local].filter(Boolean).join(' · ')) + '<div class="prg-esc">' + esc(textoDias(i.dias, p.inicio)) + '</div></div>'; }).join('') || '—') + '</td>' +
         '<td><span class="prg-selo' + (st === 'Disponível' ? ' ok' : st === MANUT ? ' alt' : '') + '">' + esc(st === 'Disponível' ? 'Em condições de uso' : st) + '</span></td>' +
-        '<td><span class="prg-selo' + dc.cls + '">' + esc(dc.st) + '</span>' + (dc.txt ? '<div class="prg-esc">' + esc(dc.txt) + '</div>' : '') + (arq ? '<button type="button" class="vei-doc" data-vei-doc="' + esc(arq.id) + '" aria-label="Abrir documento de ' + esc(nomeVei(v)) + '">Abrir documento' + (v.docExercicio ? ' ' + esc(v.docExercicio) : '') + '</button>' : '<div class="prg-esc">Sem arquivo anexado</div>') + '</td><td>' + esc(v.obs || '—') + '</td>' +
-        '<td class="prg-ac"><button type="button" class="ibtn" data-prg-vei="' + esc(v.id) + '" title="Editar" aria-label="Editar ' + esc(v.nome) + '">' + M.edit() + '</button></td></tr>';
+        '<td><span class="prg-selo' + dc.cls + '">' + esc(dc.st) + '</span>' + (dc.txt ? '<div class="prg-esc">' + esc(dc.txt) + '</div>' : '') + (arq ? btDoc(v, arq) : '<div class="prg-esc">Sem arquivo anexado</div>') + '</td><td>' + esc(v.obs || '—') + '</td>' +
+        '<td class="prg-ac"><div class="vei-ac">' + btEd(v) + '<button type="button" class="btn btn-light btn-sm" data-vei-baixa="' + esc(v.id) + '" aria-label="Finalizar ' + esc(nomeVei(v)) + '">Finalizar</button></div></td></tr>';
+    }).join('');
+    var linhasFim = fins.map(function (v) {
+      var arq = A.anxDe(v.id)[0];
+      return '<tr><td class="main"><b>' + esc(v.nome) + '</b><div class="prg-esc">' + esc(v.id) + (v.ano ? ' · ' + esc(v.ano) : '') + '</div></td><td>' + esc(v.placa || '—') + '</td>' +
+        '<td><span class="prg-selo">' + esc(v.baixa.motivo) + '</span></td><td>' + esc(br(v.baixa.data)) + '</td><td>' + esc(v.baixa.detalhe || '—') + '</td><td>' + (arq ? btDoc(v, arq) : '—') + '</td>' +
+        '<td class="prg-ac"><div class="vei-ac">' + btEd(v) + '<button type="button" class="btn btn-light btn-sm" data-vei-baixa="' + esc(v.id) + '" aria-label="Ver baixa de ' + esc(nomeVei(v)) + '">Ver baixa</button></div></td></tr>';
     }).join('');
     return A.L('Veículos', 'Cadastro da frota e a obra de cada veículo na semana', '<button class="btn btn-primary" data-prg-vei="novo">+ Novo veículo</button>') +
-      '<div class="kpis">' + A.I('Veículos cadastrados', vs.length, 'frota') + A.I('Em obra na semana', emObra, 'pela programação semanal') + A.I('Em manutenção', conta(MANUT), 'com aviso na programação') + A.I('Fora de uso', conta(FORA), 'não aparecem para escolher') +
+      '<div class="kpis">' + A.I('Veículos cadastrados', vs.length, fins.length ? 'na frota · ' + fins.length + (fins.length === 1 ? ' finalizado' : ' finalizados') : 'frota') + A.I('Em obra na semana', emObra, 'pela programação semanal') + A.I('Em manutenção', conta(MANUT), 'com aviso na programação') + A.I('Fora de uso', conta(FORA), 'não aparecem para escolher') +
         A.I('Documentos a vencer', vs.filter(function (v) { return v.situacao !== FORA && documento(v).st === 'Vencimento próximo'; }).length, 'nos próximos ' + AVISO_DIAS + ' dias') + '</div>' + alertaDocs(vs) +
       barra(p, '<button class="btn btn-light" data-prg-tela="programacao">Ver programação</button>') +
-      (vs.length ? A.et('Buscar por veículo, placa ou obra', [], vs.length + ' registro(s)') : '') +
+      (todos.length ? A.et('Buscar por veículo, placa ou obra', [], todos.length + ' registro(s)') : '') +
       '<div class="card">' + (vs.length ? '<div class="tw"><table class="t prg-t"><thead><tr><th>Veículo</th><th>Placa</th><th>Obra na semana</th><th>Situação</th><th>Documento</th><th>Observação</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
-        : '<div class="empty"><b>Nenhum veículo cadastrado</b>Cadastre a frota para escolher os veículos na programação semanal.</div>') + '</div>';
+        : '<div class="empty"><b>Nenhum veículo ' + (fins.length ? 'na frota' : 'cadastrado') + '</b>Cadastre a frota para escolher os veículos na programação semanal.</div>') + '</div>' +
+      (fins.length ? '<h3 class="vei-fim">Veículos finalizados (' + fins.length + ')</h3><div class="card"><div class="tw"><table class="t prg-t"><thead><tr><th>Veículo</th><th>Placa</th><th>Motivo</th><th>Saída</th><th>Detalhes</th><th>Documento</th><th></th></tr></thead><tbody>' + linhasFim + '</tbody></table></div></div>' : '');
   };
+  /* Finalizar: o veículo sai da frota com data e motivo. O cadastro, o documento e o histórico ficam. */
+  var MOTIVOS = ['Venda', 'Troca', 'Perda total / sinistro', 'Roubo ou furto', 'Devolução', 'Outro'];
+  function abrirBaixa(id) {
+    var v = veiculos().find(function (x) { return x.id === id; }); if (!v) return;
+    var b = v.baixa || { data: iso(new Date()), motivo: '', detalhe: '' }, hoje = iso(new Date());
+    var fut = v.baixa ? [] : lista().filter(function (p) { return p.fim >= hoje; }).reduce(function (o, p) { return o.concat(p.itens.filter(function (i) { return i.veiculos.indexOf(id) >= 0; }).map(function (i) { return obra(i.obra).cliente + ' (semana de ' + br(p.inicio) + ')'; })); }, []);
+    api().V({
+      title: v.baixa ? 'Baixa do veículo' : 'Finalizar veículo', kick: 'Veículo · ' + v.id, sub: nomeVei(v),
+      body: '<form id="veiBxForm" onsubmit="return false"><div class="fg"><div class="field"><label for="veiBxMot">Motivo <span class="req">*</span></label><select id="veiBxMot"><option value="">Escolha o motivo</option>' + MOTIVOS.map(function (m) { return '<option' + (m === b.motivo ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label for="veiBxData">Data da saída <span class="req">*</span></label><input id="veiBxData" type="date" max="' + hoje + '" value="' + esc(b.data) + '"></div>' +
+        '<div class="field full"><label for="veiBxDet">Detalhes</label><textarea id="veiBxDet" rows="3" placeholder="Ex.: comprador, valor ou veículo recebido na troca">' + esc(b.detalhe) + '</textarea></div></div></form>' +
+        (v.baixa ? '<div class="xs muted" style="margin-top:8px">Finalizado por ' + esc(b.por) + ' em ' + esc(b.quando) + '</div>'
+          : '<div class="note i" style="margin-top:12px">O veículo sai da lista da frota, dos alertas de documento e das próximas programações. O cadastro e o histórico ficam guardados em Veículos finalizados.</div>') +
+        (fut.length ? '<div class="note d" style="margin-top:10px">Este veículo ainda está programado em: ' + esc(fut.join('; ')) + '. Ajuste a programação semanal.</div>' : ''),
+      foot: '<button class="btn btn-light" data-close="1">Cancelar</button>' + (v.baixa ? '<button class="btn btn-light" id="veiBxVolta">Reativar veículo</button>' : '') + '<button class="btn btn-primary" id="veiBxOk">' + (v.baixa ? 'Salvar alterações' : 'Finalizar veículo') + '</button>',
+      after: function () {
+        var fim = function (log, msg) { api().j(id, log); api().D(); api().H(true); api().F(); api().N(msg); };
+        el('veiBxOk').onclick = function () {
+          var m = el('veiBxMot').value, d = el('veiBxData').value, det = el('veiBxDet').value.trim(), alvo = vei(id), T = api().T() || {}, ag = new Date();
+          if (!m) { api().N('Escolha o motivo.'); return; }
+          if (!d || d > iso(ag)) { api().N('Informe a data da saída, até hoje.'); return; }
+          if (m === 'Outro' && !det) { api().N('Explique o motivo em Detalhes.'); return; }
+          var ja = alvo.baixa;
+          alvo.baixa = { data: d, motivo: m, detalhe: det, por: ja ? ja.por : T.nome || '', quando: ja ? ja.quando : br(iso(ag)) + ' ' + p2(ag.getHours()) + ':' + p2(ag.getMinutes()) };
+          fim((ja ? 'Baixa alterada: ' : 'Veículo finalizado: ') + m + ' em ' + br(d) + (det ? ' (' + det + ')' : ''), ja ? '<b>Baixa salva.</b>' : '<b>Veículo finalizado.</b>');
+        };
+        if (el('veiBxVolta')) el('veiBxVolta').onclick = function () {
+          var alvo = vei(id), a = alvo.baixa; if (!a) return; delete alvo.baixa;
+          fim('Veículo reativado. Baixa desfeita: ' + a.motivo + ' em ' + br(a.data) + (a.detalhe ? ' (' + a.detalhe + ')' : ''), '<b>Veículo de volta à frota.</b>');
+        };
+      }
+    });
+  }
   function abrirVeiculo(id) {
     var v = veiculos().find(function (x) { return x.id === id; }), d = v || { nome: '', placa: '', ano: '', situacao: 'Disponível', obs: '', docExercicio: '', docVence: '' };
     if (!v && id !== 'novo') return;
@@ -4146,7 +4191,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var aberta = function (id) { var o = (db().obras || []).find(function (x) { return x.id === id; }); return id === SEDE || (o && !/Encerrada|Cancelada|Conclu/.test(o.status || '')); };
     var existe = function (c) { return (db().colaboradores || []).some(function (x) { return x.id === c; }); };
     p.itens = JSON.parse(JSON.stringify(a.itens)).filter(function (i) { return aberta(i.obra); });
-    p.itens.forEach(function (i) { i.equipe = i.equipe.filter(existe); i.veiculos = i.veiculos.filter(function (v) { var x = veiculos().find(function (y) { return y.id === v; }); return x && x.situacao !== FORA && x.situacao !== MANUT; }); i.obs = ''; });
+    p.itens.forEach(function (i) { i.equipe = i.equipe.filter(existe); i.veiculos = i.veiculos.filter(function (v) { var x = veiculos().find(function (y) { return y.id === v; }); return x && !x.baixa && x.situacao !== FORA && x.situacao !== MANUT; }); i.obs = ''; });
     /* período lançado na obra: quem já saiu não é copiado e quem entra nesta semana é incluído */
     p.itens.forEach(function (i) { var as = alocs(acharObra(i.obra)); i.equipe = i.equipe.filter(function (c) { var m = as.filter(function (x) { return x.col === c; }); return !m.length || !m.some(function (x) { return toca(x, a.inicio); }) || m.some(function (x) { return toca(x, ini); }); }); });
     p.itens = p.itens.filter(function (i) { return i.equipe.length || i.veiculos.length; });
@@ -4159,11 +4204,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('#modalRoot [data-aloobra],#modalRoot [data-alotirar]');
     if (a && api()) { if (a.dataset.alotirar) tirarDaObra(a.dataset.alotirar, a.dataset.alocol); else abrirAlocar(a.dataset.aloobra, a.dataset.alocol || '', a.dataset.alodesde || ''); return; }
-    var b = e.target.closest && e.target.closest('#view [data-prg-ir],#view [data-prg-obra],#view [data-prg-tirar],#view [data-prg-tela],#view [data-prg-vei],#view [data-vei-doc],#view [data-prg-obs],#view [data-prg-emitir],#view [data-prg-copiar]');
+    var b = e.target.closest && e.target.closest('#view [data-prg-ir],#view [data-prg-obra],#view [data-prg-tirar],#view [data-prg-tela],#view [data-prg-vei],#view [data-vei-doc],#view [data-vei-baixa],#view [data-prg-obs],#view [data-prg-emitir],#view [data-prg-copiar]');
     if (!b || !api()) return;
     var s = b.dataset;
     if (s.prgIr) irPara(s.prgIr); else if (s.prgObra) abrirObra(s.prgObra); else if (s.prgTirar) tirar(+s.prgTirar);
-    else if (s.prgTela) api().Je(s.prgTela); else if (s.prgVei) abrirVeiculo(s.prgVei); else if (s.veiDoc) api().anxAbrir(s.veiDoc); else if (s.prgObs) abrirObs(); else if (s.prgEmitir) emitir(); else if (s.prgCopiar) copiar();
+    else if (s.prgTela) api().Je(s.prgTela); else if (s.prgVei) abrirVeiculo(s.prgVei); else if (s.veiDoc) api().anxAbrir(s.veiDoc); else if (s.veiBaixa) abrirBaixa(s.veiBaixa); else if (s.prgObs) abrirObs(); else if (s.prgEmitir) emitir(); else if (s.prgCopiar) copiar();
   });
 })();
 </script>
