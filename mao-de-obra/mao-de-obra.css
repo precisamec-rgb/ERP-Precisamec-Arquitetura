@@ -1,0 +1,5 @@
+.mo-t td,.mo-t th{vertical-align:top}
+.mo-t .mo-n{text-align:right;white-space:nowrap}
+.mo-t tr.mo-mes td{font-weight:700;background:rgba(15,76,92,.05)}
+.mo-t tr.mo-tot td{font-weight:700;border-top:2px solid rgba(15,76,92,.25)}
+.mo-s{font-size:12px;color:var(--muted2);margin-top:6px}
