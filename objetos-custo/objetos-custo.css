@@ -1,0 +1,14 @@
+/* OBJETOS-CUSTO: tela do Financeiro (só aparência) */
+.oc-filtros{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#view table.oc-t td{vertical-align:top;padding:11px 10px}
+table.oc-t tr[data-oc-ver],table.oc-t tr[data-oc-tit]{cursor:pointer}
+#view table.oc-t tr[data-oc-ver]:focus-visible{outline:2px solid var(--mc,#2e3a49);outline-offset:-2px}
+.oc-sub{font-size:12.5px;font-weight:500;color:var(--pm-muted,#6b7686);line-height:1.4;margin-top:2px}
+table.t.oc-t .oc-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.t.oc-t tr.oc-tot td{font-weight:800;border-top:2px solid var(--line,#d5dae1)}
+table.t.oc-t tr.oc-sem td{background:#fdf6e8}
+.oc-duas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){
+  .oc-filtros{grid-template-columns:1fr 1fr!important}.oc-filtros .oc-busca{grid-column:1/-1}.oc-duas{grid-template-columns:1fr}
+}
+table.t.tit-tab td.tit-obj{white-space:normal;overflow-wrap:anywhere;min-width:110px}
