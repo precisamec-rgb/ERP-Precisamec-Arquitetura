@@ -34,7 +34,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
 - A proposta guarda em `basePrec` os salários e as premissas de *Custos e precificação* que usou e calcula com eles. Mudar a precificação não muda proposta nenhuma sozinha.
 - Com a proposta *Em elaboração*, o bloco com valor alterado (Equipe, Campo, Admissão e estrutura, e os equivalentes no Homem-Hora) mostra o antes, o depois e o botão *Atualizar valores conforme precificação*. O preço acompanha a margem e só é gravado ao salvar.
-- Proposta gravada antes desse campo: o salário anterior é achado pelo custo/dia da memória de cálculo; Campo e Admissão partem das premissas atuais. No Homem-Hora, salário digitado à mão não é trocado.
+- Proposta gravada antes desse campo: os valores anteriores (salário, hotel, refeições, km, admissão e estrutura) são achados pela memória de cálculo. No Homem-Hora, salário digitado à mão não é trocado.
 
 ## Valor adicional na obra em andamento
 
