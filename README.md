@@ -30,6 +30,12 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Rascunho nunca emitido nem enviado passa para a conta nova quando é aberto para editar; o preço só é gravado ao salvar.
 - As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
 
+## Precificação alterada depois da proposta
+
+- A proposta guarda em `basePrec` os salários e as premissas de *Custos e precificação* que usou e calcula com eles. Mudar a precificação não muda proposta nenhuma sozinha.
+- Com a proposta *Em elaboração*, o bloco com valor alterado (Equipe, Campo, Admissão e estrutura, e os equivalentes no Homem-Hora) mostra o antes, o depois e o botão *Atualizar valores conforme precificação*. O preço acompanha a margem e só é gravado ao salvar.
+- Proposta gravada antes desse campo: o salário anterior é achado pelo custo/dia da memória de cálculo; Campo e Admissão partem das premissas atuais. No Homem-Hora, salário digitado à mão não é trocado.
+
 ## Valor adicional na obra em andamento
 
 - *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta de origem (ver *Preço da proposta*).

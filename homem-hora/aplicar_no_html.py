@@ -12,7 +12,7 @@ ALVO_CSS = '<style id="valor-adicional">'
 SRV = '`<section class="pg-sec"><h2 class="pg-h"><span>Serviços`+(o?'
 GANCHOS = [
     # menu e tela
-    ('telas:[`funil`,`propostas`,`com_obras`,', 'telas:[`funil`,`propostas`,`com_obras`,`hh_com`,'),
+    ('telas:[`propostas`,`com_obras`,', 'telas:[`propostas`,`com_obras`,`hh_com`,'),
     ('telas:[`folha`,`enc_horas`,', 'telas:[`folha`,`enc_horas`,`hh_enc`,'),
     ('telas:[`equipes`,`desvios`,`interfaces`,', 'telas:[`equipes`,`desvios`,`interfaces`,`hh_sup`,'),
     ('telas:[`programacao`,`veiculos`]', 'telas:[`hh_adm`,`programacao`,`veiculos`]'),
@@ -37,12 +37,12 @@ GANCHOS = [
     # o km não é estimado na proposta HH: os campos de transporte e viagem são só do Preço Fechado
     ('<div class="fg"><div class="field"><label>Transporte — km ida e volta', '`+(zzHh(G)?zzHhCampoExtra():`<div class="fg"><div class="field"><label>Transporte — km ida e volta'),
     ('Informe os km da viagem para ver o cálculo.`)+`</div>`}', 'Informe os km da viagem para ver o cálculo.`)+`</div>`)}'),
-    ('function Y(){zzPrecoMargem();', 'function Y(){if(zzHh(G))return zzHhY();zzPrecoMargem();'),
-    ('function Cs(e){let t=e.inicio,', 'function Cs(e){if(zzHh(e))return zzHhCs(e);let t=e.inicio,'),
+    ('function zzY(){zzPrecoMargem();', 'function zzY(){if(zzHh(G))return zzHhY();zzPrecoMargem();'),
+    ('return zzBpCom(e.basePrec,()=>Cs(e));let t=e.inicio,', 'return zzBpCom(e.basePrec,()=>Cs(e));if(zzHh(e))return zzHhCs(e);let t=e.inicio,'),
     # salvar, abrir e pré-visualizar
     ('let r=e===`rascunho`;if(!r&&!(G.servicos', 'let r=e===`rascunho`;if(zzHh(G)&&!r){let e=zzHhFalta();if(e){xa[e[0]]||yo(e[0]);N(e[1]);return}}if(!r&&!(G.servicos'),
     ('Object.assign(e,{clienteDados:Mn(G.clienteId)||e.clienteDados||null,', 'Object.assign(e,zzHh(G)?{tipoProposta:`hh`,hh:JSON.parse(JSON.stringify(G.hh))}:{},{clienteDados:Mn(G.clienteId)||e.clienteDados||null,'),
-    ('if(w.propostas.unshift(d),G.id=u,', 'if(zzHh(G)&&(d.tipoProposta=`hh`,d.clausulasVersao=G.clausulasVersao||`v1`,d.clausulasAlterada=ge(d.clausulas,d.clausulasVersao),d.hh=JSON.parse(JSON.stringify(G.hh))),w.propostas.unshift(d),G.id=u,'),
+    ('w.propostas.unshift(d),G.id=u,', 'zzHh(G)&&(d.tipoProposta=`hh`,d.clausulasVersao=G.clausulasVersao||`v1`,d.clausulasAlterada=ge(d.clausulas,d.clausulasVersao),d.hh=JSON.parse(JSON.stringify(G.hh))),w.propostas.unshift(d),G.id=u,'),
     ('!G.equipe.length&&G.linhas.length&&(G.precificacaoAnterior=!0),lo()', '!G.equipe.length&&G.linhas.length&&(G.precificacaoAnterior=!0),zzHhCarrega(t),lo()'),
     ('n=re();return{id:t,empresaEmiteId:', 'n=re();return{tipoProposta:G.tipoProposta||``,hh:G.hh?JSON.parse(JSON.stringify(G.hh)):null,id:t,empresaEmiteId:'),
     # proposta nova enviada direto para aprovação já está salva: não perguntar se quer descartar
@@ -76,7 +76,7 @@ GANCHOS = [
     ('+(_divP!==0?`', '+(_divP!==0&&!zzHh(t)?`'),
     ('`+a.pessoas+` pessoa(s)) · custo `', '`+(zzHh(G)?G.hh.itens.length+` função(ões)`:a.pessoas+` pessoa(s)`)+`) · custo `'),
     ('receita:B(r),custoPrev:B(i),custoReal:0', 'receita:zzHh(e)?0:B(r),custoPrev:zzHh(e)?0:B(i),custoReal:0'),
-    ('function D(){Oe();', 'function D(){zzHhSync();Oe();'),
+    ('function D(){(w.contratacoes', 'function D(){zzHhSync();(w.contratacoes'),
     ('if(r<=0){N(`A receita precisa ser maior que zero.`)', 'if(r<=0&&!zzHhObra(t)){N(`A receita precisa ser maior que zero.`)'),
     ('let t=e.custoReal?(1-e.custoReal/e.receita)*100:null,n=(1-e.custoPrev/e.receita)*100;', 'let t=e.custoReal&&e.receita>0?(1-e.custoReal/e.receita)*100:null,n=e.receita>0?(1-e.custoPrev/e.receita)*100:0;'),
     ('f:e=>{if(!e.custoReal)return`<span class="muted">—</span>`;let t=(1-e.custoReal/e.receita)', 'f:e=>{if(!e.custoReal||!(e.receita>0))return`<span class="muted">—</span>`;let t=(1-e.custoReal/e.receita)'),
