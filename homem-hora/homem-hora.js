@@ -42,7 +42,7 @@ function zzHhMargem(preco,custo,imp,rc){return rc?custo>0?(preco*(1-imp)/custo-1
 function zzHhMg(e,m){let t=zzHh(e)?Number(e.hh.margem)||0:null;return t!=null&&Math.abs(m-t)<.05?t:m}
 /* a proposta HH não tem valor total: os números dela são a média de uma hora normal das funções. É essa média que
    mostra a margem e define a alçada. No mesmo formato do cálculo do Preço Fechado (Cs) */
-function zzHhCs(e){let L=e.hh.itens||[],q=L.length||1,ap=zzHhApoio(e),perc=ns(e),g={},blo={},soma=0,custo=0;
+function zzHhCs(e){if(e.basePrec&&zzBpV!==e.basePrec)return zzBpCom(e.basePrec,()=>zzHhCs(e));let L=e.hh.itens||[],q=L.length||1,ap=zzHhApoio(e),perc=ns(e),g={},blo={},soma=0,custo=0;
 L.forEach(t=>{soma+=Number((t.preco||{}).n)||0;let c=zzHhCusto(e,t,ap);custo+=c.total,c.partes.forEach(e=>{(g[e.nome]=g[e.nome]||{bloco:e.bloco,v:0}).v+=e.hora})});
 let linhas=Object.entries(g).map(([e,t])=>{let v=B(t.v/q);return blo[t.bloco]=B((blo[t.bloco]||0)+v),{bloco:t.bloco,desc:e,qtd:`média por hora`,unit:v,valor:v}}),preco=B(soma/q);custo=B(custo/q);
 let imp=B(preco*perc),luc=B(preco-custo-imp);
@@ -68,7 +68,8 @@ return`<div class="hh-adic">`+zzHhPc(`margem`,G.hh.margem,`Margem de lucro (%)`)
 `<button type="button" class="btn btn-light btn-sm" data-hhadd="1">+ Adicionar função</button><div class="xs muted" style="margin-top:8px">Informe o salário de cada função. O sistema soma encargos, despesas, imposto e margem e chega ao valor da hora. Se digitar a hora normal, o sistema acha o salário que dá esse preço. Extra, sábado e domingo saem da hora normal. Deixe o mouse 1 segundo sobre uma coluna (no celular, toque no campo) para ver a conta.</div><div id="hhConta"></div><div id="hhFaixa"></div>`}
 /* conta ao contrário: o salário que dá o preço digitado, com a margem e o imposto da proposta. Devolve 0 quando só as despesas já passam do preço.
    Os itens são arredondados um a um, por isso confere os salários vizinhos: primeiro valores inteiros, depois com centavos */
-function zzHhSalPara(it,preco){let h=G.hh,ap=zzHhApoio(G),p=ns(G),hm=Number(X.horasMes)||173.33,x=zzHhCusto(G,Object.assign({},it,{salario:1e4}),ap),desp=x.partes.filter(e=>e.nome!==`Salário`&&e.nome!==`Encargos e adicionais`).reduce((e,t)=>e+t.hora,0),fator=zzHhEnc(it).reduce((e,t)=>e+t[1],1),mg=(Number(h.margem)||0)/100,b=(preco*(zzRc(G)?(1-p)/(1+mg):1-mg-p)-desp)*hm/fator;if(!(b>=1))return 0;
+function zzHhSalPara(it,preco){return zzBpCom(G.basePrec,()=>zzHhSalPara1(it,preco))}
+function zzHhSalPara1(it,preco){let h=G.hh,ap=zzHhApoio(G),p=ns(G),hm=Number(X.horasMes)||173.33,x=zzHhCusto(G,Object.assign({},it,{salario:1e4}),ap),desp=x.partes.filter(e=>e.nome!==`Salário`&&e.nome!==`Encargos e adicionais`).reduce((e,t)=>e+t.hora,0),fator=zzHhEnc(it).reduce((e,t)=>e+t[1],1),mg=(Number(h.margem)||0)/100,b=(preco*(zzRc(G)?(1-p)/(1+mg):1-mg-p)-desp)*hm/fator;if(!(b>=1))return 0;
 let m=null,ve=s=>{if(!(s>0))return;let d=Math.abs(B(zzHhSugere(zzHhCusto(G,Object.assign({},it,{salario:s}),ap).total,h.margem,p,zzRc(G))-preco)),k=Math.abs(s-b);(!m||d<m.d-.001||d<m.d+.001&&k<m.k&&(m.s%1!==0||s%1===0))&&(m={s,d,k})};
 for(let e=-3;e<=3;e++)ve(Math.round(b)+e);if(m.d>.001)for(let e=-200;e<=200;e++)ve(B(b+e/100));return m.s}
 /* como o valor da hora se formou: uma linha por item, uma coluna por função */
@@ -92,7 +93,8 @@ if(nome===`Contratação`)return i(a.entrevista+a.deslocamento+a.exames+a.kitFer
 return[[`epi`,`EPI`],[`esocial`,`e-Social`],[`administrativo`,`Administrativo`]].filter(e=>est[e[0]]).map(e=>e[1]+` `+i(X.estrutura[e[0]])).join(` + `)+dv+` · bloco\u00a05`}
 /* os mesmos encargos de os(), um por um */
 function zzHhEnc(it){return[[`FGTS`,Number(X.fgts)||0],[`13º salário`,1/12],[`Férias`,1/12],[`1/3 de férias`,1/36],[`Periculosidade`,Number((is(it.cargo)||{}).periculosidade)||0],[`Provisão de hora extra`,Number(X.he)||0]].filter(e=>e[1]>0)}
-function zzHhTip(k){let[t,q]=k.split(`|`),h=G.hh,p=ns(G),mg=Number(h.margem)||0,hm=Number(X.horasMes)||173.33,ap=zzHhApoio(G),rot={sal:`Salário`,n:`Hora normal`,e:`Hora extra`,s:`Sábado`,d:`Domingo e feriado`}[q],campo={e:`Hora extra (+%)`,s:`Sábado (+%)`,d:`Domingo e feriado (+%)`}[q],pc=e=>zzHhNum(B(e))+`%`,
+function zzHhTip(k){return zzBpCom(G.basePrec,()=>zzHhTip1(k))}
+function zzHhTip1(k){let[t,q]=k.split(`|`),h=G.hh,p=ns(G),mg=Number(h.margem)||0,hm=Number(X.horasMes)||173.33,ap=zzHhApoio(G),rot={sal:`Salário`,n:`Hora normal`,e:`Hora extra`,s:`Sábado`,d:`Domingo e feriado`}[q],campo={e:`Hora extra (+%)`,s:`Sábado (+%)`,d:`Domingo e feriado (+%)`}[q],pc=e=>zzHhNum(B(e))+`%`,
 ln=(e,t,n,r)=>`<div class="hh-pl`+(r?` `+r:``)+`"><span>`+e+(t?`<small>`+t+`</small>`:``)+`</span><b>`+n+`</b></div>`,
 rc=zzRc(G),div=x=>rc?`(`+x+` + `+pc(mg)+` de margem) ÷ (100% − `+pc(p*100)+` de imposto)`:x+` ÷ (100% − `+pc(mg)+` de margem − `+pc(p*100)+` de imposto)`,ad=Number((h.adic||{})[q])||0,
 cab=(e,t)=>`<div class="hh-pt"><b>`+e+`</b>`+(t?`<span>`+t+`</span>`:``)+`</div>`;
