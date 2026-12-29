@@ -192,7 +192,8 @@
       if (d.decisao === 'aprovar') {
         nega(!d.vencimento, 'Informe até quando pagar.'); nega(d.vencimento < hoje(), 'A data para pagar não pode ser anterior a hoje.');
         nega(FORMAS.indexOf(d.forma) < 0, 'Escolha a forma de pagamento.'); nega(!d.categoria, 'Escolha a categoria do título.');
-        var tit = window.__zzPrgApi.reeTitulo({ descricao: 'Reembolso ' + g.id + ' · ' + g.descricao, parte: g.nome, valor: g.valor, vencimento: d.vencimento, competencia: g.data.slice(0, 7), forma: d.forma, categoria: d.categoria, obra: g.obra || '', reembolso: g.id });
+        nega(!g.obra && !d.objeto, 'Escolha o objeto de custo do título.');
+        var tit = window.__zzPrgApi.reeTitulo({ descricao: 'Reembolso ' + g.id + ' · ' + g.descricao, parte: g.nome, valor: g.valor, vencimento: d.vencimento, competencia: g.data.slice(0, 7), forma: d.forma, categoria: d.categoria, obra: g.obra || '', objeto: g.obra ? '' : d.objeto, reembolso: g.id });
         Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', titulo: tit, conferido_nome: u.nome, conferido_em: agora });
         log(g.id, 'Conferido e aprovado; título ' + tit + ' criado para pagar até ' + d.vencimento.split('-').reverse().join('/')); return { id: g.id, titulo: tit };
       }

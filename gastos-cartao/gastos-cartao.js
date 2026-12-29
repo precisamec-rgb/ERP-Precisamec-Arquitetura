@@ -654,9 +654,10 @@
     var op = function (l, v) { return l.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
     perguntar({ titulo: 'Aprovar e gerar título a pagar', kick: g.id + ' · ' + moeda(g.valor), texto: 'O título a pagar de <b>' + moeda(g.valor) + '</b> para <b>' + esc(g.nome) + '</b> é criado agora, já em aberto na tela Títulos.' + (g.pix ? ' Chave Pix: <b>' + esc(g.pix) + '</b>.' : '') + (marcaDup(g) ? '<br><br><b class="gc-dup">Atenção:</b> há possível duplicidade neste reembolso.' : ''),
       extra: '<div class="fg gc-fg"><div class="field"><label for="gcPVenc">Pagar até <span class="req">*</span></label><input type="date" id="gcPVenc" min="' + D.hoje() + '"></div><div class="field"><label for="gcPForma">Forma de pagamento <span class="req">*</span></label><select id="gcPForma">' + op(D.FORMAS, 'PIX') + '</select></div>' +
-        '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, its.every(function (x) { return CAT_TITULO[x.categoria] === CAT_TITULO[its[0].categoria]; }) ? CAT_TITULO[its[0].categoria] : '') + '</select></div></div>',
+        '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, its.every(function (x) { return CAT_TITULO[x.categoria] === CAT_TITULO[its[0].categoria]; }) ? CAT_TITULO[its[0].categoria] : '') + '</select></div>' +
+        (g.obra ? '' : '<div class="field full"><label for="gcPObj">Objeto de custo <span class="req">*</span></label><select id="gcPObj"><option value="">Selecione</option>' + window.zzObjOpcoes('') + '</select><div class="hint">Este reembolso foi pedido sem obra. Todo título precisa de uma obra ou de um objeto de custo.</div></div>') + '</div>',
       botao: 'Aprovar e gerar título', classe: 'btn-ok', acao: 'reembolso_conferir', dados: Object.assign({ id: g.id, decisao: 'aprovar', desde: g.desde }, its.length > 1 ? { marcas: marcas(g) } : {}),
-      mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value }; },
+      mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value, objeto: el('gcPObj') ? el('gcPObj').value : '' }; },
       depois: function (r) { fim('<b>' + g.id + ' aprovado.</b> Título ' + r.titulo + ' criado em Títulos.'); } });
   }
 
