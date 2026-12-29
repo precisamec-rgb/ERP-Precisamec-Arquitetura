@@ -154,3 +154,7 @@ Com o Supabase ligado, todos os computadores veem os mesmos dados. A Vercel não
 ## Descrição do cargo (proposta e recrutamento)
 
 Cada linha da equipe tem *Descrição na proposta e no RH* (`equipe[].descricao`; no Homem-Hora, `hh.itens[].nome`). Vazia, vale o nome do cargo no cadastro. Sai no quadro Equipe e no histograma do PDF e vai para a SR (`itens[].descricao`), onde o RH pode ajustar. `cargo` e `funcao` continuam sendo o cargo do cadastro, usados no cálculo, no salário e no cadastro do colaborador contratado.
+
+## Cargos finalizados
+
+Em *Custos e precificação*, o cargo não é mais excluído: *Finalizar* grava `baixa` (`data`, `motivo`, `por`, `quando`) e `ativo: false` em `cargos`. Ele sai das listas de escolha (proposta, Homem-Hora, recrutamento e colaborador), mas continua no cadastro, e as propostas que já o usam mantêm o custo. *Reativar*, em *Cargos finalizados*, desfaz.
