@@ -521,8 +521,40 @@ function zzBpSync(){
   u.forEach(c=>{if(!bp.cargos[c]){let t=zzBpCad(c);t&&(bp.cargos[c]=t)}});
   Object.keys(bp.cargos).forEach(c=>{u.includes(c)||delete bp.cargos[c]});
 }
-/* proposta gravada antes de existir basePrec: o custo/dia de cada cargo está na memória de cálculo, e dele se volta ao salário. No Homem-Hora o salário já está na proposta */
+/* proposta gravada antes de existir basePrec: a memória de cálculo tem o valor unitário de cada linha, e dele se volta ao valor da precificação que foi usado. Quando a linha soma vários valores (refeições, admissão), a diferença vai para almoço e jantar e para exames: o total do bloco é o mesmo */
+function zzBpAcha(v,ok){return v>0?[Math.round(v),B(v),v].find(ok)||v:null}
+function zzBpAntigoPrem(t,bp){
+  let hh=zzHh(t),h=Number(X.horasMes)||173.33,c=t.campo||{},H=bp.campo.hotel,R=bp.campo.refeicao,C=bp.campo.casa,A=bp.adm.admissao,E=bp.adm.estrutura,
+  lin=(b,q)=>{let e=(t.memoriaPrec||[]).find(e=>e.bloco===b&&q.test(e.desc||``));return e&&Number(e.unit)>0?Number(e.unit):0},
+  casa=()=>C.aluguel+C.energia+C.agua+C.internet,n=()=>A.entrevista+A.deslocamento+A.exames+A.kitFerramenta,
+  refs=(c.refeicoes||[]).filter(e=>R[e]!=null),soma=()=>refs.reduce((e,t)=>e+(Number(R[t])||0),0),
+  refeicao=v=>{let q=refs.filter(e=>e!==`cafe`);q.length||(q=refs);let d=(v-soma())/q.length;q.length&&q.every(e=>R[e]+d>=0)&&q.forEach(e=>{R[e]=B(R[e]+d)})},
+  exames=v=>{let d=v-n();A.exames+d>=0&&(A.exames=B(A.exames+d))};
+  if(!hh){
+    let u;
+    (u=lin(`Campo`,/^Hotel · quarto individual/))&&(H.diariaIndividual=u);
+    (u=lin(`Campo`,/^Hotel · quarto de 4/))&&(H.diariaQuarto4=u);
+    (u=lin(`Campo`,/^Casa \(/))&&C.aluguel+u-casa()>=0&&(C.aluguel=B(C.aluguel+u-casa()));
+    (u=lin(`Campo`,/^Mobília/))&&(C.mobilia=u);
+    (u=lin(`Campo`,/^(Transporte|Viagem)/))&&(bp.campo.km=u);
+    (u=lin(`Campo`,/^Alimentação/))&&u!==B(soma())&&refeicao(u);
+    (u=lin(`Admissão`,/^Entrevista/))&&u!==B(n()/A.rateioMeses)&&exames(zzBpAcha(u*A.rateioMeses,e=>B(e/A.rateioMeses)===u));
+    (t.admissao||{}).mobilizacao==null&&(u=lin(`Admissão`,/^Mobilização/))&&(bp.adm.mobilizacao=u);
+    [[`epi`,/^EPI/],[`esocial`,/^e-Social/],[`administrativo`,/^Administrativo/]].forEach(([k,q])=>{let u=lin(`Estrutura`,q);u&&u!==B(E[k]/30)&&(E[k]=zzBpAcha(u*30,e=>B(e/30)===u))});
+    return;
+  }
+  /* no Homem-Hora as linhas são valores por hora */
+  let ap=()=>zzBpCom(Object.assign({cargos:{}},bp),()=>zzHhApoio(t)),dias=Number(t.hh.diasCampo)||0,
+  volta=(b,q,k,f)=>{let u=lin(b,q),a=ap()[k];u&&B(a/h)!==u&&f(u,a)};
+  if(!t.hh.porHora)return;
+  volta(`Campo`,/^Hospedagem/,`hosp`,(u,a)=>{if(c.hospedagem===`casa`){let d=(u*h-a)*(Number(C.pessoas)||8);C.aluguel+d>=0&&(C.aluguel=B(C.aluguel+d))}else if(dias>0){let q=c.hospedagem===`hotel`?Number(H.pessoasQuarto)||4:1;H[q===1?`diariaIndividual`:`diariaQuarto4`]=zzBpAcha(u*h/dias*q,e=>B(e/q*dias/h)===u)}});
+  volta(`Campo`,/^Refeições/,`alim`,u=>{dias>0&&refeicao(zzBpAcha(u*h/dias,e=>B(e*dias/h)===u))});
+  volta(`Admissão`,/./,`adm`,(u,a)=>{let m=a-n()/A.rateioMeses;exames(zzBpAcha((u*h-m)*A.rateioMeses,e=>B((e/A.rateioMeses+m)/h)===u))});
+  volta(`Estrutura`,/./,`est`,(u,a)=>{let k=[`administrativo`,`epi`,`esocial`].find(e=>((t.estrutura||{}).itens||{})[e]);let v=k&&zzBpAcha(u*h-a+E[k],e=>B((a-E[k]+e)/h)===u);v>0&&(E[k]=v)});
+}
+/* o custo/dia de cada cargo leva de volta ao salário. No Homem-Hora o salário já está na proposta */
 function zzBpAntigo(t,bp){
+  zzBpAntigoPrem(t,bp);
   if(zzHh(t)){(t.hh.itens||[]).forEach(e=>{let c=zzBpCad(e.cargo);c&&Number(e.salario)>0&&!bp.cargos[e.cargo]&&(bp.cargos[e.cargo]={salario:Number(e.salario),periculosidade:c.periculosidade})});return}
   let L=(t.memoriaPrec||[]).filter(e=>e.bloco===`Mão de obra`&&!/^Adicional noturno/.test(e.desc||``)),q=(t.equipe||[]).filter(e=>Number(e.pessoas)>0);
   if(!L.length||L.length!==q.length)return;
@@ -536,9 +568,12 @@ function zzBpAntigo(t,bp){
   });
 }
 function zzBpAbrir(){
+  let t=G.id&&w.propostas.find(e=>e.id===G.id);
+  /* formulário reaberto pelo F5 com a base da primeira versão, que não achava os valores antigos de Campo e Admissão */
+  if(G.basePrec&&!G.basePrec.v&&t&&!t.basePrec){G.basePrec=null;(t.servicos||[]).length===(G.servicos||[]).length&&G.servicos.forEach((e,k)=>{e.preco=t.servicos[k].preco})}
   if(!G.basePrec){
-    G.basePrec={cargos:{},equipe:zzBpPrem(`equipe`),campo:zzBpPrem(`campo`),adm:zzBpPrem(`adm`)};
-    let t=G.id&&w.propostas.find(e=>e.id===G.id);t&&zzBpAntigo(t,G.basePrec);
+    G.basePrec={v:2,cargos:{},equipe:zzBpPrem(`equipe`),campo:zzBpPrem(`campo`),adm:zzBpPrem(`adm`)};
+    t&&zzBpAntigo(t,G.basePrec);
   }
   zzBpSync();
 }
