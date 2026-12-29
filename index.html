@@ -2678,7 +2678,7 @@ document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.c
     pop=document.createElement('div');pop.className='zz-obra-pop';
     var campo=document.createElement('input'),lista=document.createElement('div'),nada=document.createElement('div');
     campo.type='text';campo.autocomplete='off';var deObra=[].some.call(sel.options,function(o){return obras.some(function(x){return x.id===o.value;});});
-    campo.placeholder=deObra?'Digite obra, cliente, filial ou serviço':'Digite para filtrar';campo.setAttribute('aria-label',campo.placeholder);
+    campo.placeholder=deObra?'Digite obra, '+(sel.querySelector('[data-valor]')?'proposta, ':'')+'cliente, filial ou serviço':'Digite para filtrar';campo.setAttribute('aria-label',campo.placeholder);
     lista.setAttribute('role','listbox');nada.className='nada';nada.textContent='Nada encontrado.';nada.hidden=true;
     [].forEach.call(sel.options,function(o){
       var d=document.createElement('div'),ob=obras.find(function(x){return x.id===o.value;});
@@ -2686,7 +2686,7 @@ document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.c
       d.textContent=ob?ob.id+' · '+(ob.cliente||''):o.textContent;
       var fil=ob&&window.zzObraFilial?window.zzObraFilial(ob):'';
       /* só o campo do título manda data-valor: as outras listas são abertas por perfis que não veem valores */
-      var info=[fil&&'Filial: '+fil,o.dataset.valor&&'Valor: '+o.dataset.valor].filter(Boolean).join(' · ');
+      var info=[o.dataset.valor&&'Proposta: '+(/\d/.test(ob.proposta)?ob.proposta:'não informada'),fil&&'Filial: '+fil,o.dataset.valor&&'Valor: '+o.dataset.valor].filter(Boolean).join(' · ');
       if(info){var g=document.createElement('small');g.className='fil';g.textContent=info;d.appendChild(document.createTextNode(' '));d.appendChild(g);}
       if(ob&&ob.escopo){var m=document.createElement('small');m.textContent=ob.escopo;d.appendChild(document.createTextNode(' '));d.appendChild(m);}
       d.onclick=function(){escolher(d);};lista.appendChild(d);
