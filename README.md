@@ -30,6 +30,11 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Rascunho nunca emitido nem enviado passa para a conta nova quando é aberto para editar; o preço só é gravado ao salvar.
 - As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
 
+## Proposta sem sinal
+
+- No aceite há três opções: cliente paga o sinal, cliente não aceitou o sinal (adicional de 20% sobre o investimento) e proposta sem sinal (sem adicional). Cliente cadastrado como *Sem sinal* já vem com a terceira escolhida.
+- Aceite já gravado com sinal: o Comercial ou a Direção usa *Seguir sem sinal*. O título do sinal é cancelado, a obra é criada e nenhum recebimento é registrado. Com a NF do sinal já registrada, o título precisa ser cancelado antes.
+
 ## Precificação alterada depois da proposta
 
 - A proposta guarda em `basePrec` os salários e as premissas de *Custos e precificação* que usou e calcula com eles. Mudar a precificação não muda proposta nenhuma sozinha.
