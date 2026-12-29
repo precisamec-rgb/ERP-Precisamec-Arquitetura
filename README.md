@@ -174,3 +174,7 @@ Cada linha da equipe tem *Descrição na proposta e no RH* (`equipe[].descricao`
 ## Cargos finalizados
 
 Em *Custos e precificação*, o cargo não é mais excluído: *Finalizar* grava `baixa` (`data`, `motivo`, `por`, `quando`) e `ativo: false` em `cargos`. Ele sai das listas de escolha (proposta, Homem-Hora, recrutamento e colaborador), mas continua no cadastro, e as propostas que já o usam mantêm o custo. *Reativar*, em *Cargos finalizados*, desfaz.
+
+## Cliente / fornecedor no título
+
+O campo *Cliente / fornecedor* do título (`tParte`) busca enquanto se digita, por nome, fantasia ou CNPJ. Os clientes vêm do cadastro; os fornecedores, dos títulos a pagar e das compras, porque não há cadastro próprio de fornecedor. O título continua guardando só o nome (`parte`), e um nome fora da lista é aceito.
