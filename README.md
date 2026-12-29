@@ -178,3 +178,7 @@ Em *Custos e precificação*, o cargo não é mais excluído: *Finalizar* grava 
 ## Cliente / fornecedor no título
 
 O campo *Cliente / fornecedor* do título (`tParte`) busca enquanto se digita, por nome, fantasia ou CNPJ. Os clientes vêm do cadastro; os fornecedores, dos títulos a pagar e das compras, porque não há cadastro próprio de fornecedor. O título continua guardando só o nome (`parte`), e um nome fora da lista é aceito.
+
+## Reabrir título
+
+Título *Pago*, *Recebido* ou *Cancelado* tem o botão *Reabrir título* (Financeiro e Direção), com justificativa obrigatória. Pago e Recebido voltam para *Em aberto*; Cancelado volta para a etapa em que estava, e o de compra passa de novo pelo lançamento e pela aprovação. A reabertura fica em `titulos[].reaberturas` (`de`, `para`, `data`, `hora`, `por`, `motivo`, `pagamento`) e no histórico. O que a baixa ou o cancelamento tinha feito sozinho é desfeito junto: recebimento na proposta, obra encerrada pelo sistema, sinal e medição. Não reabre se o valor já foi cobrado em outro título. Código: bloco `TITULO-REABRIR` do `index.html`.
