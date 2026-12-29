@@ -180,3 +180,5 @@ Em *Custos e precificação*, o cargo não é mais excluído: *Finalizar* grava 
 O campo *Cliente / fornecedor* do título (`tParte`) busca enquanto se digita, por nome, fantasia ou CNPJ. Os clientes vêm do cadastro; os fornecedores, dos títulos a pagar e das compras, porque não há cadastro próprio de fornecedor. O título continua guardando só o nome (`parte`), e um nome fora da lista é aceito.
 
 Quando o cliente tem mais de uma unidade com CNPJ no cadastro, o título mostra *Filial do cliente* (opcional, sem as baixadas) e grava `unidade` (`cliente`, `id`, `rotulo`, `cnpj`). Se a obra ou a proposta já tem filial, ela vem sugerida. A solicitação de NF começa pela filial do título.
+
+A obra fica no topo do formulário do título. Em *A receber*, escolher a obra preenche o cliente e a filial dela. Em *A pagar*, a tela só informa de quem é a obra, porque o campo recebe o fornecedor.
