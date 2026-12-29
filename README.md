@@ -55,6 +55,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 
 ## Títulos e custo da obra (Financeiro)
 
+- O *Painel* do Financeiro é só para consulta: não tem *+ Novo título*. O *Fluxograma* fica na tela *Títulos* (A pagar e A receber, comentário `FLUXO-TITULOS`); mudou situação, origem ou baixa de título, atualize o desenho.
 - Tela *Títulos* (`titulos`): todos os títulos, de todos os meses, com filtros, exportação CSV e *+ Novo título*. A tela *Custos* foi excluída; `#/custos` abre *Títulos*.
 - O custo realizado da obra vem dos títulos A pagar com aquela obra (`zzTitCusto`): conta a partir do mês da competência, ou já se estiver Pago; Cancelado não conta. Lançamentos antigos da coleção `custos`, se houver, continuam somando.
 - *+ Lançar custo*, na obra, abre o Novo título com a obra preenchida. *Já pago* (Financeiro e Direção) exige comprovante e cria o título como Pago.
