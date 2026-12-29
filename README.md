@@ -181,4 +181,8 @@ O campo *Cliente / fornecedor* do título (`tParte`) busca enquanto se digita, p
 
 Quando o cliente tem mais de uma unidade com CNPJ no cadastro, o título mostra *Filial do cliente* (opcional, sem as baixadas) e grava `unidade` (`cliente`, `id`, `rotulo`, `cnpj`). Se a obra ou a proposta já tem filial, ela vem sugerida. A solicitação de NF começa pela filial do título.
 
+## Reabrir título
+
+Título *Pago*, *Recebido* ou *Cancelado* tem o botão *Reabrir título* (Financeiro e Direção), com justificativa obrigatória. Pago e Recebido voltam para *Em aberto*; Cancelado volta para a etapa em que estava, e o de compra passa de novo pelo lançamento e pela aprovação. A reabertura fica em `titulos[].reaberturas` (`de`, `para`, `data`, `hora`, `por`, `motivo`, `pagamento`) e no histórico. O que a baixa ou o cancelamento tinha feito sozinho é desfeito junto: recebimento na proposta, obra encerrada pelo sistema, sinal e medição. Não reabre se o valor já foi cobrado em outro título. Código: bloco `TITULO-REABRIR` do `index.html`.
+
 A obra fica no topo do formulário do título. Em *A receber*, escolher a obra preenche o cliente e a filial dela. Em *A pagar*, a tela só informa de quem é a obra, porque o campo recebe o fornecedor.
