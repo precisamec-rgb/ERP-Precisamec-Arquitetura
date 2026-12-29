@@ -36,6 +36,11 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Com a proposta *Em elaboração*, o bloco com valor alterado (Equipe, Campo, Admissão e estrutura, e os equivalentes no Homem-Hora) mostra o antes, o depois e o botão *Atualizar valores conforme precificação*. O preço acompanha a margem e só é gravado ao salvar.
 - Proposta gravada antes desse campo: os valores anteriores (salário, hotel, refeições, km, admissão e estrutura) são achados pela memória de cálculo. No Homem-Hora, salário digitado à mão não é trocado.
 
+## Transporte por dia de trabalho
+
+- Transporte (bloco Campo) = km ida e volta × veículos × valor do km × dias de trabalho. Os dias são os úteis do período ou o número digitado em *Dias de transporte*. A *Viagem por veículo* continua cobrada uma vez.
+- A proposta nessa conta tem `campo.transpDia`. Sem a marca vale a conta anterior (uma vez só), para o preço de proposta já enviada ou aceita não mudar; a que está *Em elaboração* passa para a nova ao ser aberta para editar, e o preço só é gravado ao salvar.
+
 ## Valor adicional na obra em andamento
 
 - *+ Valor adicional* na obra e no detalhe da proposta (Comercial e Direção), enquanto a obra não está Encerrada nem Cancelada. Margem e imposto são opcionais e vêm desmarcados; marcados, usam a conta da proposta de origem (ver *Preço da proposta*).
