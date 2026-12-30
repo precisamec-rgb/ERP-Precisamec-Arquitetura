@@ -194,6 +194,10 @@ A obra fica no topo do formulário do título. Escolher a obra preenche o client
 
 Todo título precisa de uma obra **ou** de um objeto de custo. A regra vale ao salvar e ao lançar. A compra sem obra (estoque) recebe o objeto quando o Financeiro lança, e o reembolso pedido sem obra recebe na aprovação (migração `20261229000400_titulo_obra_ou_objeto.sql`, aplicar **antes** do merge). Exceção: o sinal, cobrado antes de a obra existir; ela é vinculada quando o sinal é recebido.
 
+## Orçamentos do material
+
+Ao salvar um orçamento sem fornecedor, valor ou arquivo, a janela marca em vermelho o que falta e avisa que nada foi salvo. Depois de salvo, o quadro na proposta mostra fornecedor, valor e o nome do arquivo, que abre no clique. O orçamento só vai para o banco quando a proposta é salva, e a tela avisa enquanto isso não acontece. Código: `ORCAMENTO-FALTA` no `index.html`.
+
 ## Pedido de cotação por WhatsApp
 
 Na proposta, bloco *Materiais, locação e terceiros* (e na janela da proposta já enviada), *Pedir cotação por WhatsApp* abre a lista de itens para marcar e monta o texto para o fornecedor, com copiar e abrir no WhatsApp. O texto não leva custo, margem, valor da proposta nem nome do cliente, e nada é gravado. A unidade vem do fim da descrição do item, como em *Chapa inox (kg)*. Código: bloco `COTACAO-WHATSAPP` do `index.html`.
