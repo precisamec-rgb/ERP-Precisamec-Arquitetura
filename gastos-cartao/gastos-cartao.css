@@ -9,6 +9,7 @@
 .gc-mot{color:#a12622!important}.gc-dup{color:#8a5200!important;font-weight:700}
 .gc-val{white-space:nowrap;font-variant-numeric:tabular-nums}
 .gc-ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn.gc-exc{color:var(--danger,#b42318)}
 .gc-barra{height:6px;margin-top:6px;max-width:180px;border-radius:9px;background:#e6eaef;overflow:hidden}.gc-barra i{display:block;height:100%;background:#1f9d6b}.gc-barra.passou i{background:#c0392b}
 .gc-livres{margin-bottom:12px}
 .gc-filtros input[type=date]{min-width:0}
