@@ -192,3 +192,7 @@ Título *Pago*, *Recebido* ou *Cancelado* tem o botão *Reabrir título* (Financ
 A obra fica no topo do formulário do título. Escolher a obra preenche o cliente e a filial dela, em *A receber* e em *A pagar*. Em *A pagar* o campo pode ser trocado pelo fornecedor, e o fornecedor já digitado não é apagado. A lista de obras desse campo mostra, nesta ordem, empresa, filial, proposta, escopo e valor (a receita, com os adicionais), com o código da obra no canto. A busca encontra por qualquer um deles. As listas de obra das outras telas não mostram isso.
 
 Todo título precisa de uma obra **ou** de um objeto de custo. A regra vale ao salvar e ao lançar. A compra sem obra (estoque) recebe o objeto quando o Financeiro lança, e o reembolso pedido sem obra recebe na aprovação (migração `20261229000400_titulo_obra_ou_objeto.sql`, aplicar **antes** do merge). Exceção: o sinal, cobrado antes de a obra existir; ela é vinculada quando o sinal é recebido.
+
+## Pedido de cotação por WhatsApp
+
+Na proposta, bloco *Materiais, locação e terceiros* (e na janela da proposta já enviada), *Pedir cotação por WhatsApp* abre a lista de itens para marcar e monta o texto para o fornecedor, com copiar e abrir no WhatsApp. O texto não leva custo, margem, valor da proposta nem nome do cliente, e nada é gravado. A unidade vem do fim da descrição do item, como em *Chapa inox (kg)*. Código: bloco `COTACAO-WHATSAPP` do `index.html`.
