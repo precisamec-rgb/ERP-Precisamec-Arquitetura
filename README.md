@@ -28,6 +28,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - Preço = custo × (1 + margem) ÷ (1 − imposto). A margem é um percentual do custo e o imposto incide sobre o valor total da nota. O faturamento direto entra no total sem margem e sem imposto.
 - A proposta nessa conta tem `regraPreco: "custo"`. Sem a marca vale a conta anterior, custo ÷ (1 − margem − imposto), para o preço de proposta já emitida, enviada ou aceita não mudar.
 - Rascunho nunca emitido nem enviado passa para a conta nova quando é aberto para editar; o preço só é gravado ao salvar.
+- No resumo dessa conta, a linha do imposto mostra a alíquota (por exemplo, 19,0% do total da NF), e não o peso do imposto no valor total da proposta.
 - As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
 
 ## Proposta sem sinal
