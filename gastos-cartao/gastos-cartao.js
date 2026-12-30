@@ -136,7 +136,7 @@
     if (!c) return; var a = e.getBoundingClientRect(), b = c.getBoundingClientRect();
     if (topo || a.top < b.top || a.height > b.height) c.scrollTop += a.top - b.top - 12; else if (a.bottom > b.bottom) c.scrollTop += a.bottom - b.bottom + 12;
   }
-  function fim(msg) { A().H(true); pinta(); avisar(msg); }
+  function fim(msg) { if (window.zzCcMudou) window.zzCcMudou(); A().H(true); pinta(); avisar(msg); }
 
   /* ---------- pendências no menu e na tela Aprovações ---------- */
   window.zzGcConta = function (tela) {
@@ -625,7 +625,7 @@
           var m = miniaturas(g, x.comprovantes, de); de += x.comprovantes.length;
           return '<div class="gc-item rel' + (rb && (conf ? naoConformes(g).indexOf(i) >= 0 : x.conferencia && !x.conferencia.ok) ? ' questao' : '') + '">' + m + '<div class="gc-it"><b>' + (i + 1) + '. ' + esc(x.descricao || '—') + '</b><small>' + br(x.data) + ' · ' + esc(x.categoria || '—') + '</small>' + (conf ? '' : seloMarca(x)) + '</div><b class="gc-val">' + (x.valor ? moeda(x.valor) : '—') + '</b>' + (conf ? '<div class="gc-marca" data-gc-marca-item="' + i + '">' + campoMarca(g, i) + '</div>' : '') + '</div>';
         }).join('') + '<div class="xs muted">Clique no comprovante para ampliar</div></div>' : '') + '<div class="dl">' +
-        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', obraHtml(g), 'full') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
+        (varios ? '' : (rb ? dado('O que foi comprado', esc(g.descricao || '—'), 'full') : '') + dado('Data da compra', br(g.data)) + dado('Categoria', esc(g.categoria || '—')) + (rb ? '' : dado('Estabelecimento', esc(g.estabelecimento || '—')))) + (rb ? dado('Chave Pix', esc(g.pix || '—'), varios ? 'full' : '') : dado('Cartão', esc(g.cartao ? nomeCartao(g.cartao) : '—'))) + dado('Obra', obraHtml(g), 'full') + (!rb && /^(aprovado|em_relatorio|encerrado)$/.test(g.situacao) ? dado('Objeto de custo', esc(g.objeto ? window.zzObjNome(g.objeto) : '—') + (podeFin() ? ' <button type="button" class="btn btn-light btn-sm" data-gc-objeto="' + g.id + '">Trocar</button>' : ''), 'full') : '') + dado('Justificativa', esc(g.justificativa || '—').replace(/\n/g, '<br>'), 'full') +
         dado('Lançado por', esc(g.nome)) + dado('Enviado em', quando(g.enviado_em)) + dado('Conferido por', esc(g.conferido_nome || '—')) + (rb ? dado('Título a pagar', !g.titulo ? '—' : podeFin() && titulo(g) ? '<button type="button" class="btn btn-light btn-sm" data-gc-tit="' + esc(g.titulo) + '">Abrir ' + esc(g.titulo) + '</button>' : esc(g.titulo)) : dado('Relatório', esc(g.relatorio || '—'))) + '</div>' + historico(g.id) + '</div></div>',
       foot: conf ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button>' + '<button class="btn btn-ok" data-gc-dec="aprovar|' + g.id + '"' + (podeAprovar(g) ? '' : ' disabled') + ' title="' + (rb && varios ? 'Liberado quando todos os itens estiverem conformes' : '') + '">Aprovar</button>'
         : (solto ? '<button class="btn btn-danger" data-gc-dec="reprovar|' + g.id + '">Reprovar</button>' : '') + (edita ? '<button class="btn btn-light" data-close="1">Fechar</button><button class="btn btn-primary" data-gc-editar="' + g.id + '">' + (g.situacao === 'devolvido' ? 'Corrigir' : 'Editar') + '</button>' : '<button class="btn btn-primary" data-close="1">Fechar</button>')
@@ -638,7 +638,7 @@
     if (semMot !== undefined) { var cm = el('gcMarca' + semMot); if (cm) { cm.classList.add('gc-falta'); cm.focus(); } return avisar('Justifique por que o item ' + (semMot + 1) + ' não está conforme.'); }
     if (dec === 'aprovar' && !podeAprovar(g)) return;
     if (dec === 'aprovar' && ree(g)) return aprovarReembolso(g);
-    if (dec === 'aprovar') { if (await agir('gasto_conferir', { id: id, decisao: dec, desde: g.desde }, b)) fim('<b>' + id + ' aprovado.</b> Já pode entrar em um relatório.'); return; }
+    if (dec === 'aprovar') return objetoGasto(g);
     /* REPROVAR-UNICO: reprovar sempre devolve a quem lançou, para corrigir e reenviar (no banco, decisão 'devolver') */
     perguntar({ titulo: 'Reprovar ' + K.um, kick: id + ' · ' + moeda(g.valor), texto: 'O ' + K.um + ' volta para ' + esc(g.nome) + ', que vê o motivo, corrige e reenvia.',
       motivo: 1, dica: 'Ex.: a foto está sem o valor total', botao: 'Reprovar', classe: 'btn-danger', acao: K.acao + '_conferir', dados: Object.assign({ id: id, decisao: 'devolver', desde: g.desde }, porItem ? { marcas: marcas(g) } : {}),
@@ -649,15 +649,24 @@
   /* aprovar o reembolso cria o título a pagar na mesma gravação; aqui o Financeiro diz quando e como pagar */
   var CATS = ['Mão de obra direta', 'Material aplicado', 'Ferramenta e consumo', 'Locação e terceiro', 'Veículos', 'EPI', 'Estrutura'];
   var CAT_TITULO = { 'Combustível': 'Veículos', 'Manutenção de veículo': 'Veículos', 'Pedágio/Estacionamento': 'Veículos', 'Material': 'Material aplicado', 'Ferramenta': 'Ferramenta e consumo' };
+  /* OBJETO-CUSTO: todo gasto e todo reembolso saem da conferência com objeto; a categoria só sugere */
+  function campoObjeto(atual) { return '<div class="field full"><label for="gcPObjBtn">Objeto de custo <span class="req">*</span></label>' + window.zzObjCampo('gcPObj', atual) + '</div>'; }
+  function objetoGasto(g, trocar) {
+    perguntar({ titulo: trocar ? 'Trocar objeto de custo' : 'Aprovar gasto', kick: g.id + ' · ' + moeda(g.valor), texto: trocar ? 'O valor, a obra e a situação do gasto não mudam.' : 'Confira o objeto de custo.' + (g.obra ? ' Depois de aprovado, o gasto soma no custo da obra <b>' + esc(g.obra) + '</b>.' : ''),
+      extra: '<div class="fg gc-fg">' + campoObjeto(g.objeto || window.zzObjSugere(g.categoria)) + '</div>', botao: trocar ? 'Salvar' : 'Aprovar', classe: trocar ? 'btn-primary' : 'btn-ok',
+      acao: trocar ? 'gasto_objeto' : 'gasto_conferir', dados: Object.assign({ id: g.id, desde: g.desde }, trocar ? {} : { decisao: 'aprovar' }), mais: function () { return { objeto: el('gcPObj').value }; },
+      depois: function () { fim(trocar ? 'Objeto de custo de <b>' + g.id + '</b> alterado.' : '<b>' + g.id + ' aprovado.</b> Já pode entrar em um relatório.'); } });
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gc-objeto]'), g = b && gasto(b.dataset.gcObjeto); if (g) objetoGasto(g, true); });
   function aprovarReembolso(g) {
     var its = itensDe(g);
     var op = function (l, v) { return l.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
     perguntar({ titulo: 'Aprovar e gerar título a pagar', kick: g.id + ' · ' + moeda(g.valor), texto: 'O título a pagar de <b>' + moeda(g.valor) + '</b> para <b>' + esc(g.nome) + '</b> é criado agora, já em aberto na tela Títulos.' + (g.pix ? ' Chave Pix: <b>' + esc(g.pix) + '</b>.' : '') + (marcaDup(g) ? '<br><br><b class="gc-dup">Atenção:</b> há possível duplicidade neste reembolso.' : ''),
       extra: '<div class="fg gc-fg"><div class="field"><label for="gcPVenc">Pagar até <span class="req">*</span></label><input type="date" id="gcPVenc" min="' + D.hoje() + '"></div><div class="field"><label for="gcPForma">Forma de pagamento <span class="req">*</span></label><select id="gcPForma">' + op(D.FORMAS, 'PIX') + '</select></div>' +
         '<div class="field full"><label for="gcPCat">Categoria do título <span class="req">*</span></label><select id="gcPCat"><option value="">Selecione</option>' + op(CATS, its.every(function (x) { return CAT_TITULO[x.categoria] === CAT_TITULO[its[0].categoria]; }) ? CAT_TITULO[its[0].categoria] : '') + '</select></div>' +
-        (g.obra ? '' : '<div class="field full"><label for="gcPObj">Objeto de custo <span class="req">*</span></label><select id="gcPObj"><option value="">Selecione</option>' + window.zzObjOpcoes('') + '</select><div class="hint">Este reembolso foi pedido sem obra. Todo título precisa de uma obra ou de um objeto de custo.</div></div>') + '</div>',
+        campoObjeto(its.every(function (x) { return x.categoria === its[0].categoria; }) ? window.zzObjSugere(its[0].categoria) : '') + '</div>',
       botao: 'Aprovar e gerar título', classe: 'btn-ok', acao: 'reembolso_conferir', dados: Object.assign({ id: g.id, decisao: 'aprovar', desde: g.desde }, its.length > 1 ? { marcas: marcas(g) } : {}),
-      mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value, objeto: el('gcPObj') ? el('gcPObj').value : '' }; },
+      mais: function () { return { vencimento: el('gcPVenc').value, forma: el('gcPForma').value, categoria: el('gcPCat').value, objeto: el('gcPObj').value }; },
       depois: function (r) { fim('<b>' + g.id + ' aprovado.</b> Título ' + r.titulo + ' criado em Títulos.'); } });
   }
 

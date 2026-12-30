@@ -2,9 +2,11 @@
    A conta é feita no banco (função custo_mao_obra, migração 20261229000300), porque salário não pode ir para o navegador
    de quem não o vê. Aqui só se lê e se soma ao custo da obra NA TELA:
    obra.custoReal continua sendo só títulos e custos lançados, porque a coleção obras é lida por todos os perfis.
-   Sem Supabase (cópia de teste), lê as linhas de sessionStorage erp-mao-obra. */
+   Sem Supabase (cópia de teste), lê as linhas de sessionStorage erp-mao-obra.
+   CARTÃO: os gastos do cartão corporativo já aprovados também entram aqui (função custo_cartao, migração 20261230000200), com o
+   objeto de custo. Todos os perfis veem o total por obra, objeto e mês; Financeiro e Direção, cada gasto. Também só na tela. */
 (function () {
-  var K = 'erp-mao-obra', VE = ['diretoria', 'administrativo', 'rh', 'financeiro'], VALIDADE = 30000;
+  var K = 'erp-mao-obra', VE = ['diretoria', 'administrativo', 'rh', 'financeiro'], VALIDADE = 30000, KC = 'erp-custo-cartao', cart = [];
   var linhas = [], assinatura = '[]', dono = null, lidoEm = 0, lendo = false, pronto = false, erro = '';
   function A() { return window.__zzPrgApi; }
   function eu() { var a = A(); return a && a.T(); }
@@ -15,11 +17,11 @@
   function mesTxt(m) { var a = String(m).split('-'); return a[1] + '/' + a[0]; }
   function ve() { var u = eu(); return !!u && VE.indexOf(u.perfil) >= 0; }
 
-  async function buscar() {
+  async function buscar(func, chave, ordem) {
     var sb = window.ERP_SUPABASE_CLIENTE;
-    if (!sb) { try { return JSON.parse(sessionStorage.getItem(K) || '[]'); } catch (e) { return []; } }
+    if (!sb) { try { return JSON.parse(sessionStorage.getItem(chave) || '[]'); } catch (e) { return []; } }
     for (var out = [], de = 0; ; de += 1000) {
-      var r = await sb.rpc('custo_mao_obra').order('obra').order('mes').order('col').range(de, de + 999);
+      var c = sb.rpc(func); ordem.forEach(function (o) { c = c.order(o); }); var r = await c.range(de, de + 999);
       if (r.error) throw new Error(r.error.message);
       out = out.concat(r.data); if (r.data.length < 1000) return out;
     }
@@ -27,15 +29,18 @@
   async function carregar() {
     var u = eu() && eu().u; if (!u || lendo) return;
     lendo = true; var antes = assinatura + pronto + erro;
-    try { var r = await buscar(); if (eu() && eu().u === u) { linhas = r; assinatura = JSON.stringify(r); pronto = true; erro = ''; } }
-    catch (e) { erro = 'Não foi possível ler o custo da mão de obra.'; }
+    try {
+      var rs = await Promise.all([ve() ? buscar('custo_mao_obra', K, ['obra', 'mes', 'col']) : [], buscar('custo_cartao', KC, ['obra', 'mes', 'objeto', 'gasto'])]);
+      if (eu() && eu().u === u) { linhas = rs[0]; cart = rs[1]; assinatura = JSON.stringify(rs); pronto = true; erro = ''; }
+    }
+    catch (e) { erro = 'Não foi possível ler o custo da mão de obra e do cartão.'; }
     lendo = false; lidoEm = Date.now();
     if (eu() && eu().u === u && antes !== assinatura + pronto + erro) repintar();
   }
-  function limpar(u) { dono = u; linhas = []; assinatura = '[]'; pronto = false; erro = ''; lidoEm = 0; }
+  function limpar(u) { dono = u; linhas = []; cart = []; assinatura = '[]'; pronto = false; erro = ''; lidoEm = 0; }
   function garantir() {
     var u = eu() && eu().u; if (u !== dono) limpar(u);
-    if (ve() && Date.now() - lidoEm > VALIDADE) carregar();
+    if (u && Date.now() - lidoEm > VALIDADE) carregar();
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#logoutBtn')) limpar(null); }, true);
   /* Chegou número novo: atualiza a obra aberta sem fechar a aba, ou a tela de trás */
@@ -46,23 +51,33 @@
       c.innerHTML = custoTxt(o, Number(c.dataset.n) || 0);
       var m = document.getElementById('moMargem'), s = document.getElementById('moSec');
       if (m) m.innerHTML = margemTxt(o); if (s) s.innerHTML = secao(o);
-    } else if (['painel', 'obras', 'com_obras', 'fin_obras'].indexOf(A().tela()) >= 0 && !document.querySelector('#modalRoot .modal,.zz-obra-pop')) A().F();
+      var oc = document.getElementById('ocBloco'); if (oc) oc.innerHTML = window.zzObjObra(o, A().obraCustos(o.id));
+    } else if (['painel', 'obras', 'com_obras', 'fin_obras', 'objetos_custo'].indexOf(A().tela()) >= 0 && !document.querySelector('#modalRoot .modal,.zz-obra-pop')) A().F();
   }
 
   function da(id) { return linhas.filter(function (l) { return l.obra === id; }); }
   function totais(id) { return da(id).filter(function (l) { return !l.col; }); }
   function mao(id) { garantir(); return ve() ? cent(totais(id).reduce(function (t, l) { return t + (Number(l.valor) || 0); }, 0)) : 0; }
-  /* Custo realizado da obra: títulos e custos lançados + mão de obra própria */
-  window.zzMoCusto = function (o) { return cent((Number(o.custoReal) || 0) + mao(o.id)); };
+  window.zzMoValor = mao;
+  window.zzMoLinhas = function () { garantir(); return ve() ? linhas.filter(function (l) { return !l.col; }) : []; };
+  window.zzCcMudou = function () { lidoEm = 0; }; /* chamada pela conferência: a próxima tela lê de novo */
+  /* Gastos do cartão aprovados: {gasto, obra, objeto, mes, descricao, valor, qtd} */
+  window.zzCcLinhas = function () { garantir(); return cart; };
+  function cartao(id) { return window.zzCcLinhas().filter(function (g) { return g.obra === id; }); }
+  function noCartao(id) { return cent(cartao(id).reduce(function (t, g) { return t + (Number(g.valor) || 0); }, 0)); }
+  /* Custo realizado da obra: títulos e custos lançados + gastos no cartão + mão de obra própria */
+  window.zzMoCusto = function (o) { return cent((Number(o.custoReal) || 0) + noCartao(o.id) + mao(o.id)); };
   /* Para o gráfico da obra: um lançamento por mês */
-  window.zzMoItens = function (id) { garantir(); return ve() ? totais(id).map(function (l) { return { data: l.mes + '-01', valor: Number(l.valor) || 0 }; }) : []; };
+  window.zzMoItens = function (id) { garantir(); return (ve() ? totais(id) : []).concat(cartao(id)).map(function (l) { return { data: l.mes + '-01', valor: Number(l.valor) || 0 }; }); };
 
   function custoTxt(o, n) {
-    var m = mao(o.id), t = window.zzMoCusto(o), x = [];
+    var m = mao(o.id), c = noCartao(o.id), t = window.zzMoCusto(o), x = [];
     if (n) x.push(n + (n > 1 ? ' lançamentos' : ' lançamento'));
+    if (c) x.push(moeda(c) + ' no cartão');
     if (m) x.push(moeda(m) + ' de mão de obra');
-    if (!ve()) x.push('sem a mão de obra própria'); else if (erro) x.push('mão de obra indisponível');
-    return (t ? moeda(t) : '—') + (x.length ? ' <span class="xs muted">(' + x.join(' + ').replace(' + sem', ', sem').replace(' + mão', ', mão') + ')</span>' : '');
+    if (!ve()) x.push('sem a mão de obra própria');
+    if (erro) x.push(ve() ? 'mão de obra e cartão indisponíveis' : 'cartão indisponível');
+    return (t ? moeda(t) : '—') + (x.length ? ' <span class="xs muted">(' + x.join(' + ').replace(' + sem', ', sem').replace(' + mão de obra e', ', mão de obra e').replace(' + cartão ind', ', cartão ind') + ')</span>' : '');
   }
   function margemTxt(o) {
     var c = window.zzMoCusto(o), n = c && o.receita > 0 ? (1 - c / o.receita) * 100 : null;
