@@ -1152,12 +1152,49 @@ function zzSrTrat(t){let o=(t.tratativas||[]).slice().reverse();return o.length?
            (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
   }
 
+  var DIVIDE = '.pg-sec,.pg-srv,.pg-srv-d,.pg-srv-l,.pg-claus-b,.pg-info-d,table';
+
+  /* PDF-TABELA-CONTINUA: tabela (recursos, equipe, itens) continua na folha
+     seguinte com o cabecalho repetido. Corta so entre linhas: a observacao
+     (.pg-mat-obs) fica com o item dela, e o total com a ultima linha. */
+  function dividirTabela(tb, livre){
+    var corpo = tb.tBodies[0];
+    if(tb.tBodies.length !== 1 || !corpo) return null;
+    var grupos = [];
+    [].forEach.call(corpo.rows, function(tr){
+      if(grupos.length && tr.classList.contains('pg-mat-obs')) grupos[grupos.length - 1].push(tr);
+      else grupos.push([tr]);
+    });
+    if(grupos.length < 2) return null;
+    var topo = tb.getBoundingClientRect().top, n = 0;
+    while(n < grupos.length - 1){
+      var g = grupos[n];
+      if(g[g.length - 1].getBoundingClientRect().bottom - topo > livre - 2) break;
+      n++;
+    }
+    if(!n) return null;
+    /* mesma largura de coluna nas duas partes */
+    var ths = tb.tHead ? [].slice.call(tb.tHead.rows[0].cells) : [];
+    var larg = ths.map(function(c){ return c.getBoundingClientRect().width; });
+    ths.forEach(function(c, i){ c.style.boxSizing = 'border-box'; c.style.minWidth = '0'; c.style.width = larg[i] + 'px'; });
+    if(ths.length) tb.style.tableLayout = 'fixed';
+    var b = tb.cloneNode(false), cb = corpo.cloneNode(false);
+    if(tb.tHead) b.appendChild(tb.tHead.cloneNode(true));
+    grupos.slice(n).forEach(function(g){ g.forEach(function(tr){ cb.appendChild(tr); }); });
+    b.appendChild(cb);
+    if(tb.tFoot) b.appendChild(tb.tFoot);
+    return b;
+  }
+
   /* Bloco maior que a folha (as clausulas) desce um nivel: cada clausula e
      uma unidade, e o cabecalho do bloco acompanha a primeira. */
   function explode(el){
     if(alt(el) <= alturaUtil) return [el];
     var cs = getComputedStyle(el);
     if(!/^(block|flex|grid|table)$/.test(cs.display)) return [el];
+    /* Lista ou servico maior que a folha: quem corta e o dividir(), que mantem
+       o titulo junto da primeira linha. Separar aqui deixava o titulo sozinho. */
+    if(el.matches(DIVIDE) && !el.querySelector(':scope > .pg-claus-b')) return [el];
     var b = el.querySelector(':scope > .pg-claus-b');
     var corpoEl = (b && b.children.length > 1) ? b : null;
     var fonte = corpoEl || el;
@@ -1242,12 +1279,12 @@ function zzSrTrat(t){let o=(t.tratativas||[]).slice().reverse();return o.length?
     /* Bloco que nao cabe no resto da folha: em vez de mandar o bloco inteiro
        para a folha seguinte (deixava meia folha em branco), divide o bloco
        onde der. So divide secao, cartao de servico, escopo e listas; titulos
-       nunca ficam sozinhos no fim da folha; paragrafo, linha e tabela nunca
-       sao cortados no meio. */
-    var DIVIDE = '.pg-sec,.pg-srv,.pg-srv-d,.pg-srv-l,.pg-claus-b,.pg-info-d';
+       nunca ficam sozinhos no fim da folha; paragrafo e linha nunca sao
+       cortados no meio; tabela corta entre linhas (dividirTabela). */
     var PRESO = '.pg-h,.pg-srv-h,.pg-srv-k';
     function dividir(el, livre){
       if(!el.matches || !el.matches(DIVIDE) || livre < mm(20)) return null;
+      if(el.tagName === 'TABLE') return dividirTabela(el, livre);
       var filhos = [].slice.call(el.children);
       if(filhos.length < 2 && !(filhos[0] && filhos[0].matches(DIVIDE))) return null;
       var a = el.cloneNode(false), b = el.cloneNode(false);

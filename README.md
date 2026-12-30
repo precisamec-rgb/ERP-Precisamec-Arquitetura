@@ -201,3 +201,7 @@ Ao salvar um orçamento sem fornecedor, valor ou arquivo, a janela marca em verm
 ## Pedido de cotação por WhatsApp
 
 Na proposta, bloco *Materiais, locação e terceiros* (e na janela da proposta já enviada), *Pedir cotação por WhatsApp* abre a lista de itens para marcar e monta o texto para o fornecedor, com copiar e abrir no WhatsApp. O texto não leva custo, margem, valor da proposta nem nome do cliente, e nada é gravado. A unidade vem do fim da descrição do item, como em *Chapa inox (kg)*. Código: bloco `COTACAO-WHATSAPP` do `index.html`.
+
+## Tabelas longas no PDF da proposta
+
+Recursos, equipe e demais tabelas continuam na folha seguinte com o cabeçalho repetido. O corte é só entre linhas: a observação do item fica com o item e o título da seção fica com a primeira linha. Código: `PDF-TABELA-CONTINUA` no `index.html`.
