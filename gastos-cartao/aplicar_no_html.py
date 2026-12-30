@@ -43,7 +43,7 @@ GANCHOS = [
     ('t.origem===`avanco`?` readonly title="O valor vem do avanço da obra"`', 't.origem===`reembolso`?` readonly title="O valor vem do reembolso aprovado"`:t.origem===`avanco`?` readonly title="O valor vem do avanço da obra"`'),
     # contador de pendências no menu (e no sino da Direção)
     ('t=w.aprovacoes.filter(e=>e.status===`Pendente`).length;document.getElementById(`nav`)', 't=w.aprovacoes.filter(e=>e.status===`Pendente`).length+zzGcConta(`aprovacoes`);document.getElementById(`nav`)'),
-    ('let n=e===`aprovacoes`&&t?`<span class="n">`+t+`</span>`:``;', 'let q=e===`aprovacoes`?t:e===`colaboradores`?zzRhConta():zzGcConta(e),n=q?`<span class="n">`+q+`</span>`:``;'),
+    ('let n=e===`aprovacoes`&&t?`<span class="n">`+t+`</span>`:``;', 'let q=e===`aprovacoes`?t:e===`colaboradores`?zzRhConta():zzGcConta(e),n=q?`<span class="n">`+q+`</span>`:``;', ':zzGcConta(e),n=q?'),
     # Aprovações da Direção: relatórios entram na mesma lista
     ('R.aprovacoes=function(){let e=w.aprovacoes,', 'R.aprovacoes=function(){let e=zzGcAprov(w.aprovacoes),'),
     ('/Proposta/i.test(e.tipo||``):St!==`Pagamento`||', '/Proposta/i.test(e.tipo||``):St===`Cartao`?!!e._gc:St!==`Pagamento`||'),

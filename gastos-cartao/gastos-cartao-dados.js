@@ -1,6 +1,6 @@
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão e os reembolsos. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
-     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
+     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql e 20261230000100_cartao_finalizar_excluir.sql).
      Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql e 20261224000100_reembolso_itens.sql), que também cria o título A pagar;
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
@@ -251,10 +251,32 @@
       nega(!/^\d{4}$/.test(c.final), 'Informe somente os 4 últimos dígitos do cartão.');
       nega(/\d{8}/.test(c.apelido.replace(/[\s.-]/g, '')) || /\d{8}/.test(c.bandeira.replace(/[\s.-]/g, '')), 'Não escreva o número do cartão. Use somente os 4 últimos dígitos.');
       var k = d.id && achar('cartoes', d.id); nega(d.id && !k, 'Cartão não encontrado.');
+      nega(k && k.finalizado_em, 'Este cartão está finalizado. Reative antes de editar.');
       nega(k && !c.ativo && k.responsavel, 'Este cartão ainda está com alguém. Registre a devolução antes de inativar.');
       if (k) { Object.assign(k, c); log(k.id, 'Cadastro alterado: ' + (c.ativo ? 'ativo' : 'inativo') + (c.limite ? ', limite R$ ' + c.limite.toFixed(2) : ', sem limite')); }
       else { k = Object.assign({ id: numero('CTC', 3), responsavel: null }, c); s.cartoes.push(k); log(k.id, 'Cartão cadastrado'); }
       return { id: k.id };
+    }
+    if (/^cartao_(finalizar|reativar|excluir)$/.test(acao)) {
+      nega(!fin, 'Só o Financeiro e a Direção finalizam, reativam ou excluem cartões.');
+      var kf = achar('cartoes', d.id), dela = function (x) { return x.cartao === d.id; }; nega(!kf, 'Cartão não encontrado.');
+      if (acao === 'cartao_finalizar') {
+        nega(kf.finalizado_em, 'Este cartão já está finalizado.');
+        nega('de' in d && (d.de || null) !== kf.responsavel, 'Este cartão mudou de mão enquanto a tela estava aberta. Confira de novo.');
+        nega(!d.data || d.data > hoje(), 'Informe a data, que não pode ser futura.');
+        nega(s.alocacoes.some(function (x) { return dela(x) && (x.fim || x.inicio) > d.data; }), 'A data é anterior à última movimentação deste cartão.');
+        nega(s.gastos.some(function (x) { return dela(x) && x.data > d.data; }), 'Há gasto lançado neste cartão depois desta data.');
+        var ab = s.alocacoes.find(function (x) { return dela(x) && !x.fim; }); if (ab) { ab.fim = d.data; ab.recebido_nome = u.nome; }
+        Object.assign(kf, { ativo: false, responsavel: null, finalizado_em: d.data, finalizado_motivo: motivo.slice(0, 500), finalizado_nome: u.nome });
+        log(kf.id, 'Cartão finalizado em ' + d.data.split('-').reverse().join('/') + (ab ? ', devolvido por ' + ab.nome : ''), motivo.slice(0, 500));
+      } else if (acao === 'cartao_reativar') {
+        nega(!kf.finalizado_em, 'Este cartão não está finalizado.');
+        Object.assign(kf, { ativo: true, finalizado_em: null, finalizado_motivo: '', finalizado_nome: null }); log(kf.id, 'Cartão reativado');
+      } else {
+        nega(s.gastos.some(dela), 'Este cartão já tem gasto lançado e não pode ser excluído. Use Finalizar para guardar o histórico.');
+        s.alocacoes = s.alocacoes.filter(function (x) { return !dela(x); }); s.cartoes.splice(s.cartoes.indexOf(kf), 1); log(kf.id, 'Cartão excluído: ' + kf.apelido + ' •••• ' + kf.final);
+      }
+      return { id: d.id };
     }
     if (acao === 'cartao_alocar') {
       nega(!fin, 'Só o Financeiro e a Direção alocam cartões.');

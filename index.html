@@ -4520,6 +4520,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 .gc-mot{color:#a12622!important}.gc-dup{color:#8a5200!important;font-weight:700}
 .gc-val{white-space:nowrap;font-variant-numeric:tabular-nums}
 .gc-ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn.gc-exc{color:var(--danger,#b42318)}
 .gc-barra{height:6px;margin-top:6px;max-width:180px;border-radius:9px;background:#e6eaef;overflow:hidden}.gc-barra i{display:block;height:100%;background:#1f9d6b}.gc-barra.passou i{background:#c0392b}
 .gc-livres{margin-bottom:12px}
 .gc-filtros input[type=date]{min-width:0}
@@ -4613,7 +4614,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 <script id="gastos-cartao-dados">
 /* GASTOS-CARTAO · DADOS: único lugar que grava e lê os gastos no cartão e os reembolsos. As telas só usam window.zzGcDados.
    - nuvem: tabelas e bucket próprios no Supabase. Toda gravação passa pela função cartao_acao do banco, que
-     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql).
+     confere perfil, dono e situação e escreve o histórico (supabase/migrations/20261222000100_gastos_cartao.sql e 20261222000200_cartoes_direcao.sql e 20261223000100_cartao_financeiro_lanca.sql e 20261230000100_cartao_finalizar_excluir.sql).
      Os reembolsos usam a função irmã reembolso_acao (20261223000400_reembolsos.sql e 20261224000100_reembolso_itens.sql), que também cria o título A pagar;
    - local: sem Supabase configurado (cópia de teste). As mesmas regras rodam aqui e tudo fica no IndexedDB. */
 (function () {
@@ -4864,10 +4865,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       nega(!/^\d{4}$/.test(c.final), 'Informe somente os 4 últimos dígitos do cartão.');
       nega(/\d{8}/.test(c.apelido.replace(/[\s.-]/g, '')) || /\d{8}/.test(c.bandeira.replace(/[\s.-]/g, '')), 'Não escreva o número do cartão. Use somente os 4 últimos dígitos.');
       var k = d.id && achar('cartoes', d.id); nega(d.id && !k, 'Cartão não encontrado.');
+      nega(k && k.finalizado_em, 'Este cartão está finalizado. Reative antes de editar.');
       nega(k && !c.ativo && k.responsavel, 'Este cartão ainda está com alguém. Registre a devolução antes de inativar.');
       if (k) { Object.assign(k, c); log(k.id, 'Cadastro alterado: ' + (c.ativo ? 'ativo' : 'inativo') + (c.limite ? ', limite R$ ' + c.limite.toFixed(2) : ', sem limite')); }
       else { k = Object.assign({ id: numero('CTC', 3), responsavel: null }, c); s.cartoes.push(k); log(k.id, 'Cartão cadastrado'); }
       return { id: k.id };
+    }
+    if (/^cartao_(finalizar|reativar|excluir)$/.test(acao)) {
+      nega(!fin, 'Só o Financeiro e a Direção finalizam, reativam ou excluem cartões.');
+      var kf = achar('cartoes', d.id), dela = function (x) { return x.cartao === d.id; }; nega(!kf, 'Cartão não encontrado.');
+      if (acao === 'cartao_finalizar') {
+        nega(kf.finalizado_em, 'Este cartão já está finalizado.');
+        nega('de' in d && (d.de || null) !== kf.responsavel, 'Este cartão mudou de mão enquanto a tela estava aberta. Confira de novo.');
+        nega(!d.data || d.data > hoje(), 'Informe a data, que não pode ser futura.');
+        nega(s.alocacoes.some(function (x) { return dela(x) && (x.fim || x.inicio) > d.data; }), 'A data é anterior à última movimentação deste cartão.');
+        nega(s.gastos.some(function (x) { return dela(x) && x.data > d.data; }), 'Há gasto lançado neste cartão depois desta data.');
+        var ab = s.alocacoes.find(function (x) { return dela(x) && !x.fim; }); if (ab) { ab.fim = d.data; ab.recebido_nome = u.nome; }
+        Object.assign(kf, { ativo: false, responsavel: null, finalizado_em: d.data, finalizado_motivo: motivo.slice(0, 500), finalizado_nome: u.nome });
+        log(kf.id, 'Cartão finalizado em ' + d.data.split('-').reverse().join('/') + (ab ? ', devolvido por ' + ab.nome : ''), motivo.slice(0, 500));
+      } else if (acao === 'cartao_reativar') {
+        nega(!kf.finalizado_em, 'Este cartão não está finalizado.');
+        Object.assign(kf, { ativo: true, finalizado_em: null, finalizado_motivo: '', finalizado_nome: null }); log(kf.id, 'Cartão reativado');
+      } else {
+        nega(s.gastos.some(dela), 'Este cartão já tem gasto lançado e não pode ser excluído. Use Finalizar para guardar o histórico.');
+        s.alocacoes = s.alocacoes.filter(function (x) { return !dela(x); }); s.cartoes.splice(s.cartoes.indexOf(kf), 1); log(kf.id, 'Cartão excluído: ' + kf.apelido + ' •••• ' + kf.final);
+      }
+      return { id: d.id };
     }
     if (acao === 'cartao_alocar') {
       nega(!fin, 'Só o Financeiro e a Direção alocam cartões.');
@@ -5639,7 +5662,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   window.zzGcTelaCartoes = function () {
     var sub = 'Cadastro dos cartões da empresa e com quem está cada um';
     if (!pronto || dono !== eu().u) return espera('Cadastro de cartões', sub);
-    var cs = mem.cartoes.slice().sort(function (a, b) { return (b.ativo - a.ativo) || alfa(a.apelido, b.apelido); }), ativos = cs.filter(function (c) { return c.ativo; });
+    var fins = mem.cartoes.filter(function (c) { return c.finalizado_em; }).sort(function (a, b) { return a.finalizado_em < b.finalizado_em ? 1 : -1; });
+    var cs = mem.cartoes.filter(function (c) { return !c.finalizado_em; }).sort(function (a, b) { return (b.ativo - a.ativo) || alfa(a.apelido, b.apelido); }), ativos = cs.filter(function (c) { return c.ativo; });
     var com = ativos.filter(function (c) { return c.responsavel; }), passou = cs.filter(function (c) { return c.limite && gastoMes(c) > Number(c.limite); });
     return cab('Cadastro de cartões', sub, podeFin() ? '<button class="btn btn-primary" data-gc-cartao="novo">+ Novo cartão</button>' : '') +
       '<div class="kpis">' + A().I('Cartões ativos', ativos.length, plural(cs.length, 'cadastrado', 'cadastrados'), '') + A().I('Com colaboradores', com.length, com.length === 1 ? 'alocado' : 'alocados', '') + A().I('Disponíveis', ativos.length - com.length, 'sem colaborador', '') + A().I('Limite ultrapassado', passou.length, 'neste mês', passou.length ? 'k-r' : '') + '</div>' +
@@ -5648,8 +5672,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         var a = aberta(c), v = gastoMes(c), p = c.limite ? v / Number(c.limite) * 100 : 0;
         return ['<b>' + esc(c.apelido) + '</b><div class="gc-sub">' + esc(c.bandeira) + ' · •••• ' + esc(c.final) + '</div>', a ? '<b>' + esc(a.nome) + '</b><div class="gc-sub">desde ' + br(a.inicio) + (a.obs ? ' · ' + esc(a.obs) : '') + '</div>' + (lancaGastos(a.usuario) ? '' : '<div class="gc-sub">Ainda não lança gastos: falta acesso ao sistema para isso</div>') : c.ativo ? '<b>Disponível</b><div class="gc-sub">sem colaborador</div>' : 'Sem colaborador',
           moeda(v) + (c.limite ? ' de ' + moeda(c.limite) + '<div class="gc-barra' + (p > 100 ? ' passou' : '') + '"><i style="width:' + Math.min(100, p) + '%"></i></div>' + (p > 100 ? '<div class="gc-sub gc-mot">Ultrapassou ' + moeda(v - c.limite) + '</div>' : '') : '<div class="gc-sub">sem limite informado</div>'),
-          '<span class="prg-selo' + (c.ativo ? ' ok' : '') + '">' + (c.ativo ? 'Ativo' : 'Inativo') + '</span>', '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-cver="' + c.id + '">Histórico</button>' + (podeFin() ? '<button class="btn btn-light btn-sm" data-gc-cartao="' + c.id + '">Editar</button>' + (c.ativo ? '<button class="btn btn-primary btn-sm" data-gc-aloc="' + c.id + '">' + (a ? 'Transferir ou liberar' : 'Alocar') + '</button>' : '') : '') + '</div>'];
-      }), 'Nenhum cartão cadastrado. Use "+ Novo cartão" para começar.') + '</div><div class="xs muted" style="margin-top:10px">O gasto do mês soma as compras já enviadas ao Financeiro, exceto as reprovadas. Guardamos só os 4 últimos dígitos do cartão.</div>';
+          '<span class="prg-selo' + (c.ativo ? ' ok' : '') + '">' + (c.ativo ? 'Ativo' : 'Inativo') + '</span>', '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-cver="' + c.id + '">Histórico</button>' + (podeFin() ? '<button class="btn btn-light btn-sm" data-gc-cartao="' + c.id + '">Editar</button>' + (c.ativo ? '<button class="btn btn-primary btn-sm" data-gc-aloc="' + c.id + '">' + (a ? 'Transferir ou liberar' : 'Alocar') + '</button>' : '') + '<button class="btn btn-light btn-sm" data-gc-cfin="' + c.id + '">Finalizar</button><button class="btn btn-light btn-sm gc-exc" data-gc-cexc="' + c.id + '">Excluir</button>' : '') + '</div>'];
+      }), fins.length ? 'Nenhum cartão em uso no momento.' : 'Nenhum cartão cadastrado. Use "+ Novo cartão" para começar.') + '</div><div class="xs muted" style="margin-top:10px">O gasto do mês soma as compras já enviadas ao Financeiro, exceto as reprovadas. Guardamos só os 4 últimos dígitos do cartão.</div>' +
+      (fins.length ? '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Cartões finalizados</h3></div>' + tabela(['Cartão', 'Finalizado em', 'Por', 'Motivo', ''], fins.map(function (c) {
+        return ['<b>' + esc(c.apelido) + '</b><div class="gc-sub">' + esc(c.bandeira) + ' · •••• ' + esc(c.final) + '</div>', br(c.finalizado_em), esc(c.finalizado_nome || '—'), esc(c.finalizado_motivo || '—'),
+          '<div class="gc-ac"><button class="btn btn-light btn-sm" data-gc-cver="' + c.id + '">Histórico</button>' + (podeFin() ? '<button class="btn btn-light btn-sm" data-gc-cvolta="' + c.id + '">Reativar</button><button class="btn btn-light btn-sm gc-exc" data-gc-cexc="' + c.id + '">Excluir</button>' : '') + '</div>'];
+      }), '') + '</div>' : '');
   };
   window.zzGcTelaFin = function () {
     var fin = podeFin(), sub = 'Conferência dos gastos e relatórios para a Direção';
@@ -5758,7 +5786,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   function ligarPessoa(mudou) { el('gcAPara').addEventListener('change', function () { el('gcAParaBtn').querySelector('span').textContent = this.selectedOptions[0].textContent; if (mudou) mudou(this.value); }); }
   function abrirCartao(id) {
-    var c = id === 'novo' ? null : cartao(id); if (id !== 'novo' && !c) return; var d = c || { apelido: '', bandeira: '', final: '', limite: '', ativo: true };
+    var c = id === 'novo' ? null : cartao(id); if (id !== 'novo' && (!c || c.finalizado_em)) return; var d = c || { apelido: '', bandeira: '', final: '', limite: '', ativo: true };
     janela({
       title: c ? 'Editar cartão' : 'Novo cartão', kick: 'Cadastro de cartões', sub: c ? nomeCartao(c.id) : 'Cadastre e escolha com quem ele fica', wide: 'w',
       body: '<div class="note i" style="margin-bottom:12px">Nunca informe número completo, validade, código de segurança ou senha. O sistema guarda só os 4 últimos dígitos.</div><div class="fg"><div class="field"><label for="gcCApe">Apelido do cartão <span class="req">*</span></label><input id="gcCApe" maxlength="80" autocomplete="off" placeholder="Ex.: Cartão Obras 1" value="' + esc(d.apelido) + '"></div>' +
@@ -5796,6 +5824,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           var p = el('gcAPara').value; if (!p) return mostrarErro('gcErro', 'Escolha com quem o cartão vai ficar.');
           if (await agir('cartao_alocar', { id: id, de: c.responsavel || '', usuario: p === '__FIN__' ? '' : p, data: el('gcAData').value, obs: el('gcAObs').value }, this, 'gcErro')) fim('<b>Alocação registrada.</b>');
         };
+      }
+    });
+  }
+  function finalizarCartao(id) {
+    var c = cartao(id); if (!c || c.finalizado_em) return; var a = aberta(c);
+    janela({
+      title: 'Finalizar cartão', kick: 'Cadastro de cartões', sub: nomeCartao(id), wide: 'w',
+      body: '<div class="note i" style="margin-bottom:12px">O cartão sai de uso e vai para a lista Cartões finalizados. Os gastos, os relatórios e o histórico continuam guardados, e dá para reativar depois.' + (a ? ' Ele está com <b>' + esc(a.nome) + '</b>: a devolução será registrada na mesma data.' : '') + '</div>' +
+        '<div class="fg"><div class="field"><label for="gcFData">Finalizado em <span class="req">*</span></label><input type="date" id="gcFData" max="' + D.hoje() + '" value="' + D.hoje() + '"></div><div class="field full"><label for="gcFMot">Motivo</label><input id="gcFMot" maxlength="500" autocomplete="off" placeholder="Opcional. Ex.: cancelado no banco"></div></div><div id="gcErro"></div>',
+      foot: '<button class="btn btn-light" data-close="1">Cancelar</button><button class="btn btn-primary" id="gcFSalvar">Finalizar cartão</button>',
+      after: function () { el('gcFSalvar').onclick = async function () { if (await agir('cartao_finalizar', { id: id, de: c.responsavel || '', data: el('gcFData').value, motivo: el('gcFMot').value }, this, 'gcErro')) fim('<b>Cartão finalizado.</b> Está em Cartões finalizados.'); }; }
+    });
+  }
+  async function reativarCartao(id, b) { if (await agir('cartao_reativar', { id: id }, b)) { pinta(); avisar('<b>Cartão reativado.</b> Está disponível, sem colaborador.'); } }
+  /* só cartão sem nenhum gasto pode ser excluído; quem decide é o banco, que também vê os rascunhos dos outros */
+  function excluirCartao(id) {
+    var c = cartao(id); if (!c) return; var n = mem.gastos.filter(function (g) { return g.cartao === id; }).length;
+    janela({
+      title: 'Excluir cartão', kick: 'Cadastro de cartões', sub: nomeCartao(id), wide: 'w',
+      body: n ? '<div class="note w">Este cartão tem <b>' + plural(n, 'gasto lançado', 'gastos lançados') + '</b> e não pode ser excluído, para não perder o histórico financeiro.' + (c.finalizado_em ? ' Ele já está finalizado e fora de uso.' : ' Use Finalizar: ele sai de uso e o histórico continua guardado.') + '</div>'
+        : '<div class="note d">O cadastro será apagado e não dá para desfazer' + (mem.alocacoes.some(function (a) { return a.cartao === id; }) ? ', junto com o registro de com quem o cartão esteve' : '') + '. Se o cartão já foi usado pela empresa, prefira Finalizar.</div><div id="gcErro" style="margin-top:12px"></div>',
+      foot: '<button class="btn btn-light" data-close="1">' + (n && c.finalizado_em ? 'Fechar' : 'Cancelar') + '</button>' + (n ? c.finalizado_em ? '' : '<button class="btn btn-primary" id="gcEFin">Finalizar cartão</button>' : '<button class="btn btn-danger" id="gcESim">Excluir cartão</button>'),
+      after: function () {
+        if (el('gcEFin')) el('gcEFin').onclick = function () { finalizarCartao(id); };
+        if (el('gcESim')) el('gcESim').onclick = async function () { if (await agir('cartao_excluir', { id: id }, this, 'gcErro')) fim('<b>Cartão excluído.</b>'); };
       }
     });
   }
@@ -5881,7 +5934,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     else if (s.gcDec) { p = s.gcDec.split('|'); decidir(p[0], p[1], b); }
     else if (s.gcRel) verRelatorio(s.gcRel); else if (s.gcRed) abrirMontagem(s.gcRed); else if (s.gcRenv) enviarRel(s.gcRenv); else if (s.gcRok) aprovarRel(s.gcRok); else if (s.gcRdev) devolverRel(s.gcRdev);
     else if (s.gcRexc) perguntar({ titulo: 'Excluir rascunho', kick: s.gcRexc, texto: 'Os gastos voltam para "Aprovado · aguardando relatório". O número não será usado de novo.', botao: 'Excluir', classe: 'btn-danger', acao: 'relatorio_excluir', dados: { id: s.gcRexc }, depois: function () { fim('<b>Rascunho excluído.</b>'); } });
-    else if (s.gcCartao) abrirCartao(s.gcCartao); else if (s.gcAloc) abrirAlocacao(s.gcAloc); else if (s.gcCver) verCartao(s.gcCver); else if (s.gcPdf) baixarPDF(s.gcPdf, b);
+    else if (s.gcCartao) abrirCartao(s.gcCartao); else if (s.gcAloc) abrirAlocacao(s.gcAloc); else if (s.gcCver) verCartao(s.gcCver); else if (s.gcCfin) finalizarCartao(s.gcCfin); else if (s.gcCvolta) reativarCartao(s.gcCvolta, b); else if (s.gcCexc) excluirCartao(s.gcCexc); else if (s.gcPdf) baixarPDF(s.gcPdf, b);
   });
   var CAMPO = { gcDe: 'de', gcAte: 'ate', gcFUsuario: 'usuario', gcFCartao: 'cartao', gcFObra: 'obra', gcFCat: 'categoria', gcFSit: 'situacao' };
   document.addEventListener('change', function (e) { var k = CAMPO[e.target.id]; if (!k) return; if (e.target.type === 'date' && e.target.value && e.target.value < '2000') return; filtros[tipoTela()][k] = e.target.value; A().F(); });
