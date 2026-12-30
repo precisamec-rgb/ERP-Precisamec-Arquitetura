@@ -26,8 +26,8 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 ## Preço da proposta
 
 - Preço = custo × (1 + margem) ÷ (1 − imposto). A margem é um percentual do custo e o imposto incide sobre o valor total da nota. O faturamento direto entra no total sem margem e sem imposto.
-- A proposta nessa conta tem `regraPreco: "custo"`. Sem a marca vale a conta anterior, custo ÷ (1 − margem − imposto), para o preço de proposta já emitida, enviada ou aceita não mudar.
-- Rascunho nunca emitido nem enviado passa para a conta nova quando é aberto para editar; o preço só é gravado ao salvar.
+- A proposta nessa conta tem `regraPreco: "custo"`. Sem a marca vale a conta anterior, custo ÷ (1 − margem − imposto), para o preço de proposta enviada ou aceita não mudar enquanto ela não volta para elaboração.
+- Toda proposta *Em elaboração* passa para a conta nova quando é aberta para editar, inclusive a que já foi enviada e voltou para ajuste ou revisão; o preço só é gravado ao salvar.
 - No resumo dessa conta, a linha do imposto mostra a alíquota (por exemplo, 19,0% do total da NF), e não o peso do imposto no valor total da proposta.
 - Com faturamento direto, o resumo mostra o valor sobre o qual cada percentual incide: o lucro sobre o custo sem o faturamento direto e o imposto sobre a nossa nota (`zzResFd`, comentário RESUMO-FAT-DIRETO).
 - As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
@@ -193,3 +193,7 @@ Título *Pago*, *Recebido* ou *Cancelado* tem o botão *Reabrir título* (Financ
 A obra fica no topo do formulário do título. Escolher a obra preenche o cliente e a filial dela, em *A receber* e em *A pagar*. Em *A pagar* o campo pode ser trocado pelo fornecedor, e o fornecedor já digitado não é apagado. A lista de obras desse campo mostra, nesta ordem, empresa, filial, proposta, escopo e valor (a receita, com os adicionais), com o código da obra no canto. A busca encontra por qualquer um deles. As listas de obra das outras telas não mostram isso.
 
 Todo título precisa de uma obra **ou** de um objeto de custo. A regra vale ao salvar e ao lançar. A compra sem obra (estoque) recebe o objeto quando o Financeiro lança, e o reembolso pedido sem obra recebe na aprovação (migração `20261229000400_titulo_obra_ou_objeto.sql`, aplicar **antes** do merge). Exceção: o sinal, cobrado antes de a obra existir; ela é vinculada quando o sinal é recebido.
+
+## Pedido de cotação por WhatsApp
+
+Na proposta, bloco *Materiais, locação e terceiros* (e na janela da proposta já enviada), *Pedir cotação por WhatsApp* abre a lista de itens para marcar e monta o texto para o fornecedor, com copiar e abrir no WhatsApp. O texto não leva custo, margem, valor da proposta nem nome do cliente, e nada é gravado. A unidade vem do fim da descrição do item, como em *Chapa inox (kg)*. Código: bloco `COTACAO-WHATSAPP` do `index.html`.
