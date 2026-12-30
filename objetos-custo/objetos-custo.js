@@ -3,7 +3,8 @@
    objetos; cada veículo é um objeto; a tela mostra só objetos, sem linhas de obra.
    Dados: w.objetosCusto {id:'OBJ-204', codigo:204, grupo:'nome do grupo', nome, descricao, naoLancar, tipo:'Veículo' se for veículo fora da frota,
                           categorias:['Combustível'] categorias do cartão e do reembolso que já sugerem este objeto (quem confere confirma ou troca),
-                          semCusto:true se só registra pagamento (fatura do cartão), fim:{data, por} se finalizado}
+                          semCusto:true se não soma no custo geral (fatura do cartão e mão de obra própria),
+                          maoObra:true no objeto que recebe os dias da Programação semanal na obra, fim:{data, por} se finalizado}
           w.veiculos[].codCusto  código do veículo da frota (401, 402...); o id do objeto é o próprio VEI-
           titulo.objeto, gastos_cartao.objeto = 'OBJ-204' ou 'VEI-010'
    O grupo sai do código: 204 é do grupo 200.
@@ -35,7 +36,7 @@
   function GRUPOS() { var g = { 400: 'Manutenção de veículos' }; lista().forEach(function (o) { if (o.codigo && o.grupo) g[Math.floor(o.codigo / 100) * 100] = o.grupo; }); return g; }
   function rotulo(cod, nome) { return (cod ? cod + ' · ' : '') + nome; }
   function deVei(v) { return { id: v.id, cod: v.codCusto || 0, nome: rotulo(v.codCusto, v.nome + (v.placa ? ' · ' + v.placa : '')), curto: v.nome, sub: 'Peças, pneus, óleo, lavagem e oficina deste veículo', nao: 'Combustível, pedágio, rastreador, seguro e IPVA têm objeto próprio', grupo: 400, vei: true, fim: !!v.baixa }; }
-  function deMan(o) { return { id: o.id, cod: o.codigo || 0, nome: rotulo(o.codigo, o.nome), curto: o.nome, sub: o.descricao || '', nao: o.naoLancar || '', grupo: o.codigo ? Math.floor(o.codigo / 100) * 100 : 0, vei: o.tipo === 'Veículo', fim: !!o.fim, manual: true, neutro: !!o.semCusto }; }
+  function deMan(o) { return { id: o.id, cod: o.codigo || 0, nome: rotulo(o.codigo, o.nome), curto: o.nome, sub: o.descricao || '', nao: o.naoLancar || '', grupo: o.codigo ? Math.floor(o.codigo / 100) * 100 : 0, vei: o.tipo === 'Veículo', fim: !!o.fim, manual: true, neutro: !!o.semCusto, mo: !!o.maoObra }; }
   function todos() {
     return lista().map(deMan).concat((db().veiculos || []).map(deVei)).sort(function (a, b) { return (a.cod || 1e9) - (b.cod || 1e9) || a.nome.localeCompare(b.nome, 'pt-BR'); });
   }
@@ -52,8 +53,16 @@
   window.zzObjCodVei = function () { return livre(400); };
   window.zzObjSugere = function (cat) { var o = cat && lista().find(function (x) { return !x.fim && (x.categorias || []).indexOf(cat) >= 0; }); return o ? o.id : ''; };
   window.zzObjOpcoes = function (atual) {
-    return todos().filter(function (o) { return !o.fim || o.id === atual; }).map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === atual ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('');
+    return todos().filter(function (o) { return !o.fim && !o.mo || o.id === atual; }).map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === atual ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('');
   };
+  /* pergunta o objeto antes de criar um custo (ex.: emitir OC) */
+  window.zzObjPedir = function (o, feito) {
+    A().ur({ title: 'Objeto de custo', kick: o.kick, wide: ' ',
+      body: '<p style="margin:0 0 12px">' + o.texto + '</p><div class="fg"><div class="field full"><label for="ocPedBtn">Objeto de custo <span class="req">*</span></label>' + window.zzObjCampo('ocPed', '') + '</div></div>',
+      foot: '<button class="btn btn-light" data-subclose="1">Cancelar</button><button class="btn btn-primary" id="ocPedOk">' + o.botao + '</button>',
+      after: function () { el('ocPedOk').onclick = function () { var v = el('ocPed').value; if (!v) { el('ocPedBtn').classList.add('zz-falta'); return A().N('Escolha o objeto de custo.'); } A().dr(); feito(v); }; } });
+  };
+  function objMao() { return lista().find(function (o) { return o.maoObra; }); }
   /* botão com busca + lista escondida, igual ao campo da obra */
   window.zzObjCampo = function (id, atual) {
     return '<button type="button" id="' + id + 'Btn" class="zz-obra-btn" data-obrabusca="1" aria-haspopup="listbox"><span>' + esc(atual ? achar(atual).nome : 'Escolha o objeto de custo') + '</span></button><select id="' + id + '" class="zz-sel-oculto" tabindex="-1" data-oc-sel="1"><option value="">Escolha o objeto de custo</option>' + window.zzObjOpcoes(atual) + '</select><div class="oc-sub" id="' + id + 'Dica">' + dica(atual) + '</div>';
@@ -74,6 +83,8 @@
       });
     });
     cartao().forEach(function (g, i) { out.push({ id: g.gasto || 'cartao' + i, gasto: g.gasto, desc: g.descricao, forn: 'Cartão corporativo', obra: g.obra || '', obj: g.objeto || SEM, valor: Number(g.valor) || 0, mes: g.mes }); });
+    var mo = objMao();
+    if (mo && window.zzMoLinhas) window.zzMoLinhas().forEach(function (l, i) { if (Number(l.valor)) out.push({ id: 'mo' + i, mo: true, desc: 'Dias da Programação semanal', forn: 'Equipe própria', obra: l.obra, obj: mo.id, neutro: true, valor: Number(l.valor), mes: l.mes }); });
     return out.filter(function (x) { return (!F.de || x.mes >= F.de) && (!F.ate || x.mes <= F.ate); });
   }
   function periodo() { return F.de && F.ate ? 'de ' + mes(F.de) + ' a ' + mes(F.ate) : F.de ? 'desde ' + mes(F.de) : F.ate ? 'até ' + mes(F.ate) : 'em todo o período'; }
@@ -92,14 +103,14 @@
       var t = sem([o.id, o.nome, o.sub, GRUPOS()[o.grupo]].join(' ')); return q.every(function (x) { return t.indexOf(x) >= 0; });
     });
     linhas.forEach(function (o) { (grp[o.grupo] = grp[o.grupo] || []).push(o); });
-    var custo = ls.filter(function (x) { return !x.neutro; }), total = soma(custo), semObj = por[SEM] || [], fat = ls.filter(function (x) { return x.neutro; });
+    var custo = ls.filter(function (x) { return !x.neutro; }), total = soma(custo), semObj = por[SEM] || [], fat = ls.filter(function (x) { return x.neutro && !x.mo; }), usados = Object.keys(por).filter(function (id) { return id !== SEM && !achar(id).neutro; }).length;
     var pg = {}; custo.forEach(function (x) { if (x.obj === SEM) return; var g = achar(x.obj).grupo; pg[g] = (pg[g] || 0) + x.valor; });
     var maior = Object.keys(pg).sort(function (x, y) { return pg[y] - pg[x]; })[0], cc = soma(custo.filter(function (x) { return x.gasto; }));
     var op = function (k, v, t) { return '<option value="' + v + '"' + (String(F[k]) === String(v) ? ' selected' : '') + '>' + t + '</option>'; };
     var gs = Object.keys(grp).map(Number).sort(function (x, y) { return x - y; }); /* 0 = sem objeto ou sem código: vem primeiro */
     return a.L('Objetos de custo', 'A natureza de cada gasto. A obra aparece dentro de cada objeto', pode() ? '<button class="btn btn-primary" data-oc-novo="1">+ Novo objeto de custo</button>' : '') +
       '<div class="kpis">' + a.I('Custo no período', moeda(total), periodo()) + a.I('Maior grupo', maior ? moeda(pg[maior]) : '—', maior ? (GRUPOS()[maior] || 'Sem grupo') + ', ' + pct(pg[maior], total) + ' do custo' : 'nenhum gasto') +
-      a.I('No cartão corporativo', moeda(cc), 'gastos já aprovados') + a.I('Sem objeto', moeda(soma(semObj)), semObj.length ? lanc(qtd(semObj)) + ' a classificar' : 'tudo classificado') + '</div>' +
+      a.I('No cartão corporativo', moeda(cc), 'gastos já aprovados') + (semObj.length ? a.I('Sem objeto', moeda(soma(semObj)), lanc(qtd(semObj)) + ' a classificar') : a.I('Objetos com gasto', usados, 'todo custo tem objeto')) + '</div>' +
       '<div class="card" style="margin-bottom:12px"><div class="fbar oc-filtros"><div class="field"><label for="ocDe">Competência de</label><input type="month" id="ocDe" value="' + esc(F.de) + '"></div>' +
       '<div class="field"><label for="ocAte">Competência até</label><input type="month" id="ocAte" value="' + esc(F.ate) + '"></div>' +
       '<div class="field"><label for="ocGrupo">Grupo</label><select id="ocGrupo">' + op('grupo', '', 'Todos') + Object.keys(GRUPOS()).map(function (g) { return op('grupo', g, g + ' · ' + GRUPOS()[g]); }).join('') + '</select></div>' +
@@ -129,7 +140,7 @@
     var o = achar(id), ls = lancs().filter(function (x) { return x.obj === o.id; }).sort(function (a, b) { return a.mes < b.mes ? 1 : a.mes > b.mes ? -1 : b.valor - a.valor; }), m = manual(id);
     A().V({
       title: o.nome, kick: 'Objeto de custo' + (GRUPOS()[o.grupo] ? ' · ' + GRUPOS()[o.grupo] : ''), sub: moeda(soma(ls)) + ' em ' + lanc(qtd(ls)) + ', ' + periodo(), wide: 'xw',
-      body: (o.id === SEM ? '' : '<p class="oc-sub" style="margin:0 0 12px">' + dica(o.id) + '</p>') + (o.neutro ? '<div class="note i">Registra o pagamento da fatura e não soma como custo: cada compra já entra pelo próprio objeto, em Gastos cartão corporativo.</div>' : '') +
+      body: (o.id === SEM ? '' : '<p class="oc-sub" style="margin:0 0 12px">' + dica(o.id) + '</p>') + (o.mo ? '<div class="note i">Soma no custo de cada obra. Aqui fica fora do total, porque os salários pagos já entram nos objetos de Pessoal.</div>' : o.neutro ? '<div class="note i">Registra o pagamento da fatura e não soma como custo: cada compra já entra pelo próprio objeto, em Gastos cartão corporativo.</div>' : '') +
         (m && m.fim ? '<div class="note i">Finalizado em ' + esc(m.fim.data.split('-').reverse().join('/')) + ' por ' + esc(m.fim.por) + '. Não aparece para novos lançamentos.</div>' : '') +
         (ls.length ? '<div class="oc-duas">' + grupo('Por obra', ls, 'obra', nomeObra) + grupo('Por mês', ls, 'mes', mes, function (a, b) { return a < b ? 1 : -1; }) + '</div>' +
           '<div class="sec"><h4>Lançamentos</h4><div class="tw"><table class="t oc-t"><thead><tr><th>Número</th><th>Descrição</th><th>Fornecedor</th><th>Competência</th><th class="oc-n">Valor</th></tr></thead><tbody>' + ls.map(function (x) {
@@ -148,7 +159,7 @@
     var cc = cartao().filter(function (g) { return g.obra === o.id; });
     cc.forEach(function (g, i) { (por[g.objeto || SEM] = por[g.objeto || SEM] || []).push({ id: g.gasto || 'c' + i, valor: Number(g.valor) || 0, q: g.qtd }); });
     var ls = Object.keys(por).map(function (id) { var x = achar(id); return { nome: x.nome, sem: id === SEM, v: soma(por[id]), n: por[id].reduce(function (s, y) { return s + (Number(y.q) || 1); }, 0) }; });
-    var mo = window.zzMoValor ? window.zzMoValor(o.id) : 0; if (mo) ls.push({ nome: 'Mão de obra própria', v: mo, mo: true });
+    var mo = window.zzMoValor ? window.zzMoValor(o.id) : 0; if (mo) ls.push({ nome: objMao() ? achar(objMao().id).nome : 'Mão de obra própria', v: mo, mo: true });
     ls.sort(function (a, b) { return b.v - a.v; }); var t = cent(ls.reduce(function (s, x) { return s + x.v; }, 0));
     return '<div class="sec" id="ocObra"><h4>Custo por objeto</h4>' + (ls.length ? '<div class="tw"><table class="t oc-t" style="min-width:0"><tbody>' + ls.map(function (x) {
       return '<tr' + (x.sem ? ' class="oc-sem"' : '') + '><td><b>' + esc(x.nome) + '</b><div class="oc-sub">' + (x.mo ? 'Pela Programação semanal' : lanc(x.n)) + '</div></td><td class="oc-n">' + moeda(x.v) + '</td><td class="oc-n">' + pct(x.v, t) + '</td></tr>';

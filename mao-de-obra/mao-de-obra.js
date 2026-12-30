@@ -59,6 +59,7 @@
   function totais(id) { return da(id).filter(function (l) { return !l.col; }); }
   function mao(id) { garantir(); return ve() ? cent(totais(id).reduce(function (t, l) { return t + (Number(l.valor) || 0); }, 0)) : 0; }
   window.zzMoValor = mao;
+  window.zzMoLinhas = function () { garantir(); return ve() ? linhas.filter(function (l) { return !l.col; }) : []; };
   window.zzCcMudou = function () { lidoEm = 0; }; /* chamada pela conferência: a próxima tela lê de novo */
   /* Gastos do cartão aprovados: {gasto, obra, objeto, mes, descricao, valor, qtd} */
   window.zzCcLinhas = function () { garantir(); return cart; };
