@@ -1,5 +1,6 @@
 /* OBJETOS-CUSTO: tela do Financeiro (só aparência) */
 .oc-filtros{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.oc-filtros .oc-busca{grid-column:1/-1}
 #view table.oc-t td{vertical-align:top;padding:11px 10px}
 table.oc-t tr[data-oc-ver],table.oc-t tr[data-oc-tit]{cursor:pointer}
 #view table.oc-t tr[data-oc-ver]:focus-visible{outline:2px solid var(--mc,#2e3a49);outline-offset:-2px}
@@ -7,8 +8,19 @@ table.oc-t tr[data-oc-ver],table.oc-t tr[data-oc-tit]{cursor:pointer}
 table.t.oc-t .oc-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.t.oc-t tr.oc-tot td{font-weight:800;border-top:2px solid var(--line,#d5dae1)}
 table.t.oc-t tr.oc-sem td{background:#fdf6e8}
+table.t.oc-t tr.oc-grupo td{background:#eef2f6;font-weight:800;font-size:12.5px;padding:8px 10px}
+table.t.oc-t tr.oc-zero td.oc-n{color:var(--pm-muted,#6b7686)}
+.oc-t td.main{overflow-wrap:break-word}
+table.oc-t tr[data-gc-ver]{cursor:pointer}
+table.oc-t tr[data-oc-tit] td.main,table.oc-t tr[data-gc-ver] td.main{white-space:nowrap}
 .oc-duas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:760px){
   .oc-filtros{grid-template-columns:1fr 1fr!important}.oc-filtros .oc-busca{grid-column:1/-1}.oc-duas{grid-template-columns:1fr}
 }
-table.t.tit-tab td.tit-obj{white-space:normal;overflow-wrap:anywhere;min-width:110px}
+table.t.tit-tab td.tit-obj{white-space:normal;overflow-wrap:break-word;min-width:122px;font-size:12.5px}
+table.t.tit-tab tr>th,table.t.tit-tab tr>td{padding-left:8px;padding-right:8px}
+@media (max-width:760px){
+  #view table.t.oc-t tr.oc-grupo{background:#eef2f6!important}
+  #view table.t.oc-t tr.oc-grupo td{background:transparent!important;padding:0 0 4px!important}
+  #view table.t.oc-t tr.oc-grupo td:nth-child(2){display:none!important}
+}

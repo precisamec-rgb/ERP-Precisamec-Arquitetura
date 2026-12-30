@@ -123,13 +123,21 @@
       nega(g.situacao !== 'rascunho' || g.enviado_em, 'Só rascunhos nunca enviados podem ser excluídos.');
       s.gastos.splice(s.gastos.indexOf(g), 1); log(g.id, 'Rascunho excluído'); return { id: g.id };
     }
+    if (acao === 'gasto_objeto') {
+      nega(!fin, 'Só o Financeiro e a Direção trocam o objeto de custo.');
+      g = achar('gastos', d.id); nega(!g || !/^(aprovado|em_relatorio|encerrado)$/.test(g.situacao), 'O objeto de custo é escolhido na conferência.'); mudou(g);
+      nega(!d.objeto, 'Escolha o objeto de custo.');
+      if (d.objeto !== g.objeto) { log(g.id, 'Objeto de custo trocado: ' + (window.zzObjNome(g.objeto) || 'nenhum') + ' → ' + window.zzObjNome(d.objeto)); g.objeto = d.objeto; }
+      return { id: g.id };
+    }
     if (acao === 'gasto_conferir') {
       nega(!fin, 'Só o Financeiro e a Direção conferem os gastos.');
       g = achar('gastos', d.id); nega(!g || !g.enviado_em, 'Gasto não encontrado.'); mudou(g);
       nega(g.usuario === u.u, 'Ninguém pode conferir um gasto lançado por si mesmo.');
       if (d.decisao === 'aprovar') {
         nega(g.situacao !== 'conferencia', 'Este gasto não está aguardando conferência.');
-        Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', conferido_nome: u.nome, conferido_em: agora }); log(g.id, 'Conferido e aprovado');
+        nega(!d.objeto, 'Escolha o objeto de custo.');
+        Object.assign(g, { situacao: 'aprovado', objeto: d.objeto, desde: agora, motivo: '', conferido_nome: u.nome, conferido_em: agora }); log(g.id, 'Conferido e aprovado; objeto de custo ' + window.zzObjNome(d.objeto));
       } else {
         nega(!/^(devolver|reprovar)$/.test(d.decisao), 'Decisão inválida.'); nega(!motivo, 'Informe o motivo.');
         r = g.relatorio && achar('relatorios', g.relatorio);
@@ -192,8 +200,8 @@
       if (d.decisao === 'aprovar') {
         nega(!d.vencimento, 'Informe até quando pagar.'); nega(d.vencimento < hoje(), 'A data para pagar não pode ser anterior a hoje.');
         nega(FORMAS.indexOf(d.forma) < 0, 'Escolha a forma de pagamento.'); nega(!d.categoria, 'Escolha a categoria do título.');
-        nega(!g.obra && !d.objeto, 'Escolha o objeto de custo do título.');
-        var tit = window.__zzPrgApi.reeTitulo({ descricao: 'Reembolso ' + g.id + ' · ' + g.descricao, parte: g.nome, valor: g.valor, vencimento: d.vencimento, competencia: g.data.slice(0, 7), forma: d.forma, categoria: d.categoria, obra: g.obra || '', objeto: g.obra ? '' : d.objeto, reembolso: g.id });
+        nega(!d.objeto, 'Escolha o objeto de custo do título.');
+        var tit = window.__zzPrgApi.reeTitulo({ descricao: 'Reembolso ' + g.id + ' · ' + g.descricao, parte: g.nome, valor: g.valor, vencimento: d.vencimento, competencia: g.data.slice(0, 7), forma: d.forma, categoria: d.categoria, obra: g.obra || '', objeto: d.objeto, reembolso: g.id });
         Object.assign(g, { situacao: 'aprovado', desde: agora, motivo: '', titulo: tit, conferido_nome: u.nome, conferido_em: agora });
         log(g.id, 'Conferido e aprovado; título ' + tit + ' criado para pagar até ' + d.vencimento.split('-').reverse().join('/')); return { id: g.id, titulo: tit };
       }
