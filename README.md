@@ -29,6 +29,7 @@ O primeiro envio corresponde a `ERP_Precisamec_Sistema (43).html`.
 - A proposta nessa conta tem `regraPreco: "custo"`. Sem a marca vale a conta anterior, custo ÷ (1 − margem − imposto), para o preço de proposta enviada ou aceita não mudar enquanto ela não volta para elaboração.
 - Toda proposta *Em elaboração* passa para a conta nova quando é aberta para editar, inclusive a que já foi enviada e voltou para ajuste ou revisão; o preço só é gravado ao salvar.
 - No resumo dessa conta, a linha do imposto mostra a alíquota (por exemplo, 19,0% do total da NF), e não o peso do imposto no valor total da proposta.
+- Com faturamento direto, o resumo mostra o valor sobre o qual cada percentual incide: o lucro sobre o custo sem o faturamento direto e o imposto sobre a nossa nota (`zzResFd`, comentário RESUMO-FAT-DIRETO).
 - As faixas de alçada (12%, 20% e 30%) usam a margem na conta de cada proposta. O Homem-Hora usa a mesma conta no valor da hora normal.
 
 ## Proposta sem sinal
